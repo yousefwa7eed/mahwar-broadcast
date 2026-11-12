@@ -31,25 +31,56 @@ class NearbyProvidersScreen extends StatefulWidget {
   }) {
     if (updatedAt == null) return '';
     final now = (asOf ?? ServerClock.instance.now).toUtc();
-    final diff = now.isBefore(updatedAt) ? Duration.zero : now.difference(updatedAt);
+    final diff = now.isBefore(updatedAt)
+        ? Duration.zero
+        : now.difference(updatedAt);
     final String relative;
     if (diff.inMinutes < 1) {
       relative = l10n?.notificationTimeNow ?? 'الآن';
     } else if (diff.inMinutes < 60) {
-      relative = l10n?.notificationTimeMinutes(diff.inMinutes) ?? 'منذ ${diff.inMinutes} دقيقة';
+      relative =
+          l10n?.notificationTimeMinutes(diff.inMinutes) ??
+          'منذ ${diff.inMinutes} دقيقة';
     } else if (diff.inHours < 24) {
-      relative = l10n?.notificationTimeHours(diff.inHours) ?? 'منذ ${diff.inHours} ساعة';
+      relative =
+          l10n?.notificationTimeHours(diff.inHours) ??
+          'منذ ${diff.inHours} ساعة';
     } else {
-      relative = l10n?.notificationTimeDays(diff.inDays) ?? 'منذ ${diff.inDays} يوم';
+      relative =
+          l10n?.notificationTimeDays(diff.inDays) ?? 'منذ ${diff.inDays} يوم';
     }
     return l10n?.providerLastSeen(relative) ?? 'آخر ظهور: $relative';
+  }
+
+  /// المطابق للفلتر أولاً، وداخل كل مجموعة المتاح قبل المشغول، ثم الأقرب.
+  /// المشغول لا يتقدّم أبداً حتى لو كان الأقرب — لكنه لا يختفي من القائمة.
+  static List<ProviderDetails> orderForDisplay(
+    List<ProviderDetails> providers, {
+    required bool Function(ProviderDetails) matches,
+  }) {
+    final matched = <ProviderDetails>[];
+    final rest = <ProviderDetails>[];
+    for (final p in providers) {
+      (matches(p) ? matched : rest).add(p);
+    }
+    int compare(ProviderDetails a, ProviderDetails b) {
+      if (a.isBusy != b.isBusy) return a.isBusy ? 1 : -1;
+      return (a.distanceMeters ?? double.infinity).compareTo(
+        b.distanceMeters ?? double.infinity,
+      );
+    }
+
+    matched.sort(compare);
+    rest.sort(compare);
+    return [...matched, ...rest];
   }
 
   @override
   State<NearbyProvidersScreen> createState() => _NearbyProvidersScreenState();
 }
 
-class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with WidgetsBindingObserver {
+class _NearbyProvidersScreenState extends State<NearbyProvidersScreen>
+    with WidgetsBindingObserver {
   static const Duration _refreshInterval = Duration(seconds: 5);
 
   final SupabaseClient _client = Supabase.instance.client;
@@ -62,6 +93,23 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
   String? _error;
   Timer? _timer;
   String _searchQuery = '';
+
+  bool _availableOnly = false;
+  double? _minRating;
+  double? _maxDistanceMeters;
+
+  bool get _hasFilter =>
+      _availableOnly || _minRating != null || _maxDistanceMeters != null;
+
+  bool _matchesFilter(ProviderDetails p) {
+    if (_availableOnly && p.isBusy) return false;
+    if (_minRating != null && p.avgRating < _minRating!) return false;
+    if (_maxDistanceMeters != null &&
+        (p.distanceMeters ?? double.infinity) > _maxDistanceMeters!) {
+      return false;
+    }
+    return true;
+  }
 
   /// عدّاد فشل الاستطلاع المتتالي: بعد فشلين متتاليين نُظهر تلميحاً صغيراً
   /// غير حاجب مع زر إعادة المحاولة (لا نُقاطع المستخدم ولا نُغرق الشاشة).
@@ -112,9 +160,12 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
 
   Future<void> _loadServiceNames() async {
     try {
-      final response = await _client.from('service_types').select('id, name_ar');
+      final response = await _client
+          .from('service_types')
+          .select('id, name_ar');
       _serviceNames = {
-        for (final row in response) row['id'] as String: row['name_ar'] as String? ?? row['id'] as String,
+        for (final row in response)
+          row['id'] as String: row['name_ar'] as String? ?? row['id'] as String,
       };
     } catch (_) {}
   }
@@ -141,7 +192,11 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
       );
 
       final providers = (response as List)
-          .map((json) => ProviderDetails.fromJson(Map<String, dynamic>.from(json as Map)))
+          .map(
+            (json) => ProviderDetails.fromJson(
+              Map<String, dynamic>.from(json as Map),
+            ),
+          )
           .toList();
 
       _consecutiveFailures = 0;
@@ -156,8 +211,8 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
       _consecutiveFailures++;
       if (mounted && showLoading) {
         setState(() {
-          _error = AppLocalizations.of(context)?.providersLoadFailed(
-                  e.toString()) ??
+          _error =
+              AppLocalizations.of(context)?.providersLoadFailed(e.toString()) ??
               'تعذّر تحميل المزودين: $e';
           _isLoading = false;
         });
@@ -177,23 +232,33 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
 
-    final filteredProviders = _providers.where((p) {
+    final searched = _providers.where((p) {
       if (_searchQuery.isEmpty) return true;
       final query = _searchQuery.toLowerCase();
-      final displayName = (p.workshopName.isNotEmpty ? p.workshopName : p.fullName).toLowerCase();
+      final displayName =
+          (p.workshopName.isNotEmpty ? p.workshopName : p.fullName)
+              .toLowerCase();
       final fullName = p.fullName.toLowerCase();
       return displayName.contains(query) || fullName.contains(query);
-    }).toList();
+    });
+    final filteredProviders = NearbyProvidersScreen.orderForDisplay(
+      searched.toList(),
+      matches: _matchesFilter,
+    );
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_rounded,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
           onPressed: () => context.pop(),
         ),
@@ -203,10 +268,27 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
             fontFamily: 'Zain',
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: l10n?.filterProvidersTitle ?? 'فلتر المزوّدين',
+            icon: Icon(
+              Icons.tune_rounded,
+              color: _hasFilter
+                  ? AppColors.orangePrimary
+                  : (isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary),
+            ),
+            onPressed: _openFilterSheet,
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: Column(
         children: [
@@ -218,15 +300,22 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
                 hintStyle: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 14,
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
                 ),
                 prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
                 ),
                 filled: true,
                 fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -235,7 +324,9 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
               ),
               onChanged: (value) => setState(() => _searchQuery = value),
             ),
@@ -244,7 +335,11 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
             _buildPollHint(context, isDark),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.orangePrimary))
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.orangePrimary,
+                    ),
+                  )
                 : _error != null
                 ? _buildError(context, isDark)
                 : _providers.isEmpty
@@ -255,8 +350,11 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     itemCount: filteredProviders.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) =>
-                        _buildProviderCard(context, isDark, filteredProviders[index]),
+                    itemBuilder: (context, index) => _buildProviderCard(
+                      context,
+                      isDark,
+                      filteredProviders[index],
+                    ),
                   ),
           ),
         ],
@@ -272,7 +370,11 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: Row(
         children: [
-          const Icon(Icons.sync_problem_rounded, size: 16, color: AppColors.error),
+          const Icon(
+            Icons.sync_problem_rounded,
+            size: 16,
+            color: AppColors.error,
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -280,7 +382,9 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 12,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
             ),
           ),
@@ -322,16 +426,23 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _loadProviders,
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.orangePrimary),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.orangePrimary,
+              ),
               child: Text(
                 l10n?.retry ?? 'إعادة المحاولة',
-                style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -346,14 +457,20 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.location_off_rounded, size: 64, color: AppColors.orangePrimary),
+          const Icon(
+            Icons.location_off_rounded,
+            size: 64,
+            color: AppColors.orangePrimary,
+          ),
           const SizedBox(height: 16),
           Text(
             l10n?.noNearbyProviders ?? 'لا يوجد مزودون متاحون قريباً',
             style: TextStyle(
               fontFamily: 'Zain',
               fontSize: 20,
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
             ),
           ),
         ],
@@ -367,14 +484,20 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.search_off_rounded, size: 64, color: AppColors.orangePrimary),
+          const Icon(
+            Icons.search_off_rounded,
+            size: 64,
+            color: AppColors.orangePrimary,
+          ),
           const SizedBox(height: 16),
           Text(
             l10n?.noProvidersMatch ?? 'لا يوجد مزوّدون مطابقون للبحث',
             style: TextStyle(
               fontFamily: 'Zain',
               fontSize: 20,
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
             ),
           ),
         ],
@@ -382,71 +505,151 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
     );
   }
 
-  Widget _buildProviderCard(BuildContext context, bool isDark, ProviderDetails p) {
+  Future<void> _openFilterSheet() async {
+    final result = await showModalBottomSheet<_ProviderFilter>(
+      context: context,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? AppColors.darkCard
+          : AppColors.lightCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _ProviderFilterSheet(
+        initial: _ProviderFilter(
+          availableOnly: _availableOnly,
+          minRating: _minRating,
+          maxDistanceMeters: _maxDistanceMeters,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _availableOnly = result.availableOnly;
+      _minRating = result.minRating;
+      _maxDistanceMeters = result.maxDistanceMeters;
+    });
+  }
+
+  Widget _buildProviderCard(
+    BuildContext context,
+    bool isDark,
+    ProviderDetails p,
+  ) {
     final l10n = AppLocalizations.of(context);
 
-    final serviceLabels = p.services
-        .map((s) => _serviceNames[s] ?? s)
-        .toList();
+    final serviceLabels = p.services.map((s) => _serviceNames[s] ?? s).toList();
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => context.push(
-        '/request/provider-details?providerId=${p.providerId}',
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkCard : AppColors.lightCard,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-          ),
+    final dimmed = p.isBusy || (_hasFilter && !_matchesFilter(p));
+    final statusColor = p.isBusy ? AppColors.warning : AppColors.success;
+    final statusLabel = p.isBusy
+        ? (l10n?.providerBusyNow ?? 'مشغول بطلب الآن')
+        : (l10n?.availableNow ?? 'متاح الآن');
+
+    return AnimatedOpacity(
+      opacity: dimmed ? 0.55 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => context.push(
+          '/request/provider-details?providerId=${p.providerId}',
         ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: AppColors.orangePrimary.withValues(alpha: 0.12),
-              child: const Icon(Icons.business_rounded, color: AppColors.orangePrimary, size: 28),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkCard : AppColors.lightCard,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    p.workshopName.isNotEmpty ? p.workshopName : p.fullName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Zain',
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: AppColors.orangePrimary.withValues(
+                  alpha: 0.12,
+                ),
+                child: const Icon(
+                  Icons.business_rounded,
+                  color: AppColors.orangePrimary,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      p.workshopName.isNotEmpty ? p.workshopName : p.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Zain',
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    p.fullName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 13,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    const SizedBox(height: 4),
+                    Text(
+                      p.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 13,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
                     ),
-                  ),
-                  if (serviceLabels.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: serviceLabels
-                          .map((s) => Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: statusColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (serviceLabels.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: serviceLabels
+                            .map(
+                              (s) => Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.orangePrimary.withValues(alpha: 0.1),
+                                  color: AppColors.orangePrimary.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -457,52 +660,28 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
                                     color: AppColors.orangePrimary,
                                   ),
                                 ),
-                              ))
-                          .toList(),
-                    ),
-                  ],
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
-                      const SizedBox(width: 2),
-                      Flexible(
-                        child: Text(
-                          p.ratingLabel(l10n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 12,
-                            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                          ),
-                        ),
+                              ),
+                            )
+                            .toList(),
                       ),
                     ],
-                  ),
-                  if (p.locationUpdatedAt != null) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 13,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 16,
+                          color: Colors.amber,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2),
                         Flexible(
                           child: Text(
-                            NearbyProvidersScreen.formatLastSeen(
-                              p.locationUpdatedAt,
-                              l10n: l10n,
-                            ),
+                            p.ratingLabel(l10n),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontFamily: 'Cairo',
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: isDark
                                   ? AppColors.darkTextSecondary
                                   : AppColors.lightTextSecondary,
@@ -511,47 +690,325 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen> with Widg
                         ),
                       ],
                     ),
+                    if (p.locationUpdatedAt != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 13,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              NearbyProvidersScreen.formatLastSeen(
+                                p.locationUpdatedAt,
+                                l10n: l10n,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11.5,
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.location_on_outlined, size: 14, color: AppColors.success),
-                    const SizedBox(width: 2),
-                    Flexible(
-                      child: Text(
-                        formatApproxDistance(
-                          p.distanceMeters,
-                          meterUnit: l10n?.m ?? 'م',
-                          kmUnit: l10n?.km ?? 'كم',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.success,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.success.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 14,
+                        color: AppColors.success,
+                      ),
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text(
+                          formatApproxDistance(
+                            p.distanceMeters,
+                            meterUnit: l10n?.m ?? 'م',
+                            kmUnit: l10n?.km ?? 'كم',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.success,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProviderFilter {
+  final bool availableOnly;
+  final double? minRating;
+  final double? maxDistanceMeters;
+
+  const _ProviderFilter({
+    required this.availableOnly,
+    this.minRating,
+    this.maxDistanceMeters,
+  });
+}
+
+class _ProviderFilterSheet extends StatefulWidget {
+  final _ProviderFilter initial;
+
+  const _ProviderFilterSheet({required this.initial});
+
+  @override
+  State<_ProviderFilterSheet> createState() => _ProviderFilterSheetState();
+}
+
+class _ProviderFilterSheetState extends State<_ProviderFilterSheet> {
+  late bool _availableOnly = widget.initial.availableOnly;
+  late double? _minRating = widget.initial.minRating;
+  late double? _maxDistanceMeters = widget.initial.maxDistanceMeters;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
+    final primary = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.lightTextPrimary;
+    final secondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+    final allLabel = l10n?.allTab ?? 'الكل';
+    final kmUnit = l10n?.km ?? 'كم';
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: secondary.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n?.filterProvidersTitle ?? 'فلتر المزوّدين',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Zain',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: primary,
+              ),
+            ),
+            const SizedBox(height: 18),
+            _section(l10n?.filterAvailability ?? 'التوفر', primary, [
+              _chip(
+                allLabel,
+                !_availableOnly,
+                () => setState(() => _availableOnly = false),
+                isDark,
+                secondary,
+              ),
+              _chip(
+                l10n?.filterAvailableOnly ?? 'متاح فقط',
+                _availableOnly,
+                () => setState(() => _availableOnly = true),
+                isDark,
+                secondary,
+              ),
+            ]),
+            _section(l10n?.filterMinRating ?? 'أقل تقييم', primary, [
+              _chip(
+                allLabel,
+                _minRating == null,
+                () => setState(() => _minRating = null),
+                isDark,
+                secondary,
+              ),
+              _chip(
+                '4.0+',
+                _minRating == 4.0,
+                () => setState(() => _minRating = 4.0),
+                isDark,
+                secondary,
+              ),
+              _chip(
+                '4.5+',
+                _minRating == 4.5,
+                () => setState(() => _minRating = 4.5),
+                isDark,
+                secondary,
+              ),
+            ]),
+            _section(l10n?.filterMaxDistance ?? 'أقصى مسافة', primary, [
+              _chip(
+                allLabel,
+                _maxDistanceMeters == null,
+                () => setState(() => _maxDistanceMeters = null),
+                isDark,
+                secondary,
+              ),
+              _chip(
+                '5 $kmUnit',
+                _maxDistanceMeters == 5000,
+                () => setState(() => _maxDistanceMeters = 5000),
+                isDark,
+                secondary,
+              ),
+              _chip(
+                '10 $kmUnit',
+                _maxDistanceMeters == 10000,
+                () => setState(() => _maxDistanceMeters = 10000),
+                isDark,
+                secondary,
+              ),
+              _chip(
+                '25 $kmUnit',
+                _maxDistanceMeters == 25000,
+                () => setState(() => _maxDistanceMeters = 25000),
+                isDark,
+                secondary,
+              ),
+            ]),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _availableOnly = false;
+                      _minRating = null;
+                      _maxDistanceMeters = null;
+                    }),
+                    style: TextButton.styleFrom(foregroundColor: secondary),
+                    child: Text(
+                      l10n?.filterClear ?? 'مسح الفلتر',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(
+                      _ProviderFilter(
+                        availableOnly: _availableOnly,
+                        minRating: _minRating,
+                        maxDistanceMeters: _maxDistanceMeters,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.orangePrimary,
+                    ),
+                    child: Text(
+                      l10n?.apply ?? 'تطبيق',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _section(String title, Color titleColor, List<Widget> chips) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: titleColor,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: chips),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _chip(
+    String label,
+    bool selected,
+    VoidCallback onTap,
+    bool isDark,
+    Color labelColor,
+  ) {
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 13,
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+          color: selected ? AppColors.orangePrimary : labelColor,
+        ),
+      ),
+      selected: selected,
+      showCheckmark: false,
+      backgroundColor: Colors.transparent,
+      selectedColor: AppColors.orangePrimary.withValues(alpha: 0.12),
+      side: BorderSide(
+        color: selected
+            ? AppColors.orangePrimary.withValues(alpha: 0.45)
+            : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onSelected: (_) => onTap(),
     );
   }
 }

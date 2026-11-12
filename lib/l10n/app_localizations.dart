@@ -2937,6 +2937,48 @@ abstract class AppLocalizations {
   /// **'متاح الآن'**
   String get availableNow;
 
+  /// No description provided for @providerBusyNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشغول بطلب الآن'**
+  String get providerBusyNow;
+
+  /// No description provided for @filterProvidersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'فلتر المزوّدين'**
+  String get filterProvidersTitle;
+
+  /// No description provided for @filterAvailability.
+  ///
+  /// In ar, this message translates to:
+  /// **'التوفر'**
+  String get filterAvailability;
+
+  /// No description provided for @filterAvailableOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'متاح فقط'**
+  String get filterAvailableOnly;
+
+  /// No description provided for @filterMinRating.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل تقييم'**
+  String get filterMinRating;
+
+  /// No description provided for @filterMaxDistance.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقصى مسافة'**
+  String get filterMaxDistance;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح الفلتر'**
+  String get filterClear;
+
   /// No description provided for @sendRequestToProvider.
   ///
   /// In ar, this message translates to:
@@ -3564,6 +3606,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لم يعد هذا المزوّد متاحاً لاستقبال الطلب. جرّب مزوّداً آخر.'**
   String get rpcErrorProviderUnavailable;
+
+  /// No description provided for @rpcErrorProviderBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا المزوّد مشغول بطلب آخر الآن. جرّب مزوّداً آخر أو انتظره حتى ينهي طلبه الحالي.'**
+  String get rpcErrorProviderBusy;
 
   /// No description provided for @rpcErrorTooManyAttachments.
   ///
@@ -5430,6 +5478,480 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'يلزم تسجيل الدخول لعرض رسائلك.'**
   String get rpcErrorUnauthenticated;
+
+  /// No description provided for @notificationTitleSosRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'نداء نجدة فوري'**
+  String get notificationTitleSosRequest;
+
+  /// No description provided for @notificationBodySosRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.'**
+  String get notificationBodySosRequest;
+
+  /// No description provided for @notificationTitleSosAccepted.
+  ///
+  /// In ar, this message translates to:
+  /// **'مزوّد في طريقك'**
+  String get notificationTitleSosAccepted;
+
+  /// No description provided for @notificationBodySosAccepted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم قبول طلب النجدة، سيتصل بك المزوّد.'**
+  String get notificationBodySosAccepted;
+
+  /// No description provided for @notificationTitleSosFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد مزوّد متاح'**
+  String get notificationTitleSosFailed;
+
+  /// No description provided for @notificationBodySosFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.'**
+  String get notificationBodySosFailed;
+
+  /// No description provided for @notificationTitleSosCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُلغي طلب النجدة'**
+  String get notificationTitleSosCancelled;
+
+  /// No description provided for @notificationBodySosCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغى العميل طلب النجدة.'**
+  String get notificationBodySosCancelled;
+
+  /// No description provided for @notificationTitleSosProviderWithdrew.
+  ///
+  /// In ar, this message translates to:
+  /// **'انسحب المزوّد'**
+  String get notificationTitleSosProviderWithdrew;
+
+  /// No description provided for @notificationBodySosProviderWithdrew.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعتذر المزوّد عن طلب النجدة. جرّب مزوّداً آخر أو اتصل بالأرقام المقترحة.'**
+  String get notificationBodySosProviderWithdrew;
+
+  /// No description provided for @sosScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجدة فورية'**
+  String get sosScreenTitle;
+
+  /// No description provided for @sosConsentTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل الإرسال'**
+  String get sosConsentTitle;
+
+  /// No description provided for @sosConsentBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد ونش، ليتصل بك ويتأكد من حالتك. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.'**
+  String get sosConsentBody;
+
+  /// No description provided for @sosConsentAgree.
+  ///
+  /// In ar, this message translates to:
+  /// **'موافق، ابحث عن مزوّد'**
+  String get sosConsentAgree;
+
+  /// No description provided for @sosLocatingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ تحديد موقعك بدقة…'**
+  String get sosLocatingBody;
+
+  /// No description provided for @sosLocationRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'لازم تفعيل الموقع لإرسال النجدة. فعّل خدمة الموقع ثم أعد المحاولة.'**
+  String get sosLocationRequired;
+
+  /// No description provided for @sosOpenLocationSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح إعدادات الموقع'**
+  String get sosOpenLocationSettings;
+
+  /// No description provided for @sosProblemTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما المشكلة؟'**
+  String get sosProblemTitle;
+
+  /// No description provided for @sosProblemFlatTire.
+  ///
+  /// In ar, this message translates to:
+  /// **'عجلة مفرغة'**
+  String get sosProblemFlatTire;
+
+  /// No description provided for @sosProblemBattery.
+  ///
+  /// In ar, this message translates to:
+  /// **'بطارية'**
+  String get sosProblemBattery;
+
+  /// No description provided for @sosProblemEngine.
+  ///
+  /// In ar, this message translates to:
+  /// **'عطل موتور'**
+  String get sosProblemEngine;
+
+  /// No description provided for @sosProblemAccident.
+  ///
+  /// In ar, this message translates to:
+  /// **'حادث'**
+  String get sosProblemAccident;
+
+  /// No description provided for @sosProblemOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخرى'**
+  String get sosProblemOther;
+
+  /// No description provided for @sosPreviewTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الإرسال'**
+  String get sosPreviewTitle;
+
+  /// No description provided for @sosPreviewBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيُرسل الطلب الآن إلى هذا المزوّد. لو لم يرد خلال دقيقتين سنرسله تلقائياً لمزوّد آخر.'**
+  String get sosPreviewBody;
+
+  /// No description provided for @sosPreviewProvider.
+  ///
+  /// In ar, this message translates to:
+  /// **'أفضل مزوّد مناسب لك'**
+  String get sosPreviewProvider;
+
+  /// No description provided for @sosPreviewDistance.
+  ///
+  /// In ar, this message translates to:
+  /// **'{km} كم'**
+  String sosPreviewDistance(String km);
+
+  /// No description provided for @sosPreviewEta.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصول تقديري ~{minutes} دقيقة'**
+  String sosPreviewEta(String minutes);
+
+  /// No description provided for @sosPreviewRating.
+  ///
+  /// In ar, this message translates to:
+  /// **'{rating} ({count} تقييم)'**
+  String sosPreviewRating(String rating, String count);
+
+  /// No description provided for @sosPreviewCompleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} طلب مكتمل'**
+  String sosPreviewCompleted(String count);
+
+  /// No description provided for @sosConfirmSend.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل النجدة'**
+  String get sosConfirmSend;
+
+  /// No description provided for @sosBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'رجوع'**
+  String get sosBack;
+
+  /// No description provided for @sosSearchingTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ إرسال نداء النجدة…'**
+  String get sosSearchingTitle;
+
+  /// No description provided for @sosSearchingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار رد المزوّد. المحاولة {attempt} من {total}.'**
+  String sosSearchingBody(String attempt, String total);
+
+  /// No description provided for @sosSearchingSeconds.
+  ///
+  /// In ar, this message translates to:
+  /// **'متبقي {seconds} ثانية'**
+  String sosSearchingSeconds(String seconds);
+
+  /// No description provided for @sosCancelRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء الطلب'**
+  String get sosCancelRequest;
+
+  /// No description provided for @sosCancelTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء نداء النجدة؟'**
+  String get sosCancelTitle;
+
+  /// No description provided for @sosCancelBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتوقف البحث عن مزوّد الآن.'**
+  String get sosCancelBody;
+
+  /// No description provided for @sosCancelYes.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، ألغِ'**
+  String get sosCancelYes;
+
+  /// No description provided for @sosCancelKeep.
+  ///
+  /// In ar, this message translates to:
+  /// **'استمرار البحث'**
+  String get sosCancelKeep;
+
+  /// No description provided for @sosNoProvidersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد مزوّد ونش متاح الآن'**
+  String get sosNoProvidersTitle;
+
+  /// No description provided for @sosNoProvidersBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب الاتصال بأحد الأرقام المسجّلة في التطبيق، أو أعد المحاولة بعد قليل.'**
+  String get sosNoProvidersBody;
+
+  /// No description provided for @sosFallbackTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرقام أوناش مسجّلة'**
+  String get sosFallbackTitle;
+
+  /// No description provided for @sosCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصال'**
+  String get sosCall;
+
+  /// No description provided for @sosRetry.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعد المحاولة'**
+  String get sosRetry;
+
+  /// No description provided for @sosAcceptedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطمّن، مزوّد في طريقه إليك'**
+  String get sosAcceptedTitle;
+
+  /// No description provided for @sosAcceptedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إبلاغ المزوّد بموقعك. يمكنك الاتصال به للتأكد ومتابعة وصوله.'**
+  String get sosAcceptedBody;
+
+  /// No description provided for @sosEta.
+  ///
+  /// In ar, this message translates to:
+  /// **'يصل خلال ~{minutes} دقيقة'**
+  String sosEta(String minutes);
+
+  /// No description provided for @sosEtaUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الوصول غير محدد'**
+  String get sosEtaUnknown;
+
+  /// No description provided for @sosCallProvider.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصال بالمزوّد'**
+  String get sosCallProvider;
+
+  /// No description provided for @sosOpenTracking.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة الطلب'**
+  String get sosOpenTracking;
+
+  /// No description provided for @sosLocationSharingOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاركة موقعك مع المزوّد مفعّلة أثناء الرحلة.'**
+  String get sosLocationSharingOn;
+
+  /// No description provided for @sosActiveTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لديك طلب نجدة نشط'**
+  String get sosActiveTitle;
+
+  /// No description provided for @sosActiveSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط لمتابعة الطلب'**
+  String get sosActiveSubtitle;
+
+  /// No description provided for @sosProviderFallbackName.
+  ///
+  /// In ar, this message translates to:
+  /// **'مزوّد الونش'**
+  String get sosProviderFallbackName;
+
+  /// No description provided for @sosIncomingTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نداء نجدة فوري'**
+  String get sosIncomingTitle;
+
+  /// No description provided for @sosIncomingDistance.
+  ///
+  /// In ar, this message translates to:
+  /// **'{km} كم عنك'**
+  String sosIncomingDistance(String km);
+
+  /// No description provided for @sosIncomingProblem.
+  ///
+  /// In ar, this message translates to:
+  /// **'المشكلة: {problem}'**
+  String sosIncomingProblem(String problem);
+
+  /// No description provided for @sosIncomingNoProblem.
+  ///
+  /// In ar, this message translates to:
+  /// **'العميل في حاجة لنجدة فورية'**
+  String get sosIncomingNoProblem;
+
+  /// No description provided for @sosIncomingAccept.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبول والتحرك فوراً'**
+  String get sosIncomingAccept;
+
+  /// No description provided for @sosIncomingDecline.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض'**
+  String get sosIncomingDecline;
+
+  /// No description provided for @sosEtaChooseTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الوصول المتوقع'**
+  String get sosEtaChooseTitle;
+
+  /// No description provided for @sosEtaChip.
+  ///
+  /// In ar, this message translates to:
+  /// **'{minutes} دقيقة'**
+  String sosEtaChip(String minutes);
+
+  /// No description provided for @sosIncomingHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد القبول يتاح لك رقم العميل، ويرى هو أنك في الطريق إليه.'**
+  String get sosIncomingHint;
+
+  /// No description provided for @sosIncomingOfferExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مدة هذا العرض'**
+  String get sosIncomingOfferExpired;
+
+  /// No description provided for @sosIncomingAcceptedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم القبول — العميل في انتظارك'**
+  String get sosIncomingAcceptedTitle;
+
+  /// No description provided for @sosIncomingOwnerPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم العميل'**
+  String get sosIncomingOwnerPhone;
+
+  /// No description provided for @sosIncomingOpenMap.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح المسار'**
+  String get sosIncomingOpenMap;
+
+  /// No description provided for @sosIncomingDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم'**
+  String get sosIncomingDone;
+
+  /// No description provided for @sosIncomingCardSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نداء نجدة — اقبل أو ارفض فوراً'**
+  String get sosIncomingCardSubtitle;
+
+  /// No description provided for @sosIncomingCardOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض النداء'**
+  String get sosIncomingCardOpen;
+
+  /// No description provided for @rpcErrorActiveOrderExists.
+  ///
+  /// In ar, this message translates to:
+  /// **'لديك طلب نشط بالفعل. تابع طلبك الحالي قبل إرسال نجدة جديدة.'**
+  String get rpcErrorActiveOrderExists;
+
+  /// No description provided for @rpcErrorSosNoProviders.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.'**
+  String get rpcErrorSosNoProviders;
+
+  /// No description provided for @rpcErrorSosOfferExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مدة هذا العرض. سيُرسل الطلب لمزوّد آخر تلقائياً.'**
+  String get rpcErrorSosOfferExpired;
+
+  /// No description provided for @rpcErrorInvalidEta.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الوصول غير صالح. اختر أحد الخيارات المتاحة.'**
+  String get rpcErrorInvalidEta;
+
+  /// No description provided for @rpcErrorNotSosOrder.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الطلب ليس طلب نجدة فورية.'**
+  String get rpcErrorNotSosOrder;
+
+  /// No description provided for @rpcErrorInvalidLatitude.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.'**
+  String get rpcErrorInvalidLatitude;
+
+  /// No description provided for @rpcErrorInvalidLongitude.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.'**
+  String get rpcErrorInvalidLongitude;
+
+  /// No description provided for @rpcErrorServiceUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة النجدة غير متاحة حالياً. حاول بعد قليل.'**
+  String get rpcErrorServiceUnavailable;
 }
 
 class _AppLocalizationsDelegate

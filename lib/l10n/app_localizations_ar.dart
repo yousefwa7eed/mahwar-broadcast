@@ -1545,6 +1545,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get availableNow => 'متاح الآن';
 
   @override
+  String get providerBusyNow => 'مشغول بطلب الآن';
+
+  @override
+  String get filterProvidersTitle => 'فلتر المزوّدين';
+
+  @override
+  String get filterAvailability => 'التوفر';
+
+  @override
+  String get filterAvailableOnly => 'متاح فقط';
+
+  @override
+  String get filterMinRating => 'أقل تقييم';
+
+  @override
+  String get filterMaxDistance => 'أقصى مسافة';
+
+  @override
+  String get filterClear => 'مسح الفلتر';
+
+  @override
   String get sendRequestToProvider => 'إرسال الطلب لهذا المزوّد';
 
   @override
@@ -1910,6 +1931,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get rpcErrorProviderUnavailable =>
       'لم يعد هذا المزوّد متاحاً لاستقبال الطلب. جرّب مزوّداً آخر.';
+
+  @override
+  String get rpcErrorProviderBusy =>
+      'هذا المزوّد مشغول بطلب آخر الآن. جرّب مزوّداً آخر أو انتظره حتى ينهي طلبه الحالي.';
 
   @override
   String get rpcErrorTooManyAttachments =>
@@ -2963,4 +2988,279 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rpcErrorUnauthenticated => 'يلزم تسجيل الدخول لعرض رسائلك.';
+
+  @override
+  String get notificationTitleSosRequest => 'نداء نجدة فوري';
+
+  @override
+  String get notificationBodySosRequest =>
+      'عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.';
+
+  @override
+  String get notificationTitleSosAccepted => 'مزوّد في طريقك';
+
+  @override
+  String get notificationBodySosAccepted =>
+      'تم قبول طلب النجدة، سيتصل بك المزوّد.';
+
+  @override
+  String get notificationTitleSosFailed => 'لا يوجد مزوّد متاح';
+
+  @override
+  String get notificationBodySosFailed =>
+      'لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.';
+
+  @override
+  String get notificationTitleSosCancelled => 'أُلغي طلب النجدة';
+
+  @override
+  String get notificationBodySosCancelled => 'ألغى العميل طلب النجدة.';
+
+  @override
+  String get notificationTitleSosProviderWithdrew => 'انسحب المزوّد';
+
+  @override
+  String get notificationBodySosProviderWithdrew =>
+      'اعتذر المزوّد عن طلب النجدة. جرّب مزوّداً آخر أو اتصل بالأرقام المقترحة.';
+
+  @override
+  String get sosScreenTitle => 'نجدة فورية';
+
+  @override
+  String get sosConsentTitle => 'قبل الإرسال';
+
+  @override
+  String get sosConsentBody =>
+      'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد ونش، ليتصل بك ويتأكد من حالتك. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.';
+
+  @override
+  String get sosConsentAgree => 'موافق، ابحث عن مزوّد';
+
+  @override
+  String get sosLocatingBody => 'جارٍ تحديد موقعك بدقة…';
+
+  @override
+  String get sosLocationRequired =>
+      'لازم تفعيل الموقع لإرسال النجدة. فعّل خدمة الموقع ثم أعد المحاولة.';
+
+  @override
+  String get sosOpenLocationSettings => 'فتح إعدادات الموقع';
+
+  @override
+  String get sosProblemTitle => 'ما المشكلة؟';
+
+  @override
+  String get sosProblemFlatTire => 'عجلة مفرغة';
+
+  @override
+  String get sosProblemBattery => 'بطارية';
+
+  @override
+  String get sosProblemEngine => 'عطل موتور';
+
+  @override
+  String get sosProblemAccident => 'حادث';
+
+  @override
+  String get sosProblemOther => 'أخرى';
+
+  @override
+  String get sosPreviewTitle => 'تأكيد الإرسال';
+
+  @override
+  String get sosPreviewBody =>
+      'سيُرسل الطلب الآن إلى هذا المزوّد. لو لم يرد خلال دقيقتين سنرسله تلقائياً لمزوّد آخر.';
+
+  @override
+  String get sosPreviewProvider => 'أفضل مزوّد مناسب لك';
+
+  @override
+  String sosPreviewDistance(String km) {
+    return '$km كم';
+  }
+
+  @override
+  String sosPreviewEta(String minutes) {
+    return 'وصول تقديري ~$minutes دقيقة';
+  }
+
+  @override
+  String sosPreviewRating(String rating, String count) {
+    return '$rating ($count تقييم)';
+  }
+
+  @override
+  String sosPreviewCompleted(String count) {
+    return '$count طلب مكتمل';
+  }
+
+  @override
+  String get sosConfirmSend => 'أرسل النجدة';
+
+  @override
+  String get sosBack => 'رجوع';
+
+  @override
+  String get sosSearchingTitle => 'جارٍ إرسال نداء النجدة…';
+
+  @override
+  String sosSearchingBody(String attempt, String total) {
+    return 'بانتظار رد المزوّد. المحاولة $attempt من $total.';
+  }
+
+  @override
+  String sosSearchingSeconds(String seconds) {
+    return 'متبقي $seconds ثانية';
+  }
+
+  @override
+  String get sosCancelRequest => 'إلغاء الطلب';
+
+  @override
+  String get sosCancelTitle => 'إلغاء نداء النجدة؟';
+
+  @override
+  String get sosCancelBody => 'سيتوقف البحث عن مزوّد الآن.';
+
+  @override
+  String get sosCancelYes => 'نعم، ألغِ';
+
+  @override
+  String get sosCancelKeep => 'استمرار البحث';
+
+  @override
+  String get sosNoProvidersTitle => 'لا يوجد مزوّد ونش متاح الآن';
+
+  @override
+  String get sosNoProvidersBody =>
+      'جرّب الاتصال بأحد الأرقام المسجّلة في التطبيق، أو أعد المحاولة بعد قليل.';
+
+  @override
+  String get sosFallbackTitle => 'أرقام أوناش مسجّلة';
+
+  @override
+  String get sosCall => 'اتصال';
+
+  @override
+  String get sosRetry => 'أعد المحاولة';
+
+  @override
+  String get sosAcceptedTitle => 'اطمّن، مزوّد في طريقه إليك';
+
+  @override
+  String get sosAcceptedBody =>
+      'تم إبلاغ المزوّد بموقعك. يمكنك الاتصال به للتأكد ومتابعة وصوله.';
+
+  @override
+  String sosEta(String minutes) {
+    return 'يصل خلال ~$minutes دقيقة';
+  }
+
+  @override
+  String get sosEtaUnknown => 'وقت الوصول غير محدد';
+
+  @override
+  String get sosCallProvider => 'اتصال بالمزوّد';
+
+  @override
+  String get sosOpenTracking => 'متابعة الطلب';
+
+  @override
+  String get sosLocationSharingOn =>
+      'مشاركة موقعك مع المزوّد مفعّلة أثناء الرحلة.';
+
+  @override
+  String get sosActiveTitle => 'لديك طلب نجدة نشط';
+
+  @override
+  String get sosActiveSubtitle => 'اضغط لمتابعة الطلب';
+
+  @override
+  String get sosProviderFallbackName => 'مزوّد الونش';
+
+  @override
+  String get sosIncomingTitle => 'نداء نجدة فوري';
+
+  @override
+  String sosIncomingDistance(String km) {
+    return '$km كم عنك';
+  }
+
+  @override
+  String sosIncomingProblem(String problem) {
+    return 'المشكلة: $problem';
+  }
+
+  @override
+  String get sosIncomingNoProblem => 'العميل في حاجة لنجدة فورية';
+
+  @override
+  String get sosIncomingAccept => 'قبول والتحرك فوراً';
+
+  @override
+  String get sosIncomingDecline => 'رفض';
+
+  @override
+  String get sosEtaChooseTitle => 'وقت الوصول المتوقع';
+
+  @override
+  String sosEtaChip(String minutes) {
+    return '$minutes دقيقة';
+  }
+
+  @override
+  String get sosIncomingHint =>
+      'بعد القبول يتاح لك رقم العميل، ويرى هو أنك في الطريق إليه.';
+
+  @override
+  String get sosIncomingOfferExpired => 'انتهت مدة هذا العرض';
+
+  @override
+  String get sosIncomingAcceptedTitle => 'تم القبول — العميل في انتظارك';
+
+  @override
+  String get sosIncomingOwnerPhone => 'رقم العميل';
+
+  @override
+  String get sosIncomingOpenMap => 'فتح المسار';
+
+  @override
+  String get sosIncomingDone => 'تم';
+
+  @override
+  String get sosIncomingCardSubtitle => 'نداء نجدة — اقبل أو ارفض فوراً';
+
+  @override
+  String get sosIncomingCardOpen => 'عرض النداء';
+
+  @override
+  String get rpcErrorActiveOrderExists =>
+      'لديك طلب نشط بالفعل. تابع طلبك الحالي قبل إرسال نجدة جديدة.';
+
+  @override
+  String get rpcErrorSosNoProviders =>
+      'لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.';
+
+  @override
+  String get rpcErrorSosOfferExpired =>
+      'انتهت مدة هذا العرض. سيُرسل الطلب لمزوّد آخر تلقائياً.';
+
+  @override
+  String get rpcErrorInvalidEta =>
+      'وقت الوصول غير صالح. اختر أحد الخيارات المتاحة.';
+
+  @override
+  String get rpcErrorNotSosOrder => 'هذا الطلب ليس طلب نجدة فورية.';
+
+  @override
+  String get rpcErrorInvalidLatitude =>
+      'تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.';
+
+  @override
+  String get rpcErrorInvalidLongitude =>
+      'تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.';
+
+  @override
+  String get rpcErrorServiceUnavailable =>
+      'خدمة النجدة غير متاحة حالياً. حاول بعد قليل.';
 }

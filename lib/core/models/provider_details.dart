@@ -13,6 +13,7 @@ class ProviderDetails {
   final String? vehicleType;
   final String? vehicleSpecs;
   final bool isOnline;
+  final bool isBusy;
   final double avgRating;
   final int ratingCount;
   final List<String> services;
@@ -34,6 +35,7 @@ class ProviderDetails {
     this.vehicleType,
     this.vehicleSpecs,
     required this.isOnline,
+    required this.isBusy,
     required this.avgRating,
     required this.ratingCount,
     required this.services,
@@ -57,6 +59,7 @@ class ProviderDetails {
       vehicleType: json['vehicle_type'] as String?,
       vehicleSpecs: json['vehicle_specs'] as String?,
       isOnline: json['is_online'] as bool? ?? true,
+      isBusy: json['is_busy'] as bool? ?? false,
       avgRating: (json['avg_rating'] as num?)?.toDouble() ?? 0,
       ratingCount: (json['rating_count'] as num?)?.toInt() ?? 0,
       services: json['services'] != null

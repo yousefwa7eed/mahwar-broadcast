@@ -24,6 +24,7 @@ class RpcErrorTranslator {
     'OWNER_NATIONAL_ID_INVALID',
     '23505',
     'PROVIDER_UNAVAILABLE',
+    'PROVIDER_BUSY',
     'TOO_MANY_ATTACHMENTS',
     'INVALID_ATTACHMENT_URL',
     'NOT_AUTHENTICATED',
@@ -41,7 +42,23 @@ class RpcErrorTranslator {
     'SUPPORT_INVALID_CONTACT',
     'SUPPORT_INVALID_ATTACHMENT',
     'SUPPORT_RATE_LIMITED',
+    'PRICE_REVISION_EXISTS',
+    'PRICE_REVISION_NOT_ALLOWED',
+    'PRICE_REVISION_PENDING',
+    'INVALID_REVISION_REASON',
+    'REVISION_NOT_FOUND_OR_FORBIDDEN',
+    'REVISION_ALREADY_DECIDED',
+    'INVALID_REVISION_CHOICE',
     'UNAUTHENTICATED',
+    // نجدة فورية (SOS)
+    'ACTIVE_ORDER_EXISTS',
+    'SOS_NO_PROVIDERS',
+    'SOS_OFFER_EXPIRED',
+    'INVALID_ETA',
+    'NOT_SOS_ORDER',
+    'INVALID_LATITUDE',
+    'INVALID_LONGITUDE',
+    'SERVICE_UNAVAILABLE',
   };
 
   /// ترجمة أي خطأ Supabase معكوس من دالة RPC إلى رسالة واضحة حسب [l10n].
@@ -101,6 +118,9 @@ class RpcErrorTranslator {
       case 'PROVIDER_UNAVAILABLE':
         return l10n?.rpcErrorProviderUnavailable ??
             'لم يعد هذا المزوّد متاحاً لاستقبال الطلب. جرّب مزوّداً آخر.';
+      case 'PROVIDER_BUSY':
+        return l10n?.rpcErrorProviderBusy ??
+            'هذا المزوّد مشغول بطلب آخر الآن. جرّب مزوّداً آخر أو انتظره حتى ينهي طلبه الحالي.';
       case 'TOO_MANY_ATTACHMENTS':
         return l10n?.rpcErrorTooManyAttachments ??
             'عدد الصور كبير جداً (الحد الأقصى 10 صور).';
@@ -151,9 +171,54 @@ class RpcErrorTranslator {
       case 'SUPPORT_RATE_LIMITED':
         return l10n?.rpcErrorSupportRateLimited ??
             'وصلت للحد الأقصى من الرسائل اليوم. حاول مرة أخرى لاحقًا.';
+      case 'PRICE_REVISION_EXISTS':
+        return l10n?.rpcErrorPriceRevisionExists ??
+            'تم إرسال طلب تعديل سعر لهذا الطلب بالفعل، ولا يمكن إرسال طلب آخر.';
+      case 'PRICE_REVISION_NOT_ALLOWED':
+        return l10n?.rpcErrorPriceRevisionNotAllowed ??
+            'لا يمكن تعديل السعر في حالة الطلب الحالية.';
+      case 'PRICE_REVISION_PENDING':
+        return l10n?.rpcErrorPriceRevisionPending ??
+            'لا يمكن إكمال الطلب قبل حسم طلب تعديل السعر المعلّق.';
+      case 'INVALID_REVISION_REASON':
+        return l10n?.rpcErrorInvalidRevisionReason ??
+            'اكتب سببًا واضحًا للتعديل (3 أحرف على الأقل).';
+      case 'REVISION_NOT_FOUND_OR_FORBIDDEN':
+        return l10n?.rpcErrorRevisionNotFoundOrForbidden ??
+            'طلب تعديل السعر غير موجود أو ليس لك صلاحية الوصول إليه.';
+      case 'REVISION_ALREADY_DECIDED':
+        return l10n?.rpcErrorRevisionAlreadyDecided ??
+            'تم حسم طلب تعديل السعر بالفعل.';
+      case 'INVALID_REVISION_CHOICE':
+        return l10n?.rpcErrorInvalidRevisionChoice ??
+            'الخيار غير صحيح. اختر الإكمال بالسعر الأصلي أو الانسحاب.';
       case 'UNAUTHENTICATED':
         return l10n?.rpcErrorUnauthenticated ??
             'يلزم تسجيل الدخول لعرض رسائلك.';
+      case 'ACTIVE_ORDER_EXISTS':
+        return l10n?.rpcErrorActiveOrderExists ??
+            'لديك طلب نشط بالفعل. تابع طلبك الحالي قبل إرسال نجدة جديدة.';
+      case 'SOS_NO_PROVIDERS':
+        return l10n?.rpcErrorSosNoProviders ??
+            'لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.';
+      case 'SOS_OFFER_EXPIRED':
+        return l10n?.rpcErrorSosOfferExpired ??
+            'انتهت مدة هذا العرض. سيُرسل الطلب لمزوّد آخر تلقائياً.';
+      case 'INVALID_ETA':
+        return l10n?.rpcErrorInvalidEta ??
+            'وقت الوصول غير صالح. اختر أحد الخيارات المتاحة.';
+      case 'NOT_SOS_ORDER':
+        return l10n?.rpcErrorNotSosOrder ??
+            'هذا الطلب ليس طلب نجدة فورية.';
+      case 'INVALID_LATITUDE':
+        return l10n?.rpcErrorInvalidLatitude ??
+            'تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.';
+      case 'INVALID_LONGITUDE':
+        return l10n?.rpcErrorInvalidLongitude ??
+            'تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.';
+      case 'SERVICE_UNAVAILABLE':
+        return l10n?.rpcErrorServiceUnavailable ??
+            'خدمة النجدة غير متاحة حالياً. حاول بعد قليل.';
       default:
         return null;
     }

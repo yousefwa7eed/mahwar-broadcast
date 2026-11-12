@@ -671,6 +671,13 @@
   "hasServiceVehicle": "لديه سيارة خدمة",
   "noServiceVehicle": "بدون سيارة خدمة",
   "availableNow": "متاح الآن",
+  "providerBusyNow": "مشغول بطلب الآن",
+  "filterProvidersTitle": "فلتر المزوّدين",
+  "filterAvailability": "التوفر",
+  "filterAvailableOnly": "متاح فقط",
+  "filterMinRating": "أقل تقييم",
+  "filterMaxDistance": "أقصى مسافة",
+  "filterClear": "مسح الفلتر",
   "sendRequestToProvider": "إرسال الطلب لهذا المزوّد",
   "sendRequestNote": "سيُرسل الطلب لهذا المزوّد فقط، وله مهلة قصيرة للرد قبل الإلغاء التلقائي.",
   "providersLoadFailed": "تعذّر تحميل المزودين: {error}",
@@ -867,6 +874,7 @@
   "rpcErrorOwnerNationalIdInvalid": "الرقم القومي المسجّل في حسابك غير صحيح. يرجى تحديثه من البيانات الشخصية.",
   "rpcErrorDuplicatePendingOrder": "لديك طلب قيد الانتظار بالفعل. يمكنك إلغاؤه أو انتظاره قبل إنشاء طلب جديد.",
   "rpcErrorProviderUnavailable": "لم يعد هذا المزوّد متاحاً لاستقبال الطلب. جرّب مزوّداً آخر.",
+  "rpcErrorProviderBusy": "هذا المزوّد مشغول بطلب آخر الآن. جرّب مزوّداً آخر أو انتظره حتى ينهي طلبه الحالي.",
   "rpcErrorTooManyAttachments": "عدد الصور كبير جداً (الحد الأقصى 10 صور).",
   "rpcErrorInvalidAttachmentUrl": "تعذّر التحقق من إحدى الصور المرفقة. يرجى المحاولة مرة أخرى.",
   "rpcErrorNotAuthenticated": "انتهت الجلسة، يرجى تسجيل الدخول من جديد.",
@@ -1233,5 +1241,165 @@
   "rpcErrorRevisionNotFoundOrForbidden": "طلب تعديل السعر غير موجود أو ليس لك صلاحية الوصول إليه.",
   "rpcErrorRevisionAlreadyDecided": "تم حسم طلب تعديل السعر بالفعل.",
   "rpcErrorInvalidRevisionChoice": "الخيار غير صحيح. اختر الإكمال بالسعر الأصلي أو الانسحاب.",
-  "rpcErrorUnauthenticated": "يلزم تسجيل الدخول لعرض رسائلك."
+  "rpcErrorUnauthenticated": "يلزم تسجيل الدخول لعرض رسائلك.",
+
+  "notificationTitleSosRequest": "نداء نجدة فوري",
+  "notificationBodySosRequest": "عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.",
+  "notificationTitleSosAccepted": "مزوّد في طريقك",
+  "notificationBodySosAccepted": "تم قبول طلب النجدة، سيتصل بك المزوّد.",
+  "notificationTitleSosFailed": "لا يوجد مزوّد متاح",
+  "notificationBodySosFailed": "لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.",
+  "notificationTitleSosCancelled": "أُلغي طلب النجدة",
+  "notificationBodySosCancelled": "ألغى العميل طلب النجدة.",
+  "notificationTitleSosProviderWithdrew": "انسحب المزوّد",
+  "notificationBodySosProviderWithdrew": "اعتذر المزوّد عن طلب النجدة. جرّب مزوّداً آخر أو اتصل بالأرقام المقترحة.",
+
+  "sosScreenTitle": "نجدة فورية",
+  "sosConsentTitle": "قبل الإرسال",
+  "sosConsentBody": "عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد ونش، ليتصل بك ويتأكد من حالتك. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.",
+  "sosConsentAgree": "موافق، ابحث عن مزوّد",
+  "sosLocatingBody": "جارٍ تحديد موقعك بدقة…",
+  "sosLocationRequired": "لازم تفعيل الموقع لإرسال النجدة. فعّل خدمة الموقع ثم أعد المحاولة.",
+  "sosOpenLocationSettings": "فتح إعدادات الموقع",
+  "sosProblemTitle": "ما المشكلة؟",
+  "sosProblemFlatTire": "عجلة مفرغة",
+  "sosProblemBattery": "بطارية",
+  "sosProblemEngine": "عطل موتور",
+  "sosProblemAccident": "حادث",
+  "sosProblemOther": "أخرى",
+  "sosPreviewTitle": "تأكيد الإرسال",
+  "sosPreviewBody": "سيُرسل الطلب الآن إلى هذا المزوّد. لو لم يرد خلال دقيقتين سنرسله تلقائياً لمزوّد آخر.",
+  "sosPreviewProvider": "أفضل مزوّد مناسب لك",
+  "sosPreviewDistance": "{distance}",
+  "@sosPreviewDistance": {
+    "description": "المسافة منسّقة مسبقاً بالوحدة (م/كم) عبر formatApproxDistance.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "sosPreviewEta": "وصول تقديري ~{minutes} دقيقة",
+  "@sosPreviewEta": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "sosPreviewRating": "{rating} ({count} تقييم)",
+  "@sosPreviewRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "sosPreviewCompleted": "{count} طلب مكتمل",
+  "@sosPreviewCompleted": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "sosConfirmSend": "أرسل النجدة",
+  "sosBack": "رجوع",
+  "sosSearchingTitle": "جارٍ إرسال نداء النجدة…",
+  "sosSearchingBody": "بانتظار رد المزوّد. المحاولة {attempt} من {total}.",
+  "@sosSearchingBody": {
+    "placeholders": {
+      "attempt": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "sosSearchingSeconds": "متبقي {seconds} ثانية",
+  "@sosSearchingSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "sosCancelRequest": "إلغاء الطلب",
+  "sosCancelTitle": "إلغاء نداء النجدة؟",
+  "sosCancelBody": "سيتوقف البحث عن مزوّد الآن.",
+  "sosCancelYes": "نعم، ألغِ",
+  "sosCancelKeep": "استمرار البحث",
+  "sosNoProvidersTitle": "لا يوجد مزوّد ونش متاح الآن",
+  "sosNoProvidersBody": "جرّب الاتصال بأحد الأرقام المسجّلة في التطبيق، أو أعد المحاولة بعد قليل.",
+  "sosFallbackTitle": "أرقام أوناش مسجّلة",
+  "sosCall": "اتصال",
+  "sosRetry": "أعد المحاولة",
+  "sosAcceptedTitle": "اطمّن، مزوّد في طريقه إليك",
+  "sosAcceptedBody": "تم إبلاغ المزوّد بموقعك. يمكنك الاتصال به للتأكد ومتابعة وصوله.",
+  "sosEta": "يصل خلال ~{minutes} دقيقة",
+  "@sosEta": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "sosEtaUnknown": "وقت الوصول غير محدد",
+  "sosCallProvider": "اتصال بالمزوّد",
+  "sosOpenTracking": "متابعة الطلب",
+  "sosLocationSharingOn": "مشاركة موقعك مع المزوّد مفعّلة أثناء الرحلة.",
+  "sosActiveTitle": "لديك طلب نجدة نشط",
+  "sosActiveSubtitle": "اضغط لمتابعة الطلب",
+  "sosProviderFallbackName": "مزوّد الونش",
+
+  "sosIncomingTitle": "نداء نجدة فوري",
+  "sosIncomingDistance": "{distance} عنك",
+  "@sosIncomingDistance": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "sosIncomingProblem": "المشكلة: {problem}",
+  "@sosIncomingProblem": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "sosIncomingNoProblem": "العميل في حاجة لنجدة فورية",
+  "sosIncomingAccept": "قبول والتحرك فوراً",
+  "sosIncomingDecline": "رفض",
+  "sosEtaChooseTitle": "وقت الوصول المتوقع",
+  "sosEtaChip": "{minutes} دقيقة",
+  "@sosEtaChip": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "sosIncomingHint": "بعد القبول يتاح لك رقم العميل، ويرى هو أنك في الطريق إليه.",
+  "sosIncomingOfferExpired": "انتهت مدة هذا العرض",
+  "sosIncomingAcceptedTitle": "تم القبول — العميل في انتظارك",
+  "sosIncomingOwnerPhone": "رقم العميل",
+  "sosIncomingOpenMap": "فتح المسار",
+  "sosIncomingDone": "تم",
+  "sosIncomingCardSubtitle": "نداء نجدة — اقبل أو ارفض فوراً",
+  "sosIncomingCardOpen": "عرض النداء",
+
+  "rpcErrorActiveOrderExists": "لديك طلب نشط بالفعل. تابع طلبك الحالي قبل إرسال نجدة جديدة.",
+  "rpcErrorSosNoProviders": "لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.",
+  "rpcErrorSosOfferExpired": "انتهت مدة هذا العرض. سيُرسل الطلب لمزوّد آخر تلقائياً.",
+  "rpcErrorInvalidEta": "وقت الوصول غير صالح. اختر أحد الخيارات المتاحة.",
+  "rpcErrorNotSosOrder": "هذا الطلب ليس طلب نجدة فورية.",
+  "rpcErrorInvalidLatitude": "تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.",
+  "rpcErrorInvalidLongitude": "تعذّر تحديد موقعك بدقة. فعّل الموقع وأعد المحاولة.",
+  "rpcErrorServiceUnavailable": "خدمة النجدة غير متاحة حالياً. حاول بعد قليل."
 }

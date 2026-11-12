@@ -1579,6 +1579,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get availableNow => 'Available now';
 
   @override
+  String get providerBusyNow => 'Busy with an order';
+
+  @override
+  String get filterProvidersTitle => 'Filter providers';
+
+  @override
+  String get filterAvailability => 'Availability';
+
+  @override
+  String get filterAvailableOnly => 'Available only';
+
+  @override
+  String get filterMinRating => 'Minimum rating';
+
+  @override
+  String get filterMaxDistance => 'Maximum distance';
+
+  @override
+  String get filterClear => 'Clear filter';
+
+  @override
   String get sendRequestToProvider => 'Send request to this provider';
 
   @override
@@ -1950,6 +1971,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rpcErrorProviderUnavailable =>
       'This provider is no longer available for this request. Please try another provider.';
+
+  @override
+  String get rpcErrorProviderBusy =>
+      'This provider is currently working on another order. Please try another provider or wait until they finish the current one.';
 
   @override
   String get rpcErrorTooManyAttachments => 'Too many photos (maximum is 10).';
@@ -3024,4 +3049,281 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rpcErrorUnauthenticated => 'Sign in to view your messages.';
+
+  @override
+  String get notificationTitleSosRequest => 'Instant rescue call';
+
+  @override
+  String get notificationBodySosRequest =>
+      'A nearby owner needs a tow truck now. Accept or decline immediately.';
+
+  @override
+  String get notificationTitleSosAccepted => 'A provider is on the way';
+
+  @override
+  String get notificationBodySosAccepted =>
+      'Your rescue request was accepted. The provider will call you.';
+
+  @override
+  String get notificationTitleSosFailed => 'No provider available';
+
+  @override
+  String get notificationBodySosFailed =>
+      'No provider answered the rescue call. Try one of the suggested tow numbers.';
+
+  @override
+  String get notificationTitleSosCancelled => 'Rescue request cancelled';
+
+  @override
+  String get notificationBodySosCancelled =>
+      'The owner cancelled the rescue request.';
+
+  @override
+  String get notificationTitleSosProviderWithdrew => 'Provider withdrew';
+
+  @override
+  String get notificationBodySosProviderWithdrew =>
+      'The provider withdrew from the rescue request. Try another provider or call one of the suggested numbers.';
+
+  @override
+  String get sosScreenTitle => 'Instant rescue';
+
+  @override
+  String get sosConsentTitle => 'Before dispatch';
+
+  @override
+  String get sosConsentBody =>
+      'If you agree, the app will send your location and phone number to the nearest tow provider so they can call you and check on you. The app charges no fees — the price is agreed directly between you and the provider.';
+
+  @override
+  String get sosConsentAgree => 'Agree, find a provider';
+
+  @override
+  String get sosLocatingBody => 'Getting your precise location…';
+
+  @override
+  String get sosLocationRequired =>
+      'Location must be on to send a rescue request. Turn on location services and try again.';
+
+  @override
+  String get sosOpenLocationSettings => 'Open location settings';
+
+  @override
+  String get sosProblemTitle => 'What is the problem?';
+
+  @override
+  String get sosProblemFlatTire => 'Flat tire';
+
+  @override
+  String get sosProblemBattery => 'Battery';
+
+  @override
+  String get sosProblemEngine => 'Engine trouble';
+
+  @override
+  String get sosProblemAccident => 'Accident';
+
+  @override
+  String get sosProblemOther => 'Other';
+
+  @override
+  String get sosPreviewTitle => 'Confirm dispatch';
+
+  @override
+  String get sosPreviewBody =>
+      'The request will be sent to this provider now. If they do not respond within two minutes, it is sent automatically to another provider.';
+
+  @override
+  String get sosPreviewProvider => 'Best provider for you';
+
+  @override
+  String sosPreviewDistance(String km) {
+    return '$km km';
+  }
+
+  @override
+  String sosPreviewEta(String minutes) {
+    return 'Estimated arrival ~$minutes min';
+  }
+
+  @override
+  String sosPreviewRating(String rating, String count) {
+    return '$rating ($count ratings)';
+  }
+
+  @override
+  String sosPreviewCompleted(String count) {
+    return '$count completed orders';
+  }
+
+  @override
+  String get sosConfirmSend => 'Send rescue';
+
+  @override
+  String get sosBack => 'Back';
+
+  @override
+  String get sosSearchingTitle => 'Sending the rescue call…';
+
+  @override
+  String sosSearchingBody(String attempt, String total) {
+    return 'Waiting for the provider. Attempt $attempt of $total.';
+  }
+
+  @override
+  String sosSearchingSeconds(String seconds) {
+    return '$seconds seconds left';
+  }
+
+  @override
+  String get sosCancelRequest => 'Cancel request';
+
+  @override
+  String get sosCancelTitle => 'Cancel the rescue call?';
+
+  @override
+  String get sosCancelBody => 'The search for a provider will stop now.';
+
+  @override
+  String get sosCancelYes => 'Yes, cancel';
+
+  @override
+  String get sosCancelKeep => 'Keep searching';
+
+  @override
+  String get sosNoProvidersTitle => 'No tow provider available now';
+
+  @override
+  String get sosNoProvidersBody =>
+      'Try calling one of the numbers registered in the app, or try again shortly.';
+
+  @override
+  String get sosFallbackTitle => 'Registered tow numbers';
+
+  @override
+  String get sosCall => 'Call';
+
+  @override
+  String get sosRetry => 'Try again';
+
+  @override
+  String get sosAcceptedTitle => 'Relax — a provider is on the way';
+
+  @override
+  String get sosAcceptedBody =>
+      'The provider has your location. You can call them to confirm and follow their arrival.';
+
+  @override
+  String sosEta(String minutes) {
+    return 'Arrives in ~$minutes min';
+  }
+
+  @override
+  String get sosEtaUnknown => 'Arrival time not specified';
+
+  @override
+  String get sosCallProvider => 'Call provider';
+
+  @override
+  String get sosOpenTracking => 'Track order';
+
+  @override
+  String get sosLocationSharingOn =>
+      'Live location sharing with the provider is on during the trip.';
+
+  @override
+  String get sosActiveTitle => 'You have an active rescue request';
+
+  @override
+  String get sosActiveSubtitle => 'Tap to follow your request';
+
+  @override
+  String get sosProviderFallbackName => 'Tow provider';
+
+  @override
+  String get sosIncomingTitle => 'Instant rescue call';
+
+  @override
+  String sosIncomingDistance(String km) {
+    return '$km km away';
+  }
+
+  @override
+  String sosIncomingProblem(String problem) {
+    return 'Problem: $problem';
+  }
+
+  @override
+  String get sosIncomingNoProblem => 'The owner needs immediate rescue';
+
+  @override
+  String get sosIncomingAccept => 'Accept and move now';
+
+  @override
+  String get sosIncomingDecline => 'Decline';
+
+  @override
+  String get sosEtaChooseTitle => 'Estimated arrival';
+
+  @override
+  String sosEtaChip(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get sosIncomingHint =>
+      'After accepting, the owner\'s phone number is available to you and they see you are on the way.';
+
+  @override
+  String get sosIncomingOfferExpired => 'This offer has expired';
+
+  @override
+  String get sosIncomingAcceptedTitle => 'Accepted — the owner is waiting';
+
+  @override
+  String get sosIncomingOwnerPhone => 'Owner phone';
+
+  @override
+  String get sosIncomingOpenMap => 'Open route';
+
+  @override
+  String get sosIncomingDone => 'Done';
+
+  @override
+  String get sosIncomingCardSubtitle => 'Rescue call — accept or decline now';
+
+  @override
+  String get sosIncomingCardOpen => 'View call';
+
+  @override
+  String get rpcErrorActiveOrderExists =>
+      'You already have an active order. Follow it before sending a new rescue request.';
+
+  @override
+  String get rpcErrorSosNoProviders =>
+      'No tow provider is available in your area right now. Try one of the suggested numbers.';
+
+  @override
+  String get rpcErrorSosOfferExpired =>
+      'This offer expired. The request is sent to another provider automatically.';
+
+  @override
+  String get rpcErrorInvalidEta =>
+      'Invalid arrival time. Pick one of the available options.';
+
+  @override
+  String get rpcErrorNotSosOrder =>
+      'This order is not an instant rescue request.';
+
+  @override
+  String get rpcErrorInvalidLatitude =>
+      'Could not determine your location precisely. Turn on location and try again.';
+
+  @override
+  String get rpcErrorInvalidLongitude =>
+      'Could not determine your location precisely. Turn on location and try again.';
+
+  @override
+  String get rpcErrorServiceUnavailable =>
+      'The rescue service is unavailable right now. Try again shortly.';
 }

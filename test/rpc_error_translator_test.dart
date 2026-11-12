@@ -20,6 +20,33 @@ void main() {
       );
     });
 
+    test('maps PROVIDER_BUSY to the on-another-order message', () {
+      final error = _pg('PROVIDER_BUSY', code: 'P0001');
+      expect(
+        RpcErrorTranslator.translate(error, null),
+        contains('مشغول بطلب آخر'),
+      );
+      expect(
+        RpcErrorTranslator.translate(error, AppLocalizationsEn()),
+        contains('working on another order'),
+      );
+    });
+
+    test('PROVIDER_BUSY is distinct from PROVIDER_UNAVAILABLE', () {
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('PROVIDER_BUSY', code: 'P0001'),
+          null,
+        ),
+        isNot(
+          RpcErrorTranslator.translate(
+            _pg('PROVIDER_UNAVAILABLE', code: 'P0001'),
+            null,
+          ),
+        ),
+      );
+    });
+
     test('maps PHONE_NOT_VERIFIED in both languages', () {
       final error = _pg('PHONE_NOT_VERIFIED', code: 'P0001');
       expect(
@@ -109,6 +136,51 @@ void main() {
         );
         expect(translated, isNot('حدث خطأ في الاتصال، حاول مرة أخرى.'));
       }
+    });
+  });
+
+  group('RpcErrorTranslator — price-revision codes', () {
+    test('maps every revision code instead of the generic message', () {
+      for (final code in [
+        'PRICE_REVISION_EXISTS',
+        'PRICE_REVISION_NOT_ALLOWED',
+        'PRICE_REVISION_PENDING',
+        'INVALID_REVISION_REASON',
+        'REVISION_NOT_FOUND_OR_FORBIDDEN',
+        'REVISION_ALREADY_DECIDED',
+        'INVALID_REVISION_CHOICE',
+      ]) {
+        expect(
+          RpcErrorTranslator.translate(_pg(code, code: 'P0001'), null),
+          isNot('حدث خطأ في الاتصال، حاول مرة أخرى.'),
+          reason: code,
+        );
+        expect(
+          RpcErrorTranslator.translate(
+            _pg(code, code: 'P0001'),
+            AppLocalizationsEn(),
+          ),
+          isNot('Something went wrong. Please try again.'),
+          reason: code,
+        );
+      }
+    });
+
+    test('PRICE_REVISION_PENDING explains why completion is blocked', () {
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('PRICE_REVISION_PENDING', code: 'P0001'),
+          null,
+        ),
+        contains('قبل حسم طلب تعديل السعر'),
+      );
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('PRICE_REVISION_PENDING', code: 'P0001'),
+          AppLocalizationsEn(),
+        ),
+        contains('while a price change request is pending'),
+      );
     });
   });
 
