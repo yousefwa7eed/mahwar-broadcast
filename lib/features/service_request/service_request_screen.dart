@@ -13,10 +13,12 @@ import '../../../core/models/vehicle.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/services/sound_effects_service.dart';
 import '../../../core/services/vehicle_catalog_service.dart';
+import '../../../core/widgets/grouped_card.dart';
 import '../../../l10n/app_localizations.dart';
 import 'widgets/location_picker_widget.dart';
 import 'widgets/car_selector_widget.dart';
 import 'service_request_draft.dart';
+import '../../core/services/app_messenger.dart';
 
 class ServiceRequestScreen extends StatefulWidget {
   final String serviceId;
@@ -59,6 +61,11 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   LatLng? _selectedLocation;
   VehicleSummary? _selectedVehicle;
   final _notesController = TextEditingController();
+  final _notesFocusNode = FocusNode();
+
+  /// وصف العطل إجباري: أقل من هذا الطول لا يفيد المزوّد ولا يُرسَل الطلب.
+  static const int _minDescriptionLength = 20;
+  bool _notesMissing = false;
 
   /// خيارات العميل عند إنشاء الطلب:
   /// 1) إلغاء الطلب تلقائياً بعد 5 دقائق — مفعّل افتراضياً (يستطيع العميل تعطيله).
@@ -134,8 +141,9 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     } catch (e) {
       debugPrint('Error picking image: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n?.errorWithDetail('$e') ?? 'حدث خطأ: $e')),
+        AppMessenger.showToast(
+          context,
+          l10n?.errorWithDetail('$e') ?? 'حدث خطأ: $e',
         );
       }
     }
@@ -217,10 +225,10 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.orangePrimary.withValues(alpha: 0.1),
+              color: _resolveServiceColor().withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.orangePrimary, size: 30),
+            child: Icon(icon, color: _resolveServiceColor(), size: 30),
           ),
           const SizedBox(height: 8),
           Text(
@@ -257,6 +265,10 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
 
   void _onNotesChanged() {
     if (_restoringDraft) return;
+    if (_notesMissing &&
+        _notesController.text.trim().length >= _minDescriptionLength) {
+      setState(() => _notesMissing = false);
+    }
     _scheduleDraftSave();
   }
 
@@ -264,6 +276,7 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   void dispose() {
     _draftSaveTimer?.cancel();
     _notesController.removeListener(_onNotesChanged);
+    _notesFocusNode.dispose();
     // الخروج اليدوي من النموذج ينهي المسودة؛ أما موت العملية/النشاط فتبقى
     // المسودة على القرص لتُستعاد في الجلسة التالية.
     unawaited(_discardDraft());
@@ -453,11 +466,10 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
       } catch (e) {
         debugPrint('national id gate fetch failed: $e');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(l10n?.connectionError ?? 'حدث خطأ في الاتصال، حاول مرة أخرى.'),
-              backgroundColor: AppColors.error,
-            ),
+          AppMessenger.showToast(
+            context,
+            l10n?.connectionError ?? 'حدث خطأ في الاتصال، حاول مرة أخرى.',
+            background: AppColors.error,
           );
         }
         return false;
@@ -506,21 +518,32 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     final l10n = AppLocalizations.of(context);
 
     if (_selectedLocation == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n?.selectLocationOnMap ?? 'يرجى تحديد موقع السيارة على الخريطة'),
-          backgroundColor: Colors.red,
-        ),
+      AppMessenger.showToast(
+        context,
+        l10n?.selectLocationOnMap ?? 'يرجى تحديد موقع السيارة على الخريطة',
+        background: Colors.red,
       );
       return;
     }
 
     if (_selectedVehicle == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n?.selectCarFirst ?? 'يرجى اختيار السيارة أولاً'),
-          backgroundColor: Colors.red,
-        ),
+      AppMessenger.showToast(
+        context,
+        l10n?.selectCarFirst ?? 'يرجى اختيار السيارة أولاً',
+        background: Colors.red,
+      );
+      return;
+    }
+
+    // الوصف إجباري: الطلب بلا وصف يجعل المزوّد يصل بلا تصوّر للمشكلة.
+    if (_notesController.text.trim().length < _minDescriptionLength) {
+      setState(() => _notesMissing = true);
+      _notesFocusNode.requestFocus();
+      AppMessenger.showToast(
+        context,
+        l10n?.faultDescriptionRequiredError ??
+            'اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة',
+        background: AppColors.error,
       );
       return;
     }
@@ -531,11 +554,10 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     final realServiceTypeId = _resolveServiceTypeId();
     if (realServiceTypeId == null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n?.unknownServiceType ?? 'نوع الخدمة غير معروف، يرجى تحديث التطبيق'),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          l10n?.unknownServiceType ?? 'نوع الخدمة غير معروف، يرجى تحديث التطبيق',
+          background: AppColors.error,
         );
       }
       return;
@@ -576,13 +598,10 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
         );
       }
     }
@@ -646,7 +665,7 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CircularProgressIndicator(color: AppColors.orangePrimary),
+                  CircularProgressIndicator(color: _resolveServiceColor()),
                   const SizedBox(height: 20),
                   Text(
                     _submitStatusText,
@@ -676,55 +695,661 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   );
 }
 
-  Widget _buildOrderOptions(BuildContext context, bool isDark, AppLocalizations? l10n) {
+  IconData _resolveServiceIcon() {
+    switch (widget.serviceId) {
+      case 'crane':
+        return Icons.fire_truck_rounded;
+      case 'tires':
+        return Icons.tire_repair_rounded;
+      case 'fuel':
+        return Icons.local_gas_station_rounded;
+      case 'battery':
+        return Icons.battery_charging_full_rounded;
+      case 'mechanic':
+        return Icons.build_rounded;
+      default:
+        return Icons.handyman_rounded;
+    }
+  }
+
+  Color _resolveServiceColor() {
+    switch (widget.serviceId) {
+      case 'crane':
+        return AppColors.orangePrimary;
+      case 'tires':
+        return const Color(0xFF28A745);
+      case 'fuel':
+        return const Color(0xFF007BFF);
+      case 'battery':
+        return const Color(0xFF6F42C1);
+      case 'mechanic':
+        return const Color(0xFFDC3545);
+      default:
+        return AppColors.orangePrimary;
+    }
+  }
+
+  Widget _buildMainContent(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          _buildPremiumHeader(context, isDark, l10n),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(top: 4, bottom: 20),
+              child: _buildFormCard(context, isDark, l10n),
+            ),
+          ),
+          _buildSubmitBar(context, isDark, l10n),
+        ],
+      ),
+    );
+  }
+
+  /// هيدر الصفحة: مستطيل واحد يتدرّج لون الخدمة على كامل مساحته، مع أيقونة
+  /// الخدمة واسمها، ورقم الخطوة كبيراً في الطرف المقابل لاسم الخدمة.
+  Widget _buildPremiumHeader(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final accent = _resolveServiceColor();
+    // التدرّج يبدأ داكناً ملوّناً قليلاً وينتهي بلون الخدمة مشبعاً، فيغطي
+    // المستطيل كاملاً بدل بقعة لون محصورة في زاوية واحدة.
+    final gradientStart = Color.lerp(const Color(0xFF17171B), accent, 0.20)!;
+    final gradientEnd = Color.lerp(const Color(0xFF17171B), accent, 0.62)!;
+    final subtitleStyle = TextStyle(
+      fontFamily: 'Cairo',
+      fontSize: 12,
+      height: 1.4,
+      color: Colors.white.withValues(alpha: 0.72),
+    );
+
     return Container(
-      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 16, 18),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [gradientStart, gradientEnd],
         ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: isDark ? 0.22 : 0.16),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(
-              l10n?.additionalOptions ?? 'خيارات إضافية',
-              style: TextStyle(
-                fontFamily: 'Zain',
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          Row(
+            children: [
+              _HeaderCircleButton(
+                icon: Icons.arrow_back_ios_rounded,
+                onTap: () => context.pop(),
+                tooltip: l10n?.backLabel ?? 'رجوع',
               ),
-            ),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    l10n?.createOrderStepLabel ?? 'الخطوة 1 من 2',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Zain',
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      height: 1.2,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          SwitchListTile(
-            value: _autoCancel,
-            onChanged: (val) {
-              setState(() => _autoCancel = val);
-              _scheduleDraftSave();
-            },
-            activeThumbColor: AppColors.orangePrimary,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            title: Text(
-              l10n?.autoCancelTitle ?? 'إلغاء الطلب تلقائياً بعد 5 دقائق',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white.withValues(alpha: 0.14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Icon(_resolveServiceIcon(), size: 25, color: Colors.white),
               ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _resolveServiceTitle(l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Zain',
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n?.createOrderHeaderSubtitle ??
+                          'حدّد الموقع والعربية واوصف العطل عشان نوصّلك بأقرب مزوّد',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: subtitleStyle,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// كل عناصر النموذج في كارت واحد بحواف ناعمة، تفصلها خطوط رفيعة بدل
+  /// بطاقة مستقلة لكل حقل.
+  Widget _buildFormCard(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    return GroupedCard(
+      dividerIndent: 16,
+      dividerEndIndent: 16,
+      children: [
+        _buildLocationSection(context, isDark, l10n),
+        _buildCarSection(context, isDark, l10n),
+        _buildDescriptionSection(context, isDark, l10n),
+        _buildOptionsSection(context, isDark, l10n),
+        _buildHowToOrderSection(context, isDark, l10n),
+      ],
+    );
+  }
+
+  Widget _buildSectionHeader(
+    bool isDark, {
+    int? step,
+    required String title,
+    String? subtitle,
+    Widget? trailing,
+  }) {
+    final accent = _resolveServiceColor();
+    return Row(
+      children: [
+        if (step != null) ...[
+          Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
             ),
-            subtitle: Text(
-              l10n?.autoCancelSubtitle ??
-                  'إذا لم يكتمل طلبك خلال 5 دقائق سيُلغى تلقائياً',
+            child: Text(
+              '$step',
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 12,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                fontWeight: FontWeight.bold,
+                color: accent,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Zain',
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 11.5,
+                    height: 1.4,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+
+  Widget _buildLocationSection(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader(
+            isDark,
+            step: 1,
+            title: l10n?.faultLocation ?? 'موقع العطل',
+            subtitle:
+                l10n?.tapMapToSetLocation ?? 'اضغط على الخريطة لتحديد الموقع',
+          ),
+          const SizedBox(height: 12),
+          // إطار كارت الخريطة: حشوة رفيعة + حدود + ظل خفيف حتى تُقرأ الخريطة
+          // كعنصر مُبروز داخل الكارت لا كلصقة على الصفحة.
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkSurface : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: borderColor),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: _loadingExistingOrder
+                ? Container(
+                    height: 320,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.darkCard
+                          : AppColors.lightBackground,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: _resolveServiceColor(),
+                        ),
+                      ),
+                    ),
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: LocationPickerWidget(
+                      accentColor: _resolveServiceColor(),
+                      // الموقع المختار/المستعاد يُمرَّر كموقع أولي — يشمل طلباً
+                      // معلّقاً أو مسودة مستعادة. لا يُفعَّل التحديد التلقائي إن
+                      // كان الموقع محدداً مسبقاً حتى لا تُستبدل قيمتها بموقع الجهاز.
+                      initialLocation: _selectedLocation,
+                      autoLocate: _selectedLocation == null,
+                      onLocationChanged: (latLng) {
+                        setState(() => _selectedLocation = latLng);
+                        _scheduleDraftSave();
+                      },
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCarSection(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    Future<void> manageCars() async {
+      await context.push('/profile/cars');
+      if (mounted) _loadUserCars();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader(
+            isDark,
+            step: 2,
+            title: l10n?.brokenDownCar ?? 'السيارة المتعطلة',
+            trailing: IconButton(
+              onPressed: manageCars,
+              tooltip: l10n?.manageCars ?? 'إدارة السيارات',
+              icon: Icon(
+                Icons.tune_rounded,
+                size: 19,
+                color: _resolveServiceColor(),
+              ),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(
+                width: 36,
+                height: 36,
+              ),
+              padding: EdgeInsets.zero,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _isLoadingCars
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: _resolveServiceColor(),
+                      ),
+                    ),
+                  ),
+                )
+              : CarSelectorWidget(
+                  embedded: true,
+                  accentColor: _resolveServiceColor(),
+                  vehicles: _userVehicles,
+                  selectedVehicle: _selectedVehicle,
+                  loadFailed: _carLoadFailed,
+                  onRetry: _loadUserCars,
+                  onManageCars: manageCars,
+                  onVehicleSelected: (vehicle) {
+                    setState(() => _selectedVehicle = vehicle);
+                    _scheduleDraftSave();
+                  },
+                ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDescriptionSection(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final primary =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final fill = isDark ? AppColors.darkSurface : AppColors.lightBackground;
+    final accent = _resolveServiceColor();
+
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(
+        color: _notesMissing ? AppColors.error : Colors.transparent,
+        width: 1,
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader(
+            isDark,
+            step: 3,
+            title: l10n?.faultDescription ?? 'وصف العطل / ملاحظات',
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                l10n?.requiredLabel ?? 'مطلوب',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: accent,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // نصيحة توجّه العميل لوصف يفيد المزوّد — لا نطالبه بالكتابة فقط.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.09 : 0.07),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.tips_and_updates_rounded,
+                      size: 17,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        l10n?.faultGuidanceTitle ??
+                            'وصف واضح = مزوّد أسرع وأدق',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                _buildGuidanceTip(
+                  accent,
+                  secondary,
+                  l10n?.faultGuidanceTip1 ??
+                      'اكتب اللي بيحصل بالظبط: صوت، اهتزاز، لمبة في التابلوه...',
+                ),
+                _buildGuidanceTip(
+                  accent,
+                  secondary,
+                  l10n?.faultGuidanceTip2 ??
+                      'وضّح من امتى بدأت، وهل حصلت قبل كده',
+                ),
+                _buildGuidanceTip(
+                  accent,
+                  secondary,
+                  l10n?.faultGuidanceTip3 ??
+                      'صور واضحة للعطل بتساعد المزوّد يجهّز العدة الصح',
+                  last: true,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _notesController,
+            focusNode: _notesFocusNode,
+            minLines: 4,
+            maxLines: 5,
+            textInputAction: TextInputAction.newline,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 13.5,
+              height: 1.5,
+              color: primary,
+            ),
+            decoration: InputDecoration(
+              hintText: l10n?.faultHint ?? 'اكتب وصفاً مختصراً للعطل...',
+              hintStyle: TextStyle(fontFamily: 'Cairo', color: secondary),
+              filled: true,
+              fillColor: fill,
+              contentPadding: const EdgeInsets.all(14),
+              border: border,
+              enabledBorder: border,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: _notesMissing ? AppColors.error : accent,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          if (_notesMissing) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 14,
+                  color: AppColors.error,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    l10n?.faultDescriptionRequiredError ??
+                        'اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11.5,
+                      color: AppColors.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (_pickedImages.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 88,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _pickedImages.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  return Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.file(
+                          File(_pickedImages[index].path),
+                          width: 88,
+                          height: 88,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      PositionedDirectional(
+                        top: 4,
+                        end: 4,
+                        child: GestureDetector(
+                          onTap: () => _removeImage(index),
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _showImagePickerOptions,
+              borderRadius: BorderRadius.circular(14),
+              child: Ink(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 19,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n?.addPhotosOptional ?? 'إضافة صور (اختياري)',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    if (_pickedImages.isNotEmpty)
+                      Text(
+                        '${_pickedImages.length}',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: secondary,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -733,227 +1358,357 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     );
   }
 
-  Widget _buildMainContent(BuildContext context, bool isDark, AppLocalizations? l10n) {
-    return Column(
-      children: [
-        AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_rounded,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+  Widget _buildGuidanceTip(
+    Color accent,
+    Color textColor,
+    String text, {
+    bool last = false,
+  }) {
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: 2, bottom: last ? 0 : 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Container(
+              width: 4,
+              height: 4,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: accent.withValues(alpha: 0.7),
+              ),
             ),
-            onPressed: () => context.pop(),
           ),
-          title: Text(
-            _resolveServiceTitle(l10n),
-            style: TextStyle(
-              fontFamily: 'Zain',
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 11.5,
+                height: 1.5,
+                color: textColor,
+              ),
             ),
           ),
-          centerTitle: true,
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOptionsSection(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final primary =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final accent = _resolveServiceColor();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.timer_outlined,
+              size: 19,
+              color: accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-            // Location Picker
-            Text(
-              l10n?.faultLocation ?? 'موقع العطل',
-              style: TextStyle(
-                fontFamily: 'Zain',
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _loadingExistingOrder
-                // عند فحص وجود طلب معلّق نُبقِي على حاوية مستقلة حتى لا
-                // «تقفز» الخريطة عند استبدال autoLocate — منع وميض غريب.
-                ? const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Center(
-                      child: SizedBox(
-                        width: 26,
-                        height: 26,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: AppColors.orangePrimary,
-                        ),
-                      ),
-                    ),
-                  )
-                : LocationPickerWidget(
-                    // الموقع المختار/المستعاد يُمرَّر كموقع أولي — يشمل طلباً
-                    // معلّقاً أو مسودة مستعادة. لا يُفعَّل التحديد التلقائي إن
-                    // كان الموقع محدداً مسبقاً حتى لا تُستبدل قيمتها بموقع الجهاز.
-                    initialLocation: _selectedLocation,
-                    autoLocate: _selectedLocation == null,
-                    onLocationChanged: (latLng) {
-                      setState(() => _selectedLocation = latLng);
-                      _scheduleDraftSave();
-                    },
-                  ),
-            const SizedBox(height: 24),
-
-            // Car Selector - سيارات حقيقية من Supabase
-            _isLoadingCars
-                ? const Center(child: CircularProgressIndicator(color: AppColors.orangePrimary))
-                : CarSelectorWidget(
-                    vehicles: _userVehicles,
-                    selectedVehicle: _selectedVehicle,
-                    loadFailed: _carLoadFailed,
-                    onRetry: _loadUserCars,
-                    onManageCars: () async {
-                      await context.push('/profile/cars');
-                      if (mounted) _loadUserCars();
-                    },
-                    onVehicleSelected: (vehicle) {
-                      setState(() => _selectedVehicle = vehicle);
-                      _scheduleDraftSave();
-                    },
-                  ),
-            const SizedBox(height: 24),
-
-            // Notes Field
-            Text(
-              l10n?.faultDescription ?? 'وصف العطل / ملاحظات',
-              style: TextStyle(
-                fontFamily: 'Zain',
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _notesController,
-              maxLines: 4,
-              decoration: InputDecoration(
-                hintText: l10n?.faultHint ?? 'اكتب وصفاً مختصراً للعطل...',
-                hintStyle: TextStyle(
-                  fontFamily: 'Cairo',
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                ),
-                filled: true,
-                fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.add_a_photo_rounded, color: AppColors.orangePrimary),
-                  onPressed: _showImagePickerOptions,
-                  tooltip: l10n?.attachImages ?? 'إرفاق صور',
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                  ),
-                ),
-              ),
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Image Preview List
-            if (_pickedImages.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 100,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _pickedImages.length,
-                  separatorBuilder: (context, index) => const SizedBox(width: 10),
-                  itemBuilder: (context, index) {
-                    return Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            File(_pickedImages[index].path),
-                            width: 100,
-                            height: 100,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        Positioned(
-                          top: 4,
-                          right: 4,
-                          child: GestureDetector(
-                            onTap: () => _removeImage(index),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.close,
-                                size: 16,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-
-            // Additional options (customer's own choices)
-            _buildOrderOptions(context, isDark, l10n),
-            const SizedBox(height: 32),
-
-            // Submit Button
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: _isSubmitting ? null : _submitRequest,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.orangePrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 4,
-                ),
-                child: _isSubmitting
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text(
-                  l10n?.sendRequest ?? 'إرسال الطلب',
+                Text(
+                  l10n?.autoCancelTitle ?? 'إلغاء الطلب تلقائياً بعد 5 دقائق',
+                  maxLines: 2,
                   style: TextStyle(
-                    fontFamily: 'Zain',
-                    fontSize: 20,
+                    fontFamily: 'Cairo',
+                    fontSize: 13,
                     fontWeight: FontWeight.bold,
+                    color: primary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  l10n?.autoCancelSubtitle ??
+                      'إذا لم يكتمل طلبك خلال 5 دقائق سيُلغى تلقائياً',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 11,
+                    height: 1.35,
+                    color: secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch(
+            value: _autoCancel,
+            onChanged: (val) {
+              setState(() => _autoCancel = val);
+              _scheduleDraftSave();
+            },
+            activeThumbColor: Colors.white,
+            activeTrackColor: accent,
+            trackOutlineColor: WidgetStatePropertyAll(
+              isDark ? AppColors.darkBorder : AppColors.lightBorder,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// نافذة شرح مسار الطلب — تبقى داخل الكارت نفسه كخاتمة إرشادية قبل زر
+  /// الإرسال، بدل كومة نصوص متفرقة فوق النموذج.
+  Widget _buildHowToOrderSection(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final primary =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    final steps = <({String title, String body})>[
+      (
+        title: l10n?.howToOrderStep1Title ?? 'حدّد موقعك على الخريطة',
+        body:
+            l10n?.howToOrderStep1Body ??
+            'اضغط على الخريطة أو زرار موقعي لتحديد مكان العربية بدقة',
+      ),
+      (
+        title: l10n?.howToOrderStep2Title ?? 'اختار العربية واوصف العطل',
+        body:
+            l10n?.howToOrderStep2Body ??
+            'وصف واضح وصور بيخلّوا المزوّد يجيب العدة الصح من أول مرة',
+      ),
+      (
+        title: l10n?.howToOrderStep3Title ?? 'أرسل واختار المزوّد',
+        body:
+            l10n?.howToOrderStep3Body ??
+            'هتشوف المزوّدين القريبين منك وتختار مين يوصل، وبعدها يوصلك عرض سعره',
+      ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurface : AppColors.lightBackground,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: AppColors.iconBlueTile,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.route_rounded,
+                    size: 17,
                     color: Colors.white,
                   ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n?.howToOrderTitle ?? 'إزاي تعمل طلب؟',
+                    style: TextStyle(
+                      fontFamily: 'Zain',
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: primary,
+                    ),
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 12),
+            for (var i = 0; i < steps.length; i++) ...[
+              if (i > 0) const SizedBox(height: 11),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : AppColors.lightCard,
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: _resolveServiceColor(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          steps[i].title,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: primary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          steps[i].body,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 11.5,
+                            height: 1.5,
+                            color: secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
-    ),
-    ],
-  );
+    );
+  }
+
+  Widget _buildSubmitBar(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final background =
+        isDark ? AppColors.darkBackground : AppColors.lightBackground;
+
+    final accent = _resolveServiceColor();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: background.withValues(alpha: 0.97),
+        border: Border(top: BorderSide(color: borderColor, width: 0.6)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton(
+              onPressed: _isSubmitting ? null : _submitRequest,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: accent.withValues(alpha: 0.5),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.send_rounded,
+                      size: 19,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 9),
+                    Text(
+                      l10n?.sendRequest ?? 'إرسال الطلب',
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontFamily: 'Zain',
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
+
+/// زر دائري شفاف داخل الهيدر الداكن (رجوع).
+class _HeaderCircleButton extends StatelessWidget {
+  const _HeaderCircleButton({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.09),
+      shape: const CircleBorder(),
+      child: IconButton(
+        onPressed: onTap,
+        tooltip: tooltip,
+        icon: Icon(icon, size: 17, color: Colors.white),
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+        padding: EdgeInsets.zero,
+      ),
+    );
+  }
 }
 
 

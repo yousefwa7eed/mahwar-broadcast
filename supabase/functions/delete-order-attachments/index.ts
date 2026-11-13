@@ -1,7 +1,12 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 /**
- * حذف صور الطلب من Storage عند انتقاله لحالة نهائية (completed / cancelled).
+ * حذف صور الطلب (وصور طلبات تعديل السعر) من Storage عند انتقاله لحالة نهائية:
+ * completed / cancelled / rejected_by_owner / rejected_by_provider.
+ *
+ * الحالتان المرفوضتان أصبحتا نهائيتين بعد إضافة مسار تعديل السعر (الانسحاب بعد
+ * رفض العميل يصل بـ rejected_by_provider)، وبقاء صورهما كان سيخالف قاعدة حذف
+ * الصور عند تقفيل المعاملة.
  *
  * يُستدعى من DB Trigger عبر pg_net (async, fire-and-forget)، لذلك:
  *  - أي فشل هنا لا يؤثر على نجاح تحديث حالة الطلب في قاعدة البيانات.
@@ -13,6 +18,12 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const BUCKET = "order-attachments";
 const PUBLIC_PREFIX = "/storage/v1/object/public/order-attachments/";
+const TERMINAL_STATUSES = [
+  "completed",
+  "cancelled",
+  "rejected_by_owner",
+  "rejected_by_provider",
+];
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -101,9 +112,12 @@ Deno.serve(async (req: Request) => {
 
   const orderId = payload.order_id;
   const eventStatus = payload.status;
-  if (!orderId || !["completed", "cancelled"].includes(eventStatus ?? "")) {
+  if (!orderId || !TERMINAL_STATUSES.includes(eventStatus ?? "")) {
     return json(
-      { error: "order_id and a terminal status (completed|cancelled) are required" },
+      {
+        error:
+          "order_id and a terminal status (completed|cancelled|rejected_by_owner|rejected_by_provider) are required",
+      },
       400,
     );
   }
@@ -131,20 +145,38 @@ Deno.serve(async (req: Request) => {
     console.warn(`[delete-order-attachments] order not found: ${orderId}`);
     return json({ ok: true, skipped: "order_not_found" });
   }
-  if (!["completed", "cancelled"].includes(order.status ?? "")) {
+  if (!TERMINAL_STATUSES.includes(order.status ?? "")) {
     console.log(`[delete-order-attachments] order ${orderId} no longer terminal (${order.status}); skip`);
     return json({ ok: true, skipped: "status_changed" });
   }
 
-  // 4) حذف كل الملفات المرتبطة من Storage (client + provider)
+  // 4) حذف كل الملفات المرتبطة من Storage (client + provider + revision)
   //    نقبل فقط الروابط المطابقة تماماً: نفس أصل Supabase، وبلا query/fragment،
   //    ومسارها تحت orders/<car_owner_id>/ لهذا الطلب. أي مرجع آخر يُتجاهَل
   //    ويُسجَّل عدده فقط (بدون طباعة الروابط).
+  //    صور تعديل السعر تُقرأ من order_price_revisions (الجدول مقفول عن العميل،
+  //    لكن هذه الدالة تعمل بمفتاح service_role).
   const expectedOrigin = originOf(supabaseUrl);
   const ownerId = order.car_owner_id ?? null;
+
+  const { data: revision, error: revisionErr } = await supabase
+    .from("order_price_revisions")
+    .select("id, attachments")
+    .eq("order_id", orderId)
+    .maybeSingle();
+
+  if (revisionErr) {
+    // فشل قراءة المراجعة لا يمنع تنظيف صور الطلب نفسها.
+    console.warn(
+      `[delete-order-attachments] revision fetch failed for ${orderId}:`,
+      revisionErr,
+    );
+  }
+
   const rawAttachments = [
     ...(order.attachments ?? []),
     ...(order.provider_attachments ?? []),
+    ...((revision?.attachments as string[] | null) ?? []),
   ];
 
   const valid: string[] = [];
@@ -195,6 +227,23 @@ Deno.serve(async (req: Request) => {
   if (updateErr) {
     console.error(`[delete-order-attachments] order update FAILED for ${orderId}:`, updateErr);
     return json({ error: "order_update_failed" }, 500);
+  }
+
+  // 5b) إفراغ مرفقات المراجعة أيضاً — السجل النصي (المبلغ والسبب والقرار) يبقى،
+  //     الصور فقط تُمسح.
+  if (revision?.id && (revision.attachments as string[] | null)?.length) {
+    const { error: revisionUpdateErr } = await supabase
+      .from("order_price_revisions")
+      .update({ attachments: null })
+      .eq("id", revision.id);
+
+    if (revisionUpdateErr) {
+      console.error(
+        `[delete-order-attachments] revision update FAILED for ${orderId}:`,
+        revisionUpdateErr,
+      );
+      return json({ error: "revision_update_failed" }, 500);
+    }
   }
 
   console.log(`[delete-order-attachments] finished cleanup for order ${orderId}`);

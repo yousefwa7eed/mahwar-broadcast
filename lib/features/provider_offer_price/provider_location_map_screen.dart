@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -6,10 +8,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/models/order.dart';
+import '../../core/services/server_clock.dart';
 import '../../core/utils/distance.dart';
 import '../../core/utils/distance_format.dart';
+import '../../core/utils/map_camera_flyer.dart';
 import '../../core/utils/map_launcher.dart';
+import '../../core/utils/supabase_time.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/services/app_messenger.dart';
 
 /// شاشة الخريطة الكاملة التي يفتحها المزوّد من صفحة تقديم عرض السعر.
 /// تُظهر موقع العميل وموقع المزوّد (الورشة أو الموقع الحالي عبر GPS) معاً،
@@ -25,8 +31,11 @@ class ProviderLocationMapScreen extends StatefulWidget {
       _ProviderLocationMapScreenState();
 }
 
-class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
+class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen>
+    with SingleTickerProviderStateMixin {
   final SupabaseClient _client = Supabase.instance.client;
+  final MapController _mapController = MapController();
+  late final MapCameraFlyer _flyer;
 
   Order? _order;
   LatLng? _workshopLocation;
@@ -35,18 +44,42 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
   bool _isLocating = false;
   String? _error;
 
+  // موقع العميل اللحظي (نداء النجدة فقط): يُقرأ من order_live_locations ويُحدَّث
+  // عبر Realtime. RLS يسمح للمزوّد بالقراءة فقط بعد التأكيد.
+  LatLng? _customerLive;
+  DateTime? _customerLiveAt;
+  RealtimeChannel? _liveChannel;
+  Timer? _liveClock;
+
   LatLng? get _providerPosition => _gpsLocation ?? _workshopLocation;
 
   LatLng? get _customerLocation {
+    final live = _customerLive;
+    if (live != null) return live;
     final o = _order;
     if (o == null) return null;
     return LatLng(o.latitude, o.longitude);
   }
 
+  bool get _hasLiveLocation => _customerLive != null;
+
   @override
   void initState() {
     super.initState();
+    _flyer = MapCameraFlyer(vsync: this, controller: _mapController);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _liveClock?.cancel();
+    final channel = _liveChannel;
+    if (channel != null) {
+      unawaited(_client.removeChannel(channel));
+    }
+    _flyer.dispose();
+    _mapController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -85,6 +118,9 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
           _isLoading = false;
         });
       }
+      if (order.isSos && order.status == OrderStatus.confirmed) {
+        _startLiveLocation(order.id);
+      }
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
@@ -95,6 +131,91 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
         });
       }
     }
+  }
+
+  /// يبدأ تتبّع موقع العميل اللحظي لنداء نجدة مقبول: قراءة أولية ثم بثّ
+  /// Realtime. الصف يُحذف خادمياً بمجرد خروج الطلب من confirmed، فاختفاء
+  /// الحدث DELETE يعيد الخريطة لموقع الطلب الأصلي.
+  void _startLiveLocation(String orderId) {
+    unawaited(_readLiveLocation(orderId));
+
+    _liveChannel = _client
+        .channel('sos-order-live-$orderId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'order_live_locations',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'order_id',
+            value: orderId,
+          ),
+          callback: (payload) {
+            if (!mounted) return;
+            if (payload.eventType == PostgresChangeEvent.delete) {
+              setState(() {
+                _customerLive = null;
+                _customerLiveAt = null;
+              });
+              return;
+            }
+            _applyLiveRow(payload.newRecord);
+          },
+        )
+        .subscribe();
+
+    _liveClock = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || _customerLiveAt == null) return;
+      setState(() {});
+    });
+  }
+
+  Future<void> _readLiveLocation(String orderId) async {
+    try {
+      final row = await _client
+          .from('order_live_locations')
+          .select('latitude, longitude, updated_at')
+          .eq('order_id', orderId)
+          .maybeSingle();
+      if (!mounted || row == null) return;
+      _applyLiveRow(row);
+    } catch (_) {
+      // لا صف بعد (لم يرسل العميل موقعه) — تصل أول رسالة عبر Realtime.
+    }
+  }
+
+  void _applyLiveRow(Map<String, dynamic> row) {
+    final lat = (row['latitude'] as num?)?.toDouble();
+    final lng = (row['longitude'] as num?)?.toDouble();
+    if (lat == null || lng == null) return;
+    final isFirstLiveFix = _customerLive == null;
+    setState(() {
+      _customerLive = LatLng(lat, lng);
+      _customerLiveAt = parseSupabaseTimestamp(row['updated_at']);
+    });
+    // الطيران عند أول وصول لموقع العميل اللحظي فقط؛ التحديثات الدورية بعدها
+    // تتحرك بها العلامة نفسها بلا سحب متكرر للكاميرا من تحت يد المزوّد.
+    if (isFirstLiveFix) _flyToOverview();
+  }
+
+  /// هدف الكاميرا: موقع العميل، ومع فتح المزوّد على الخريطة يظهر الاثنان
+  /// داخل مساحة مريحة.
+  void _flyToOverview() {
+    final customer = _customerLocation;
+    if (customer == null) return;
+    final provider = _providerPosition;
+    if (provider == null) {
+      _flyer.flyTo(customer, zoom: 16);
+      return;
+    }
+    _flyer.flyTo(
+      customer,
+      fit: CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints([customer, provider]),
+        padding: const EdgeInsets.all(48),
+        maxZoom: 16,
+      ),
+    );
   }
 
   double? _distanceMeters() {
@@ -172,6 +293,7 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
         setState(() {
           _gpsLocation = LatLng(position.latitude, position.longitude);
         });
+        _flyToOverview();
       }
     } catch (_) {
       _showMessage(l10n?.locationDetectFailed ?? 'تعذّر تحديد الموقع الحالي');
@@ -184,7 +306,24 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    AppMessenger.showToast(
+      context,
+      message,
+    );
+  }
+
+  /// عمر آخر تحديث لموقع العميل — يُقرأ ضد ساعة الخادم لا ساعة الجهاز.
+  String? _liveUpdatedLabel(AppLocalizations? l10n) {
+    final at = _customerLiveAt;
+    if (at == null) return null;
+    final diff = ServerClock.instance.now.difference(at.toUtc());
+    final seconds = diff.isNegative ? 0 : diff.inSeconds;
+    if (seconds < 60) {
+      return l10n?.sosLiveUpdatedNow ?? 'آخر تحديث الآن';
+    }
+    final minutes = diff.inMinutes;
+    return l10n?.sosLiveUpdatedMinutes(minutes) ??
+        'آخر تحديث قبل $minutes دقيقة';
   }
 
   @override
@@ -264,18 +403,24 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
     return Stack(
       children: [
         Positioned.fill(
-          child: FlutterMap(
-            options: MapOptions(
-              initialCenter: customer,
-              initialZoom: 14,
-              initialCameraFit: hasProvider
-                  ? CameraFit.bounds(
-                      bounds: LatLngBounds.fromPoints(points),
-                      padding: const EdgeInsets.all(48),
-                      maxZoom: 16,
-                    )
-                  : null,
-            ),
+          child: Listener(
+            onPointerDown: (_) => _flyer.cancel(),
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: customer,
+                initialZoom: 14,
+                initialCameraFit: hasProvider
+                    ? CameraFit.bounds(
+                        bounds: LatLngBounds.fromPoints(points),
+                        padding: const EdgeInsets.all(48),
+                        maxZoom: 16,
+                      )
+                    : null,
+                // عند الفتح: بعيد ← انزلاق ← اقتراب على موقع العميل وموقعك.
+                onMapReady: () => WidgetsBinding.instance
+                    .addPostFrameCallback((_) => _flyToOverview()),
+              ),
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -301,12 +446,17 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _buildMarkerLabel(
-                            l10n?.customerLocationLabel ?? 'موقع العميل',
-                            AppColors.error,
+                            _hasLiveLocation
+                                ? (l10n?.sosLiveLocationLabel ??
+                                      'موقع العميل الآن')
+                                : (l10n?.customerLocationLabel ?? 'موقع العميل'),
+                            _hasLiveLocation ? AppColors.sosBlue : AppColors.error,
                             isDark),
-                        const Icon(
+                        Icon(
                           Icons.location_on_rounded,
-                          color: AppColors.error,
+                          color: _hasLiveLocation
+                              ? AppColors.sosBlue
+                              : AppColors.error,
                           size: 34,
                         ),
                       ],
@@ -332,9 +482,10 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
                         ],
                       ),
                     ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         Positioned(
@@ -372,6 +523,44 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen> {
             ),
           ),
         ),
+        if (_liveUpdatedLabel(l10n) != null)
+          Positioned(
+            top: 56,
+            left: 12,
+            right: 12,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.sosBlue.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.sensors_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _liveUpdatedLabel(l10n)!,
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Positioned(
           left: 12,
           right: 12,

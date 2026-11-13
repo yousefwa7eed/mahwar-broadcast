@@ -1,9 +1,20 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
 final Geocoding _geocoding = Geocoding();
+
+/// جزء عنوان صالح للعرض: لازم يحتوي حرفاً واحداً على الأقل. يمنع ظهور
+/// الإحداثيات أو الأكواد الفنية (مثل رموز Plus Code) كعنوان للمستخدم.
+final RegExp _hasLetters = RegExp(r'[A-Za-z\u0600-\u06FF]');
+
+/// رمز Plus Code مثل MX4V+8Q — يحتوي حروفاً لكنه ليس اسماً يفهمه المستخدم.
+final RegExp _plusCode = RegExp(
+  r'^[A-Za-z0-9]{2,8}\+[A-Za-z0-9]{1,8}$',
+  caseSensitive: false,
+);
 
 /// نتيجة تحديد موقع مُحسّن (refinePosition): إحداثيات + دقة + علم تقريبي.
 class RefinedFix {
@@ -79,7 +90,8 @@ class LocationService {
     Future<LocationPermission> Function()? checkPermission,
     Future<LocationPermission> Function()? requestPermission,
   }) async {
-    final serviceCheck = isServiceEnabled ?? Geolocator.isLocationServiceEnabled;
+    final serviceCheck =
+        isServiceEnabled ?? Geolocator.isLocationServiceEnabled;
     final check = checkPermission ?? Geolocator.checkPermission;
     final request = requestPermission ?? Geolocator.requestPermission;
 
@@ -93,10 +105,13 @@ class LocationService {
       return null;
     }
 
-    final factory = positionStreamFactory ??
+    final factory =
+        positionStreamFactory ??
         () => Geolocator.getPositionStream(
-              locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-            );
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+          ),
+        );
 
     RefinedFix? best;
     final completer = Completer<RefinedFix?>();
@@ -165,19 +180,25 @@ class LocationService {
   }) async {
     if (!forceRefresh && _lastPosition != null) return _lastPosition;
 
-    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return null;
+    // فحص الخدمة والصلاحية قد يرمي إذا فشلت قناة المنصة (مثلاً بعد إعادة
+    // تشغيل حارة الـ engine)؛ نلتقطه ونحاول تحديداً مباشراً بدل التعليق.
+    LocationPermission permission;
+    try {
+      final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return null;
 
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
-        return null;
+      permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
       }
+    } catch (_) {
+      return _tryDirectFix(LocationAccuracy.high);
     }
 
-    if (permission == LocationPermission.deniedForever) return null;
+    if (permission != LocationPermission.whileInUse &&
+        permission != LocationPermission.always) {
+      return null;
+    }
 
     if (!forceRefresh && _lastPosition != null) return _lastPosition;
 
@@ -193,7 +214,8 @@ class LocationService {
       // وضمن العمر الأقصى إن طُلبت قيود الحداثة (maxLastKnownAge).
       try {
         final lastKnown = await Geolocator.getLastKnownPosition();
-        if (lastKnown != null && isFreshEnough(lastKnown.timestamp, maxLastKnownAge)) {
+        if (lastKnown != null &&
+            isFreshEnough(lastKnown.timestamp, maxLastKnownAge)) {
           _lastPosition = lastKnown;
           return lastKnown;
         }
@@ -206,7 +228,8 @@ class LocationService {
     // المسار السريع (بدون قوة): آخر موقع معروف ثم GPS مباشر.
     try {
       final lastKnown = await Geolocator.getLastKnownPosition();
-      if (lastKnown != null && isFreshEnough(lastKnown.timestamp, maxLastKnownAge)) {
+      if (lastKnown != null &&
+          isFreshEnough(lastKnown.timestamp, maxLastKnownAge)) {
         _lastPosition = lastKnown;
         return lastKnown;
       }
@@ -222,7 +245,10 @@ class LocationService {
   Future<Position?> _tryDirectFix(LocationAccuracy accuracy) async {
     try {
       return await Geolocator.getCurrentPosition(
-        locationSettings: LocationSettings(accuracy: accuracy, timeLimit: _fixTimeout),
+        locationSettings: LocationSettings(
+          accuracy: accuracy,
+          timeLimit: _fixTimeout,
+        ),
       );
     } catch (_) {
       return null;
@@ -243,74 +269,93 @@ class LocationService {
     return reference.difference(timestamp).abs() <= maxAge;
   }
 
-  /// يجيب عنوان نصي مقروء للموقع الحالي (مثل: المعادي، القاهرة، مصر).
-  /// يعيد null فقط لو الموقع غير متاح أو رفض المستخدم الصلاحية.
-  Future<String?> getCurrentAddress({bool forceRefresh = false}) async {
+  /// يبني عنواناً مقروءاً من أجزاء [Placemark]: يتجاهل الأجزاء الفارغة أو
+  /// التي بلا حروف (أرقام/رموز)، يزيل التكرار، ويقصّر على [maxParts] جزءاً
+  /// حتى يبقى العنوان سطراً مفهوماً لا سجلاً فنياً.
+  static String composeAddress(List<String?> parts, {int maxParts = 3}) {
+    final out = <String>[];
+    for (final raw in parts) {
+      final part = (raw ?? '').trim();
+      if (part.isEmpty || !_hasLetters.hasMatch(part)) continue;
+      // أكواد Plus Code تحتوي حروفاً لكنها رموز لا أسماء.
+      if (_plusCode.hasMatch(part)) continue;
+      if (out.any((p) => p.toLowerCase() == part.toLowerCase())) continue;
+      out.add(part);
+      if (out.length >= maxParts) break;
+    }
+    return out.join('، ');
+  }
+
+  /// يحوّل Placemark إلى عنوان بأسماء يفهمها المستخدم — بلا إحداثيات ولا أكواد.
+  static String _addressFromPlacemark(Placemark p) {
+    return composeAddress([
+      p.street,
+      p.subLocality,
+      p.subAdministrativeArea,
+      p.locality,
+      p.administrativeArea,
+      p.country,
+    ]);
+  }
+
+  /// يجيب عنواناً نصياً مقروءاً للموقع الحالي (مثل: المعادي، القاهرة، مصر).
+  /// يعيد null لو الموقع غير متاح أو رفض المستخدم الصلاحية **أو تعذّر الحصول
+  /// على أسماء** — لا نعرض إحداثيات خام للمستخدم أبداً.
+  /// [position] تحديد جاهز من المتصل (استُدعي getCurrentPosition عنده) —
+  /// يمنع طلب GPS ثانٍ لنفس الشاشة.
+  /// [localeId] لغة أسماء الأماكن المطلوبة من الجيوكودينغ (مثل 'ar').
+  Future<String?> getCurrentAddress({
+    bool forceRefresh = false,
+    Position? position,
+    String? localeId,
+  }) async {
     if (!forceRefresh && _lastAddress != null && _lastAddress!.isNotEmpty) {
       return _lastAddress;
     }
 
-    final position = await getCurrentPosition(forceRefresh: forceRefresh);
-    if (position == null) return null;
+    final fix =
+        position ?? await getCurrentPosition(forceRefresh: forceRefresh);
+    if (fix == null) return null;
 
     String address = '';
     try {
       final placemarks = await _geocoding.placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
+        fix.latitude,
+        fix.longitude,
+        locale: localeId != null ? Locale(localeId) : null,
       );
       if (placemarks.isNotEmpty) {
-        final p = placemarks.first;
-        final street = (p.street ?? '').trim();
-        final district = (p.subLocality ?? '').trim();
-        final city = (p.locality ?? '').trim();
-        final country = (p.country ?? '').trim();
-
-        final parts = <String>[
-          if (street.isNotEmpty) street,
-          if (district.isNotEmpty) district,
-          if (city.isNotEmpty && city != district) city,
-          if (country.isNotEmpty && country != city) country,
-        ];
-        address = parts.join('، ');
+        address = _addressFromPlacemark(placemarks.first);
       }
     } catch (_) {
-      // في حال فشل التحويل، نكتب الإحداثيات نفسها كعنوان مؤقت
-      address = '${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}';
+      // نكمل بقيمة فارغة — المتصل يعرض اسماً بديلاً مفهوماً.
     }
 
-    // حتى لو لم ينتج الجيوكودينغ نصاً، نعرض الإحداثيات بدلاً من تركها فارغة
-    if (address.isEmpty) {
-      address = '${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}';
-    }
+    if (address.isEmpty) return null;
 
     _lastAddress = address;
     return address;
   }
 
   /// يحوّل إحداثيات معيّنة إلى عنوان نصي مقروء (مثل: المعادي، القاهرة، مصر).
-  /// يعيد الإحداثيات نفسها كنص احتياطي إن فشل التحويل أو لم يكن هناك عنوان.
-  Future<String> getAddressForLocation(double latitude, double longitude) async {
+  /// يعيد نصاً فارغاً إن فشل التحويل أو لم يوجد عنوان بأسماء — بلا إحداثيات.
+  Future<String> getAddressForLocation(
+    double latitude,
+    double longitude, {
+    String? localeId,
+  }) async {
     try {
-      final placemarks = await _geocoding.placemarkFromCoordinates(latitude, longitude);
+      final placemarks = await _geocoding.placemarkFromCoordinates(
+        latitude,
+        longitude,
+        locale: localeId != null ? Locale(localeId) : null,
+      );
       if (placemarks.isNotEmpty) {
-        final p = placemarks.first;
-        final street = (p.street ?? '').trim();
-        final district = (p.subLocality ?? '').trim();
-        final city = (p.locality ?? '').trim();
-        final country = (p.country ?? '').trim();
-
-        final parts = <String>[
-          if (street.isNotEmpty) street,
-          if (district.isNotEmpty) district,
-          if (city.isNotEmpty && city != district) city,
-          if (country.isNotEmpty && country != city) country,
-        ];
-        if (parts.isNotEmpty) return parts.join('، ');
+        return _addressFromPlacemark(placemarks.first);
       }
     } catch (_) {
-      // نكمل للإحداثيات كاحتياط
+      // نكمل بالنص الفارغ
     }
-    return '${latitude.toStringAsFixed(5)}, ${longitude.toStringAsFixed(5)}';
+    return '';
   }
 }

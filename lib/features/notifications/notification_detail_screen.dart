@@ -296,16 +296,26 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                     ],
                     Row(
                       children: [
+                        // نفس لغة مربّع الأيقونة في القوائم: حواف ناعمة
+                        // وتدرّج خفيف بدل الدائرة.
                         Container(
-                          padding: const EdgeInsets.all(12),
+                          width: 52,
+                          height: 52,
                           decoration: BoxDecoration(
-                            color: notification.color.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(15),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                notification.color.withValues(alpha: 0.18),
+                                notification.color.withValues(alpha: 0.09),
+                              ],
+                            ),
                           ),
                           child: Icon(
                             notification.icon,
                             color: notification.color,
-                            size: 28,
+                            size: 27,
                           ),
                         ),
                         const SizedBox(width: 12),

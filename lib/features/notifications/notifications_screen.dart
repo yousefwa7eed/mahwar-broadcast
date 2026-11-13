@@ -5,7 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/notifications/notification_cubit.dart';
-import '../../core/services/server_clock.dart';
+import '../../core/widgets/grouped_card.dart';
+import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../core/widgets/skeletons.dart';
 import '../../l10n/app_localizations.dart';
@@ -101,156 +102,63 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           }
 
           if (state.notifications.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.notifications_off_outlined,
-                    size: 64,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n?.noNotifications ?? 'لا توجد إشعارات',
-                    style: TextStyle(
-                      fontFamily: 'Zain',
-                      fontSize: 20,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+            return GroupedCard(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              children: [
+                SizedBox(
+                  height: 260,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.notifications_off_rounded,
+                          size: 44,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          l10n?.noNotifications ?? 'لا توجد إشعارات',
+                          style: TextStyle(
+                            fontFamily: 'Zain',
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           }
 
+          // صفحة ← كارت كبير ← قائمة إشعارات، بنفس شكل تبويب الرئيسية.
           return RefreshIndicator(
             onRefresh: () =>
                 runWithSkeleton(() => cubit.loadNotifications(force: true)),
             color: AppColors.orangePrimary,
-            child: ListView.builder(
-              padding: const EdgeInsets.all(20),
-              itemCount: state.notifications.length,
-              itemBuilder: (context, index) {
-                final notification = state.notifications[index];
-                final title = notification.localizedTitle(l10n);
-                final body = notification.localizedBody(l10n);
-                return GestureDetector(
-                  // معالج موحّد مع تبويبي الرئيسية: deep link خارجي / home /
-                  // طلب / إشعار عام (شاشة التفاصيل).
-                  onTap: () => openNotificationFromList(context, notification),
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: notification.isRead
-                              ? (isDark ? AppColors.darkBorder : AppColors.lightBorder)
-                              : notification.color.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (notification.imageUrl != null) ...[
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                notification.imageUrl!,
-                                height: 160,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (context, child, progress) {
-                                  if (progress == null) return child;
-                                  return Container(
-                                    height: 160,
-                                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                                    alignment: Alignment.center,
-                                    child: const SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.orangePrimary,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                errorBuilder: (context, error, stack) => const SizedBox.shrink(),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: notification.color.withValues(alpha: 0.12),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              notification.icon,
-                              color: notification.color,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title,
-                                  style: TextStyle(
-                                    fontFamily: 'Zain',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                                  ),
-                                ),
-                                if (body.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    body,
-                                    style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontSize: 13,
-                                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 4),
-                                Text(
-                                  notification.timeAgo(ServerClock.instance.now, l10n),
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontSize: 11,
-                                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (!notification.isRead)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: notification.color,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
-                          ),
-                        ],
-                      ),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 8, bottom: 24),
+              child: GroupedCard(
+                children: [
+                  for (final notification in state.notifications)
+                    NotificationListRow(
+                      notification: notification,
+                      showImage: true,
+                      // معالج موحّد مع تبويبي الرئيسية: deep link خارجي /
+                      // home / طلب / إشعار عام (شاشة التفاصيل).
+                      onTap: () =>
+                          openNotificationFromList(context, notification),
                     ),
-                );
-              },
+                ],
+              ),
             ),
           );
         },

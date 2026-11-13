@@ -47,6 +47,17 @@ class Order {
   /// قرار العميل: إلغاء الطلب تلقائياً بعد 5 دقائق من الإنشاء (افتراضياً true).
   final bool autoCancel;
 
+  /// طلب نجدة فورية (ونش). أُنشئ حصراً عبر RPC `request_sos` ولا يمر بمسار
+  /// السعر العادي؛ دورة حياته تُدار بـ `sos_accept` / `sos_decline` / `sos_cascade`.
+  final bool isSos;
+
+  /// لحظة موافقة العميل الصريحة قبل الإرسال (تحذير مشاركة الموقع والهاتف).
+  final DateTime? sosConsentAt;
+
+  /// لحظة إقرار العميل الصريح بما أرسله المزوّد (ملاحظات/صور) مع عرض السعر —
+  /// يُسجَّل على الخادم بزر «أوافق على ما ذكره المزوّد».
+  final DateTime? ownerOfferConsentAt;
+
   const Order({
     required this.id,
     required this.carOwnerId,
@@ -77,6 +88,9 @@ class Order {
     this.updatedAt,
     this.respondDeadline,
     this.autoCancel = true,
+    this.isSos = false,
+    this.sosConsentAt,
+    this.ownerOfferConsentAt,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -112,6 +126,11 @@ class Order {
       updatedAt: parseSupabaseTimestamp(json['updated_at']),
       respondDeadline: parseSupabaseTimestamp(json['respond_deadline']),
       autoCancel: json['auto_cancel'] as bool? ?? true,
+      isSos: json['is_sos'] as bool? ?? false,
+      sosConsentAt: parseSupabaseTimestamp(json['sos_consent_at']),
+      ownerOfferConsentAt: parseSupabaseTimestamp(
+        json['owner_offer_consent_at'],
+      ),
     );
   }
 

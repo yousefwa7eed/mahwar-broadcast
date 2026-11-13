@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/services/app_messenger.dart';
 
 class WorkingHoursScreen extends StatefulWidget {
   const WorkingHoursScreen({super.key});
@@ -144,17 +145,12 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
           ..open = open
           ..close = close;
       }
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context)?.appliedToAllDays ??
-                    'تم تطبيق الجدول على جميع الأيام',
-                style: const TextStyle(fontFamily: 'Cairo'),
-              ),
-              duration: const Duration(seconds: 1),
-            ),
-          );
     });
+    AppMessenger.showToast(
+      context,
+      AppLocalizations.of(context)?.appliedToAllDays ??
+          'تم تطبيق الجدول على جميع الأيام',
+    );
   }
 
   void _restoreDay(int index) {
@@ -256,14 +252,10 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
           .upsert(rows, onConflict: 'provider_id,day_of_week');
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              l10n?.savedSuccessfully ?? 'تم الحفظ بنجاح',
-              style: const TextStyle(fontFamily: 'Cairo'),
-            ),
-            backgroundColor: AppColors.success,
-          ),
+        AppMessenger.showToast(
+          context,
+          l10n?.savedSuccessfully ?? 'تم الحفظ بنجاح',
+          background: AppColors.success,
         );
         context.pop(true);
       }
@@ -278,11 +270,10 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message, style: const TextStyle(fontFamily: 'Cairo')),
-        backgroundColor: AppColors.error,
-      ),
+    AppMessenger.showToast(
+      context,
+      message,
+      background: AppColors.error,
     );
   }
 

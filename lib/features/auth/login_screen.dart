@@ -354,7 +354,6 @@ class _LoginScreenState extends State<LoginScreen>
                               onForgotPasswordTap: () => context.push(
                                 '/forgot-password?role=${widget.role}',
                               ),
-                              onOtpLoginTap: _startOtpLogin,
                             ),
                           ),
                         ],

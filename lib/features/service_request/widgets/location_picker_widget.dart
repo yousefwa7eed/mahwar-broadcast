@@ -4,26 +4,34 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/utils/map_camera_flyer.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/services/app_messenger.dart';
 
 class LocationPickerWidget extends StatefulWidget {
   final LatLng? initialLocation;
   final ValueChanged<LatLng> onLocationChanged;
   final bool autoLocate;
 
+  /// لون الخدمة الحالية لتلوين الدبوس وأزرار التحديد.
+  final Color accentColor;
+
   const LocationPickerWidget({
     super.key,
     this.initialLocation,
     required this.onLocationChanged,
     this.autoLocate = false,
+    this.accentColor = AppColors.orangePrimary,
   });
 
   @override
   State<LocationPickerWidget> createState() => _LocationPickerWidgetState();
 }
 
-class _LocationPickerWidgetState extends State<LocationPickerWidget> {
+class _LocationPickerWidgetState extends State<LocationPickerWidget>
+    with SingleTickerProviderStateMixin {
   late final MapController _mapController;
+  late final MapCameraFlyer _flyer;
   late LatLng _selectedLocation;
   bool _isLocating = false;
   double? _accuracyMeters;
@@ -33,6 +41,7 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget> {
   void initState() {
     super.initState();
     _mapController = MapController();
+    _flyer = MapCameraFlyer(vsync: this, controller: _mapController);
     _selectedLocation = widget.initialLocation ?? const LatLng(30.0444, 31.2357);
 
     if (widget.autoLocate) {
@@ -40,6 +49,13 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget> {
         _goToCurrentLocation();
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _flyer.dispose();
+    _mapController.dispose();
+    super.dispose();
   }
 
   /// يطلب صلاحية الموقع، ثم يستخدم التحديد الدقيق (refinePosition) الذي
@@ -95,7 +111,7 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget> {
         // ignore: unnecessary_non_null_assertion
         _isApproximate = fix!.isApproximate;
       });
-      _mapController.move(newLocation, 16);
+      _flyer.flyTo(newLocation, zoom: 16);
       widget.onLocationChanged(newLocation);
     } catch (e) {
       _showMessage(l10n?.locationUnavailable ?? 'تعذّر تحديد الموقع الحالي');
@@ -108,7 +124,10 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    AppMessenger.showToast(
+      context,
+      message,
+    );
   }
 
   /// رسالة فشل تحديد الموقع مع زر «إعادة المحاولة» يعيد المحاولة فوراً،
@@ -136,36 +155,51 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget> {
         height: 320,
         child: Stack(
           children: [
-            FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: _selectedLocation,
-                initialZoom: 15,
-                onTap: (tapPosition, latLng) {
-                  setState(() => _selectedLocation = latLng);
-                  widget.onLocationChanged(latLng);
-                },
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.mahwar.app',
+            // أي لمسة على الخريطة توقف رحلة الكاميرا فوراً حتى تبقى الإيماءة
+            // مع المستخدم.
+            Listener(
+              onPointerDown: (_) => _flyer.cancel(),
+              child: FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: _selectedLocation,
+                  initialZoom: 15,
+                  onMapReady: () {
+                    // عند الفتح بلا تحديد تلقائي: عرض بعيد ثم الاقتراب من
+                    // الموقع المحدد. مع التحديد التلقائي تبدأ الرحلة عند وصول
+                    // أول تحديد فعلي بدل الطيران لموقع افتراضي.
+                    if (!widget.autoLocate) {
+                      _flyer.flyTo(_selectedLocation);
+                    }
+                  },
+                  onTap: (tapPosition, latLng) {
+                    setState(() => _selectedLocation = latLng);
+                    _flyer.flyTo(latLng);
+                    widget.onLocationChanged(latLng);
+                  },
                 ),
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: _selectedLocation,
-                      width: 40,
-                      height: 40,
-                      child: const Icon(
-                        Icons.location_pin,
-                        color: AppColors.orangePrimary,
-                        size: 40,
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.mahwar.app',
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: _selectedLocation,
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          Icons.location_pin,
+                          color: widget.accentColor,
+                          size: 40,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
             // شارة "اضغط على الخريطة..."
             Positioned(
@@ -221,28 +255,34 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: AppColors.orangePrimary.withValues(alpha: 0.12),
+                      color: widget.accentColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.orangePrimary.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: widget.accentColor.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.warning_amber_rounded, color: AppColors.orangePrimary, size: 18),
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: widget.accentColor,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             l10n?.approximateLocationWarning ?? 'الموقع تقريبي، قد لا يكون دقيقاً',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Cairo',
                               fontSize: 12,
-                              color: AppColors.orangePrimary,
+                              color: widget.accentColor,
                             ),
                           ),
                         ),
                         TextButton(
                           onPressed: _isLocating ? null : _goToCurrentLocation,
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.orangePrimary,
+                            foregroundColor: widget.accentColor,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             minimumSize: const Size(0, 32),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -262,7 +302,7 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget> {
               right: 12,
               child: FloatingActionButton.small(
                 heroTag: 'locate_me_btn',
-                backgroundColor: AppColors.orangePrimary,
+                backgroundColor: widget.accentColor,
                 onPressed: _isLocating ? null : _goToCurrentLocation,
                 child: _isLocating
                     ? const SizedBox(

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/services/app_messenger.dart';
 
 class EditSpecializationsScreen extends StatefulWidget {
   const EditSpecializationsScreen({super.key});
@@ -62,15 +63,11 @@ class _EditSpecializationsScreenState extends State<EditSpecializationsScreen> {
     if (userId == null) return;
 
     if (_selected.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.providerSelectSpecPrompt ??
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.providerSelectSpecPrompt ??
                 'يرجى اختيار تخصص واحد على الأقل',
-            style: const TextStyle(fontFamily: 'Cairo'),
-          ),
-          backgroundColor: AppColors.error,
-        ),
+        background: AppColors.error,
       );
       return;
     }
@@ -105,27 +102,19 @@ class _EditSpecializationsScreenState extends State<EditSpecializationsScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.savedSuccessfully ?? 'تم الحفظ بنجاح',
-              style: const TextStyle(fontFamily: 'Cairo'),
-            ),
-            backgroundColor: AppColors.success,
-          ),
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.savedSuccessfully ?? 'تم الحفظ بنجاح',
+          background: AppColors.success,
         );
         context.pop(true);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.errorSaving('$e') ?? 'حدث خطأ أثناء الحفظ: $e',
-              style: const TextStyle(fontFamily: 'Cairo'),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.errorSaving('$e') ?? 'حدث خطأ أثناء الحفظ: $e',
+          background: AppColors.error,
         );
       }
     } finally {

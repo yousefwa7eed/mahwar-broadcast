@@ -13,16 +13,20 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/avatar_config.dart';
 import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/order.dart';
+import '../../core/models/order_event.dart';
 import '../../core/notifications/notification_cubit.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/order_prefetch_service.dart';
-import '../../core/services/server_clock.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/settings/app_settings_cubit.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/delete_account_dialog.dart';
+import '../../core/widgets/grouped_card.dart';
+import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
+import '../../core/widgets/order_history_card.dart';
 import '../../core/widgets/profile_name_text.dart';
 import '../../core/widgets/skeletons.dart';
 import '../../core/widgets/support_dialog.dart';
@@ -33,9 +37,11 @@ import 'widgets/services_grid.dart';
 import 'widgets/active_order_widget.dart';
 import 'widgets/how_it_works_card.dart';
 import 'widgets/nearby_map_card.dart';
+import 'widgets/order_result_card.dart';
 import 'widgets/provider_rating_dialog.dart';
 import 'widgets/support_help_card.dart';
 import '../notifications/notification_actions.dart';
+import '../../core/services/owner_location_sharer.dart';
 import '../../core/services/app_messenger.dart';
 
 class OwnerHomeScreen extends StatefulWidget {
@@ -46,9 +52,18 @@ class OwnerHomeScreen extends StatefulWidget {
 }
 
 class _OwnerHomeScreenState extends State<OwnerHomeScreen>
-    with WidgetsBindingObserver, SkeletonGate<OwnerHomeScreen> {
+    with
+        WidgetsBindingObserver,
+        SkeletonGate<OwnerHomeScreen>,
+        SingleTickerProviderStateMixin {
   final SupabaseClient _client = Supabase.instance.client;
   int _currentIndex = 0;
+
+  /// حركة تبديل التبويبات: نفس حركة فتح الصفحات (تلاشي + انزلاق خفيف).
+  /// القيمة تبدأ ١ حتى لا تدخل الرئيسية بحركة عند أول رسم.
+  late final AnimationController _tabController;
+  late final CurvedAnimation _tabCurve;
+  late final Animation<Offset> _tabOffset;
 
   List<Order> _recentOrders = [];
 
@@ -65,6 +80,9 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   LatLng? _ownerLocation;
   RealtimeChannel? _ordersChannel;
 
+  /// يجمع أحداث Realtime المتقاربة في إعادة جلب واحدة.
+  Timer? _ordersReloadDebounce;
+
   /// يزيد عند كل عودة لتبويب الرئيسية فتعيد بطاقة الخريطة كشف الموقع ثانيتين.
   int _mapRevealTick = 0;
 
@@ -76,10 +94,31 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   /// طلبات معروضة عليها نافذة التقييم هذا الجلسة لمنع التكرار.
   final Set<String> _ratingPromptedOrders = {};
 
+  /// أحداث كل طلب نشط من `order_events` — تُعرض في بطاقة «آخر الأحداث».
+  /// المفتاح هو معرّف الطلب لأن العميل قد يكون لديه طلبان نشطان معاً.
+  final Map<String, List<OrderEvent>> _activeEvents = {};
+
+  /// الطلبات التي انتهت للتو (إتمام/رفض/إلغاء) — يبقى كل منها كبطاقة نتيجة
+  /// ٥ ثوانٍ قبل أن يختفي، حتى يرى العميل نتيجة المعاملة بدل اختفاء فوري.
+  final List<Order> _resultOrders = [];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _tabController = AnimationController(
+      vsync: this,
+      duration: kPageTransitionDuration,
+      value: 1,
+    );
+    _tabCurve = CurvedAnimation(
+      parent: _tabController,
+      curve: Curves.easeOutCubic,
+    );
+    _tabOffset = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(_tabCurve);
     // لقطة الجلب المسبق عند دخول التطبيق: تمنع انتظار الشبكة بعد الهيكل،
     // ثم يصل التحديث من الخادم في الخلفية دون إخفاء القائمة.
     final cached = OrderPrefetchService.instance.ownerOrdersFor(
@@ -88,6 +127,10 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     if (cached != null) {
       _recentOrders = cached;
       _ordersLoaded = true;
+      OwnerLocationSharer.instance.syncWithOrders(
+        cached,
+        userId: _client.auth.currentUser?.id,
+      );
     }
     unawaited(runWithSkeleton(_loadRecentOrders));
     _subscribeToOrderChanges();
@@ -104,8 +147,23 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _ordersReloadDebounce?.cancel();
     _ordersChannel?.unsubscribe();
+    _tabCurve.dispose();
+    _tabController.dispose();
     super.dispose();
+  }
+
+  /// تبديل التبويب مع حركة الفتح نفسها؛ إعادة النقر على التبويب الحالي
+  /// تُبقي المحتوى ساكنًا (بلا حركة بلا تغيير).
+  void _selectTab(int index) {
+    if (index != _currentIndex) {
+      _tabController.forward(from: 0);
+    }
+    setState(() {
+      _currentIndex = index;
+      if (index == 0) _mapRevealTick++;
+    });
   }
 
   /// العودة من الخلفية: Realtime **لا يعيد بثّ** الأحداث التي فاتت أثناء
@@ -193,6 +251,9 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
       final orders = response.map((json) => Order.fromJson(json)).toList();
       OrderPrefetchService.instance.setOwnerOrders(userId, orders);
 
+      // موقع العميل الحي أثناء نجدة مؤكَّدة فقط؛ يُوقف تلقائياً في أي حالة أخرى.
+      OwnerLocationSharer.instance.syncWithOrders(orders, userId: userId);
+
       _processOrderStatusTransitions(orders);
 
       if (mounted) {
@@ -201,6 +262,17 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
           _ordersLoaded = true;
           _ordersFailure = null;
         });
+      }
+
+      // أحداث البطاقات النشطة تُجلب مع كل تحديث للطلبات (تأتي معها انتقالات
+      // الحالة، فلا حاجة لاستقصاء منفصل). استعلام واحد لكل البطاقات بدل
+      // استعلام لكل طلب على حدة.
+      final activeIds = orders
+          .where((order) => order.showsActiveOrderCard)
+          .map((order) => order.id)
+          .toList();
+      if (activeIds.isNotEmpty) {
+        unawaited(_loadActiveEvents(activeIds));
       }
     } catch (_) {
       final failure = await classifyLoadFailure();
@@ -214,9 +286,44 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     }
   }
 
-  /// يتبّع الحالة السابقة لكل طلب، وعند ملاحظة انتقال حي إلى «مكتمل»
-  /// يعرض نافذة تقييم المزوّد (مرة واحدة لكل طلب في الجلسة). أول تحميل
-  /// يُعتبر مرجعاً فقط — حتى لا تُنفَّذ النافذة لطلبات قديمة مكتملة.
+  /// يجلب أحداث كل البطاقات النشطة باستعلام واحد (بدل استعلام لكل طلب).
+  /// قبل تطبيق الـmigration الجدول غير موجود — نحوّل الخطأ بصمت ولا نعرض شيئاً.
+  Future<void> _loadActiveEvents(List<String> orderIds) async {
+    try {
+      final response = await _client
+          .from('order_events')
+          .select('order_id, event, created_at')
+          .inFilter('order_id', orderIds)
+          .order('created_at', ascending: true);
+
+      final grouped = <String, List<OrderEvent>>{};
+      for (final row in response as List) {
+        final map = Map<String, dynamic>.from(row as Map);
+        final id = map['order_id'] as String?;
+        if (id == null) continue;
+        (grouped[id] ??= <OrderEvent>[]).add(OrderEvent.fromJson(map));
+      }
+
+      if (!mounted) return;
+      setState(() {
+        for (final id in orderIds) {
+          _activeEvents[id] = grouped[id] ?? const <OrderEvent>[];
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          for (final id in orderIds) {
+            _activeEvents.remove(id);
+          }
+        });
+      }
+    }
+  }
+
+  /// يتبّع الحالة السابقة لكل طلب، وعند ملاحظة انتقال حي إلى حالة نهائية
+  /// يعرض بطاقة النتيجة ٥ ثوانٍ، ثم نافذة تقييم المزوّد عند الإتمام فقط.
+  /// أول تحميل يُعتبر مرجعاً فقط — حتى لا تُنفَّذ النافذة لطلبات قديمة.
   void _processOrderStatusTransitions(List<Order> orders) {
     for (final order in orders) {
       final previous = _seenOrderStatuses[order.id];
@@ -230,11 +337,37 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
         );
       }
 
-      if (order.status != OrderStatus.completed) continue;
-      if (previous == null || previous == OrderStatus.completed.name) continue;
+      if (previous == null || previous == order.status.name) continue;
+      if (!order.isFinalized) continue;
+      if (_resultOrders.any((result) => result.id == order.id)) continue;
       if (_ratingPromptedOrders.contains(order.id)) continue;
 
-      _ratingPromptedOrders.add(order.id);
+      // لا نُغلق البطاقة فوراً: بطاقة النتيجة تبقى ٥ ثوانٍ بعدّ تنازلي حتى
+      // يرى العميل نتيجة المعاملة، وبعدها فقط ننتقل للتقييم.
+      if (order.status == OrderStatus.completed) {
+        _ratingPromptedOrders.add(order.id);
+      }
+      _showOrderResult(order);
+    }
+  }
+
+  void _showOrderResult(Order order) {
+    if (!mounted) return;
+    setState(() {
+      if (!_resultOrders.any((result) => result.id == order.id)) {
+        _resultOrders.add(order);
+      }
+      _activeEvents.remove(order.id);
+    });
+  }
+
+  /// بعد انتهاء عدّ بطاقة النتيجة: نخفيها، ثم نعرض التقييم عند الإتمام.
+  void _onResultFinished(Order order) {
+    if (!mounted) return;
+    setState(
+      () => _resultOrders.removeWhere((result) => result.id == order.id),
+    );
+    if (order.status == OrderStatus.completed) {
       _maybePromptRating(order);
     }
   }
@@ -270,9 +403,35 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   }
 
   /// قبول عرض السعر مباشرة من البطاقة في البيت (RPC آمن يتحقق من هوية
-  /// المالك). البطاقة تتحدّث حيوياً بعدها عبر Realtime إلى مرحلة التأكيد.
-  Future<void> _acceptOffer(String orderId) async {
+  /// المالك). القبول نهائي من التطبيق — نؤكّده أولاً ونذكّر أن التراجع
+  /// يكون بالتواصل مع المزوّد نفسه، مع إقرار صريح بملاحظات/صور المزوّد.
+  Future<void> _acceptOffer(Order order) async {
     final l10n = AppLocalizations.of(context);
+    final orderId = order.id;
+
+    final ackLines = <String>[
+      if ((order.providerNotes ?? '').trim().isNotEmpty)
+        l10n?.providerOfferAckNotes ?? 'المزوّد أرسل ملاحظات مكتوبة.',
+      if ((order.providerAttachments ?? const [])
+          .where((url) => url.trim().isNotEmpty)
+          .isNotEmpty)
+        l10n?.providerOfferAckPhotos ?? 'أرسل المزوّد صورًا توضيحية مع ردّه.',
+    ];
+    final baseMessage =
+        l10n?.acceptOfferConfirmBody ??
+        'بعد القبول لا يمكن التراجع من التطبيق — لو غيّرت رأيك كلّم المزوّد ليقرر معك.';
+    final message = ackLines.isEmpty
+        ? baseMessage
+        : '$baseMessage\n\n${ackLines.join('\n')}\n'
+              '${l10n?.providerOfferAckLine ?? 'بالموافقة أنت توافق على ما أرسله المزوّد من ملاحظات وصور.'}';
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.acceptOfferConfirmTitle ?? 'تأكيد عرض السعر؟',
+      message: message,
+      confirmLabel: l10n?.acceptOfferConfirmLabel ?? 'نعم، أقبل العرض',
+    );
+    if (confirmed != true || !mounted) return;
 
     try {
       await _client.rpc('owner_accept_price', params: {'p_order_id': orderId});
@@ -284,10 +443,15 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
         ),
       );
 
+      // تحديث فوري من الخادم: زر «قبول العرض» لا يبقى ظاهراً بعد نجاح
+      // القبول حتى لو تأخّر/سقط حدث Realtime (وقعت فعلاً في اختبار حقيقي).
+      await _loadRecentOrders();
+
       if (mounted) {
         AppMessenger.showToast(
           context,
-          l10n?.orderConfirmed ?? 'تم تأكيد الطلب بنجاح!',
+          l10n?.acceptOfferBindingHint ??
+              'تم تأكيد العرض — للتراجع كلّم المزوّد مباشرة.',
           background: AppColors.success,
         );
       }
@@ -328,6 +492,9 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
         ),
       );
 
+      // نفس سبب القبول: لا نترك البطاقة على «قيد القرار» بانتظار Realtime.
+      await _loadRecentOrders();
+
       if (mounted) {
         AppMessenger.showToast(
           context,
@@ -363,7 +530,14 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             column: 'car_owner_id',
             value: userId,
           ),
-          callback: (payload) => _loadRecentOrders(),
+          callback: (payload) {
+            // انتقال واحد قد يصل كحدثين (سعر ثم تأكيد)؛ نجمّعهما في جلب واحد
+            // بدل إعادة تحميل الرئيسية بالكامل مرتين.
+            _ordersReloadDebounce?.cancel();
+            _ordersReloadDebounce = Timer(const Duration(milliseconds: 600), () {
+              if (mounted) unawaited(_loadRecentOrders());
+            });
+          },
         )
         .subscribe();
   }
@@ -378,14 +552,20 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
           ? AppColors.darkBackground
           : AppColors.lightBackground,
       body: SafeArea(
-        child: IndexedStack(
-          index: _currentIndex,
-          children: [
-            _buildHomeTab(context, isDark, l10n),
-            _buildOrdersTab(context, isDark, l10n),
-            _buildNotificationsTab(context, isDark, l10n),
-            _buildProfileTab(context, isDark, l10n),
-          ],
+        child: FadeTransition(
+          opacity: _tabCurve,
+          child: SlideTransition(
+            position: _tabOffset,
+            child: IndexedStack(
+              index: _currentIndex,
+              children: [
+                _buildHomeTab(context, isDark, l10n),
+                _buildOrdersTab(context, isDark, l10n),
+                _buildNotificationsTab(context, isDark, l10n),
+                _buildProfileTab(context, isDark, l10n),
+              ],
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: _buildBottomNav(context, isDark),
@@ -397,7 +577,16 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     bool isDark,
     AppLocalizations? l10n,
   ) {
-    final activeOrder = _activeOrder;
+    final activeOrders = _activeOrders;
+    // بانر النجدة يفتح طلب SOS النشط إن وُجد، وإلا أحدث طلب نشط.
+    Order? bannerOrder;
+    for (final order in activeOrders) {
+      if (order.isSos) {
+        bannerOrder = order;
+        break;
+      }
+    }
+    bannerOrder ??= activeOrders.isEmpty ? null : activeOrders.first;
 
     // أول تحميل وسحب للتحديث: هيكل الصفحة كاملة بدل بلوكات تظهر متأخرة.
     // حدّه الزمني في SkeletonGate يضمن ظهوره حتى لو كانت البيانات جاهزة.
@@ -423,26 +612,58 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                   .watch<NotificationCubit>()
                   .state
                   .unreadCount,
-              onNotificationTap: () => setState(() => _currentIndex = 2),
+              onNotificationTap: () => _selectTab(2),
               role: 'car_owner',
             ),
             const SizedBox(height: 8),
             SosEmergencyBanner(
+              isActive: bannerOrder != null,
               onPressed: () {
-                // S.O.S: يفتح طلب نجدة فورية (ونش S.O.S) مباشرة
-                context.push('/request/create?serviceId=crane');
+                final order = bannerOrder;
+                if (order != null) {
+                  // طلب قائم: البانر الأزرق يفتح متابعة الطلب نفسها بدل
+                  // بدء نداء جديد (الخادم يرفض نجدة ثانية فوق طلب نشط).
+                  context.push(
+                    order.isSos
+                        ? '/sos?orderId=${order.id}'
+                        : '/request/track?orderId=${order.id}',
+                  );
+                  return;
+                }
+                context.push('/sos');
               },
             ),
-            // بطاقة حالة الطلب النشط — تظهر تلقائياً ما دام هناك طلب غير
+            // بطاقات نتيجة المعاملة بعد الحالة النهائية — يبقى كل منها ٥
+            // ثوانٍ بعدّ تنازلي بدل الاختفاء الفوري، وفيه رابط تفاصيل الطلب.
+            for (final result in _resultOrders) ...[
+              const SizedBox(height: 16),
+              OrderResultCard(
+                key: ValueKey('result-${result.id}'),
+                order: result,
+                onFinished: () => _onResultFinished(result),
+                onOpenDetails: () => context.push(
+                  result.isSos
+                      ? '/sos?orderId=${result.id}'
+                      : '/request/track?orderId=${result.id}',
+                ),
+              ),
+            ],
+            // بطاقات الطلبات النشطة — تظهر تلقائياً ما دام هناك طلب غير
             // نهائي وتختفي عند الإتمام/الإلغاء. النقر يفتح شاشة التتبع.
-            if (activeOrder != null) ...[
+            for (final order in activeOrders) ...[
               const SizedBox(height: 16),
               ActiveOrderWidget(
-                order: activeOrder,
-                onTap: () =>
-                    context.push('/request/track?orderId=${activeOrder.id}'),
-                onAccept: () => _acceptOffer(activeOrder.id),
-                onReject: () => _rejectOffer(activeOrder.id),
+                key: ValueKey('active-${order.id}'),
+                order: order,
+                events: _activeEvents[order.id] ?? const [],
+                // نداء النجدة يبقى في شاشته الواحدة؛ الطلب العادي يفتح التتبع.
+                onTap: () => context.push(
+                  order.isSos
+                      ? '/sos?orderId=${order.id}'
+                      : '/request/track?orderId=${order.id}',
+                ),
+                onAccept: () => _acceptOffer(order),
+                onReject: () => _rejectOffer(order.id),
               ),
             ],
             const SizedBox(height: 12),
@@ -490,197 +711,107 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             );
     }
 
-    if (_recentOrders.isEmpty) {
-      return Center(
+    final header = GroupedSectionHeader(
+      title: l10n?.orderHistory ?? 'سجل الطلبات',
+      action: TextButton(
+        onPressed: () => context.push('/orders/owner'),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.orangePrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          minimumSize: const Size(0, 36),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(
+          l10n?.viewAll ?? 'عرض الكل',
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+
+    // صفحة ← كارت كبير ← قائمة: الكارت الواحد يحتضن الصفوف بدل بطاقة لكل طلب.
+    return RefreshIndicator(
+      onRefresh: () => runWithSkeleton(_loadRecentOrders),
+      color: AppColors.orangePrimary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 8, bottom: 12),
+        child: GroupedCard(
+          header: header,
+          children: _recentOrders.isEmpty
+              ? [
+                  _buildEmptySection(
+                    icon: Icons.receipt_long_rounded,
+                    label: l10n?.noOrdersCurrently ?? 'لا توجد طلبات حالياً',
+                    isDark: isDark,
+                  ),
+                ]
+              : [
+                  for (final order in _recentOrders)
+                    OrderHistoryCard(
+                      order: order,
+                      flat: true,
+                      onTap: () => context.push(
+                        '/request/track?orderId=${order.id}',
+                      ),
+                    ),
+                ],
+        ),
+      ),
+    );
+  }
+
+  /// حالة الفراغ داخل كارت القائمة — أيقونة هادئة وعبارة واحدة بلا زر.
+  Widget _buildEmptySection({
+    required IconData icon,
+    required String label,
+    required bool isDark,
+  }) {
+    final secondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+    return SizedBox(
+      height: 220,
+      child: Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.receipt_long_rounded,
-              size: 64,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: (isDark ? Colors.white : AppColors.lightBorder)
+                    .withValues(alpha: isDark ? 0.05 : 0.6),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 30, color: secondary),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
-              l10n?.noOrdersCurrently ?? 'لا توجد طلبات حالياً',
+              label,
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 14,
-                color: isDark
-                    ? AppColors.darkTextSecondary
-                    : AppColors.lightTextSecondary,
+                fontWeight: FontWeight.w600,
+                color: secondary,
               ),
             ),
           ],
         ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          child: Row(
-            children: [
-              Text(
-                l10n?.orderHistory ?? 'سجل الطلبات',
-                style: TextStyle(
-                  fontFamily: 'Zain',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => context.push('/orders/owner'),
-                child: Text(
-                  l10n?.viewAll ?? 'عرض الكل',
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 13,
-                    color: AppColors.orangePrimary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => runWithSkeleton(_loadRecentOrders),
-            color: AppColors.orangePrimary,
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              itemCount: _recentOrders.length,
-              itemBuilder: (context, index) {
-                final order = _recentOrders[index];
-                final statusColor = _orderStatusColor(order.status);
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () =>
-                      context.push('/request/track?orderId=${order.id}'),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                order.statusLabel(l10n),
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: statusColor,
-                                ),
-                              ),
-                            ),
-                            if (order.offeredPrice != null) ...[
-                              const Spacer(),
-                              Text(
-                                '${order.offeredPrice!.toStringAsFixed(0)} ${l10n?.egp ?? 'ج.م'}',
-                                style: const TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.orangePrimary,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          order.carDisplayName,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.lightTextPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${l10n?.serviceLabel ?? 'خدمة:'} ${order.serviceTypeId}',
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 13,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
-  Color _orderStatusColor(OrderStatus status) {
-    switch (status) {
-      case OrderStatus.pending:
-        return AppColors.warning;
-      case OrderStatus.priced:
-        return AppColors.orangePrimary;
-      case OrderStatus.confirmed:
-        return AppColors.success;
-      case OrderStatus.rejectedByProvider:
-      case OrderStatus.rejectedByOwner:
-      case OrderStatus.cancelled:
-        return AppColors.error;
-      case OrderStatus.completed:
-        return AppColors.success;
-    }
-  }
-
-  /// أحدث طلب نشط لهذا المالك — يُشتق من آخر قائمة محمّلة (مرتّبة تنازلياً
-  /// بالإنشاء) دون استعلام إضافي. البطاقة تظهر فقط لطلب أُرسل فعلياً لمزوّد
-  /// (provider_id مسجّل) ولم يصل بعد لحالة نهائية؛ الطلب المعلّق قبل اختيار
-  /// المزوّد لا يظهر لأنه لم يُرسل بعد. تحديثها الحي يأتي من اشتراك Realtime
-  /// الموجود في [_subscribeToOrderChanges].
-  Order? get _activeOrder {
-    for (final order in _recentOrders) {
-      if (order.showsActiveOrderCard) {
-        return order;
-      }
-    }
-    return null;
-  }
+  /// الطلبات النشطة لهذا المالك (الحد الأقصى طلبان على الخادم) — تُشتق من
+  /// آخر قائمة محمّلة (مرتّبة تنازلياً بالإنشاء) دون استعلام إضافي. البطاقة
+  /// تظهر فقط لطلب أُرسل فعلياً لمزوّد (provider_id مسجّل) ولم يصل بعد لحالة
+  /// نهائية؛ الطلب المعلّق قبل اختيار المزوّد لا يظهر لأنه لم يُرسل بعد.
+  /// تحديثها الحي يأتي من اشتراك Realtime في [_subscribeToOrderChanges].
+  List<Order> get _activeOrders =>
+      _recentOrders.where((order) => order.showsActiveOrderCard).toList();
 
   Widget _buildNotificationsTab(
     BuildContext context,
@@ -691,7 +822,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     final cubit = context.read<NotificationCubit>();
 
     if (skeletonVisible || (state.notifications.isEmpty && state.isLoading)) {
-      return const NotificationListSkeleton();
+      return const NotificationListSkeleton(showSectionHeader: true);
     }
 
     if (state.notifications.isEmpty && state.errorCode != null) {
@@ -703,155 +834,47 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             );
     }
 
-    if (state.notifications.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.notifications_off_outlined,
-              size: 64,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n?.noNewNotifications ?? 'لا توجد إشعارات جديدة',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                color: isDark
-                    ? AppColors.darkTextSecondary
-                    : AppColors.lightTextSecondary,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    final header = GroupedSectionHeader(
+      title: l10n?.notifications ?? 'الإشعارات',
+      action: state.unreadCount > 0
+          ? IconButton(
+              tooltip: l10n?.markAllRead ?? 'تعيين الكل كمقروء',
+              onPressed: () => cubit.markAllAsRead(),
+              icon: const Icon(Icons.mark_email_read_outlined, size: 20),
+              color: AppColors.orangePrimary,
+              visualDensity: VisualDensity.compact,
+            )
+          : null,
+    );
 
     return RefreshIndicator(
       onRefresh: () =>
           runWithSkeleton(() => cubit.loadNotifications(force: true)),
       color: AppColors.orangePrimary,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (state.unreadCount > 0)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: () =>
-                    context.read<NotificationCubit>().markAllAsRead(),
-                icon: const Icon(Icons.mark_email_read_outlined, size: 20),
-                label: Text(
-                  l10n?.markAllRead ?? 'تعيين الكل كمقروء',
-                  style: const TextStyle(fontFamily: 'Cairo', fontSize: 13),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.orangePrimary,
-                ),
-              ),
-            ),
-          ...List.generate(state.notifications.length, (index) {
-            final notification = state.notifications[index];
-            final title = notification.localizedTitle(l10n);
-            final body = notification.localizedBody(l10n);
-            return GestureDetector(
-              // معالج موحّد مع صفحة الإشعارات: deep link خارجي / home /
-              // طلب / إشعار عام (شاشة التفاصيل).
-              onTap: () => openNotificationFromList(context, notification),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: notification.isRead
-                        ? (isDark
-                              ? AppColors.darkBorder
-                              : AppColors.lightBorder)
-                        : notification.color.withValues(alpha: 0.35),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 8, bottom: 12),
+        child: GroupedCard(
+          header: header,
+          children: state.notifications.isEmpty
+              ? [
+                  _buildEmptySection(
+                    icon: Icons.notifications_off_rounded,
+                    label: l10n?.noNewNotifications ?? 'لا توجد إشعارات جديدة',
+                    isDark: isDark,
                   ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: notification.color.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        notification.icon,
-                        color: notification.color,
-                        size: 22,
-                      ),
+                ]
+              : [
+                  for (final notification in state.notifications)
+                    NotificationListRow(
+                      notification: notification,
+                      // معالج موحّد مع صفحة الإشعارات: deep link خارجي /
+                      // home / طلب / إشعار عام (شاشة التفاصيل).
+                      onTap: () =>
+                          openNotificationFromList(context, notification),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontFamily: 'Zain',
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary,
-                            ),
-                          ),
-                          if (body.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              body,
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 13,
-                                color: isDark
-                                    ? AppColors.darkTextSecondary
-                                    : AppColors.lightTextSecondary,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 4),
-                          Text(
-                            notification.timeAgo(
-                              ServerClock.instance.now,
-                              l10n,
-                            ),
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 11,
-                              color: isDark
-                                  ? AppColors.darkTextSecondary
-                                  : AppColors.lightTextSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!notification.isRead)
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: notification.color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ],
+                ],
+        ),
       ),
     );
   }
@@ -970,6 +993,14 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                 title: l10n?.privacyPolicy ?? 'سياسة الخصوصية',
                 isDark: isDark,
                 onTap: () => context.push('/privacy'),
+              ),
+              _buildProfileOptionItem(
+                context,
+                icon: Icons.rule_rounded,
+                gradient: AppColors.iconGrayTile,
+                title: l10n?.standardsAction ?? 'معايير الاستخدام',
+                isDark: isDark,
+                onTap: () => context.push('/standards'),
               ),
             ],
           ),
@@ -1143,10 +1174,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
       child: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-            if (index == 0) _mapRevealTick++;
-          });
+          _selectTab(index);
           if (index == 1) {
             _loadRecentOrders();
           }
@@ -1178,7 +1206,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.receipt_long_outlined),
-            activeIcon: const Icon(Icons.receipt_long_rounded),
+            activeIcon: const Icon(Icons.receipt_long),
             label: l10n?.orders ?? 'الطلبات',
           ),
           BottomNavigationBarItem(

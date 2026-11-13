@@ -250,112 +250,228 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen>
       backgroundColor: isDark
           ? AppColors.darkBackground
           : AppColors.lightBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_rounded,
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          l10n?.selectProvider ?? 'اختر المزوّد',
-          style: TextStyle(
-            fontFamily: 'Zain',
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: l10n?.filterProvidersTitle ?? 'فلتر المزوّدين',
-            icon: Icon(
-              Icons.tune_rounded,
-              color: _hasFilter
-                  ? AppColors.orangePrimary
-                  : (isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary),
-            ),
-            onPressed: _openFilterSheet,
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: l10n?.searchProviderHint ?? 'ابحث عن مزوّد بالاسم',
-                hintStyle: TextStyle(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _buildPremiumHeader(context, isDark, l10n),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: l10n?.searchProviderHint ?? 'ابحث عن مزوّد بالاسم',
+                  hintStyle: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 14,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                  filled: true,
+                  fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                style: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 14,
                   color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
                 ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-                filled: true,
-                fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
+                onChanged: (value) => setState(() => _searchQuery = value),
               ),
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-              ),
-              onChanged: (value) => setState(() => _searchQuery = value),
             ),
+            if (_showPollHint && !_isLoading && _error == null)
+              _buildPollHint(context, isDark),
+            Expanded(
+              child: _isLoading
+                  ? Center(
+                      child: CircularProgressIndicator(color: _accent),
+                    )
+                  : _error != null
+                  ? _buildError(context, isDark)
+                  : _providers.isEmpty
+                  ? _buildEmpty(context, isDark)
+                  : filteredProviders.isEmpty
+                  ? _buildNoMatch(context, isDark)
+                  : ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: filteredProviders.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) => _buildProviderCard(
+                        context,
+                        isDark,
+                        filteredProviders[index],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// لون هوية المجال المختار — نفس لون بطاقة الخدمة في الرئيسية وشاشة
+  /// إنشاء الطلب، فيبدو المسار كله امتداداً واحداً بدل شاشات متنافرة.
+  Color get _accent => AppColors.serviceAccent(widget.serviceId);
+
+  String _serviceTitle(AppLocalizations? l10n) {
+    switch (widget.serviceId) {
+      case 'crane':
+        return l10n?.crane ?? 'ونش S.O.S';
+      case 'tire':
+      case 'tires':
+        return l10n?.tire ?? 'خدمات الإطارات';
+      case 'fuel':
+        return l10n?.fuel ?? 'تزويد بنزين';
+      case 'battery':
+        return l10n?.battery ?? 'بطاريات / كهرباء';
+      case 'mechanical':
+      case 'mechanic':
+        return l10n?.mechanical ?? 'ميكانيكي طوارئ';
+      default:
+        return l10n?.selectProvider ?? 'اختر المزوّد';
+    }
+  }
+
+  IconData _serviceIcon() {
+    switch (widget.serviceId) {
+      case 'crane':
+        return Icons.fire_truck_rounded;
+      case 'tire':
+      case 'tires':
+        return Icons.tire_repair_rounded;
+      case 'fuel':
+        return Icons.local_gas_station_rounded;
+      case 'battery':
+        return Icons.battery_charging_full_rounded;
+      case 'mechanical':
+      case 'mechanic':
+        return Icons.build_rounded;
+      default:
+        return Icons.handyman_rounded;
+    }
+  }
+
+  /// بانر علوي بنفس هندسة بانر إنشاء الطلب: تدرّج بلون المجال، زر رجوع
+  /// وفلتر داخل البانر، ثم أيقونة المجال واسمه وحالة التوفّر الحيّة.
+  Widget _buildPremiumHeader(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final accent = _accent;
+    final gradientStart = Color.lerp(const Color(0xFF17171B), accent, 0.20)!;
+    final gradientEnd = Color.lerp(const Color(0xFF17171B), accent, 0.62)!;
+
+    final available = _providers.where((p) => !p.isBusy).length;
+    final busy = _providers.length - available;
+    final subtitle = _providers.isEmpty
+        ? (l10n?.providersHeaderHint ??
+              'اختر مزوّداً قريباً منك — الأسعار تختلف بينهم')
+        : [
+            l10n?.providersAvailableNow(available) ?? 'متاح الآن: $available',
+            if (busy > 0) l10n?.providersBusyNow(busy) ?? 'مشغول: $busy',
+          ].join(' · ');
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 16, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [gradientStart, gradientEnd],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: isDark ? 0.22 : 0.16),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
-          if (_showPollHint && !_isLoading && _error == null)
-            _buildPollHint(context, isDark),
-          Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.orangePrimary,
-                    ),
-                  )
-                : _error != null
-                ? _buildError(context, isDark)
-                : _providers.isEmpty
-                ? _buildEmpty(context, isDark)
-                : filteredProviders.isEmpty
-                ? _buildNoMatch(context, isDark)
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    itemCount: filteredProviders.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) => _buildProviderCard(
-                      context,
-                      isDark,
-                      filteredProviders[index],
-                    ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _HeaderCircleButton(
+                icon: Icons.arrow_back_ios_rounded,
+                onTap: () => context.pop(),
+                tooltip: l10n?.backLabel ?? 'رجوع',
+              ),
+              const Spacer(),
+              _HeaderCircleButton(
+                icon: Icons.tune_rounded,
+                onTap: _openFilterSheet,
+                tooltip: l10n?.filterProvidersTitle ?? 'فلتر المزوّدين',
+                active: _hasFilter,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white.withValues(alpha: 0.14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
                   ),
+                ),
+                child: Icon(_serviceIcon(), size: 25, color: Colors.white),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _serviceTitle(l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Zain',
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 12,
+                        height: 1.4,
+                        color: Colors.white.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1009,6 +1125,38 @@ class _ProviderFilterSheetState extends State<_ProviderFilterSheet> {
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       onSelected: (_) => onTap(),
+    );
+  }
+}
+
+/// زر دائري داخل البانر (رجوع/فلتر) — قاعدته شفافة بيضاء ليقرأ كعنصر
+/// داخل التدرّج لا كزر عائم فوقه.
+class _HeaderCircleButton extends StatelessWidget {
+  const _HeaderCircleButton({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: active ? 0.22 : 0.09),
+      shape: const CircleBorder(),
+      child: IconButton(
+        onPressed: onTap,
+        tooltip: tooltip,
+        icon: Icon(icon, size: 17, color: Colors.white),
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+        padding: EdgeInsets.zero,
+      ),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../core/utils/plate_utils.dart';
 import '../../core/widgets/brand_logo.dart';
 import '../../core/widgets/egyptian_plate.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/services/app_messenger.dart';
 
 part 'widgets/picker_chrome.dart';
 part 'widgets/picker_shared.dart';
@@ -101,7 +102,10 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
     _generation =
         catalog.generation(initial.generation.id) ?? initial.generation;
     _trim = catalog.trim(initial.trim.id) ?? initial.trim;
-    _color = catalog.color(initial.color.id) ?? initial.color;
+    final initialColor = initial.color;
+    _color = initialColor == null
+        ? null
+        : (catalog.color(initialColor.id) ?? initialColor);
     _year = initial.modelYear;
 
     final letters = initial.plateLetters;
@@ -120,7 +124,17 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
   void _goTo(int step) => setState(() => _step = step);
 
   void _goBack() {
-    if (_step == 0) {
+    // تعديل بند من صفحة المراجعة: الرجوع يعود للمراجعة، لا يمشي في المعالج.
+    if (_editingFromReview) {
+      setState(() {
+        _editingFromReview = false;
+        _step = _reviewStep;
+      });
+      return;
+    }
+    // تعديل سيارة قائمة: الرجوع يخرج من الشاشة كاملة. المرور بخطوات التسجيل
+    // (ماركة ← موديل ← سنة …) لطلب تعديل قائم كان يحبس المستخدم داخل المعالج.
+    if (widget.initial != null || _step == 0) {
       Navigator.of(context).pop();
       return;
     }
@@ -311,8 +325,10 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppColors.error),
+    AppMessenger.showToast(
+      context,
+      message,
+      background: AppColors.error,
     );
   }
 

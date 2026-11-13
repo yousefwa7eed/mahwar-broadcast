@@ -82,7 +82,10 @@ void main() {
     await tester.enterText(passwordField(), 'newpass123');
     await tester.enterText(confirmField(), 'newpass123');
     await tester.tap(find.widgetWithText(ElevatedButton, 'تغيير كلمة المرور'));
-    await tester.pumpAndSettle();
+    // التوست المركزي يختفي تلقائياً بعد ~١٫٥ ثانية، فلا نستخدم pumpAndSettle
+    // هنا (يمرّر الزمن حتى اختفائه) بل مقدار ظهوره فقط.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(fake.setPasswordCount, 1);
     expect(fake.lastSetPassword, 'newpass123');
@@ -92,6 +95,8 @@ void main() {
       find.textContaining('تم تغيير كلمة المرور بنجاح'),
       findsOneWidget,
     );
+
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('كلمتا المرور غير متطابقتين: يُرفض', (tester) async {

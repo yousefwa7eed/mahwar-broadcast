@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/price_revision.dart';
 import '../../../core/widgets/attachments_gallery.dart';
 import '../../../core/widgets/brand_mark.dart';
 import '../../../core/widgets/navigate_to_customer_card.dart';
@@ -35,6 +36,13 @@ class ActiveOrderCard extends StatelessWidget {
   final VoidCallback? onComplete;
   final VoidCallback? onLocationTap;
 
+  /// سجل تعديل السعر لهذا الطلب إن وُجد (مراجعة واحدة لكل طلب).
+  final PriceRevision? revision;
+  final VoidCallback? onRequestPriceChange;
+
+  /// اختيار المزوّد بعد رفض العميل: 'continue' أو 'withdraw'.
+  final ValueChanged<String>? onRevisionDecision;
+
   const ActiveOrderCard({
     super.key,
     this.customerName = '',
@@ -57,6 +65,9 @@ class ActiveOrderCard extends StatelessWidget {
     this.createdAt,
     this.onComplete,
     this.onLocationTap,
+    this.revision,
+    this.onRequestPriceChange,
+    this.onRevisionDecision,
   });
 
   String _carDetails() => [
@@ -313,34 +324,159 @@ class ActiveOrderCard extends StatelessWidget {
     );
   }
 
+  Widget _revisionNotice({
+    required IconData icon,
+    required Color color,
+    required String text,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFooter(BuildContext context, bool isDark) {
     final l10n = AppLocalizations.of(context);
     switch (status) {
       case OrderStatus.confirmed:
-        return Row(
+        // المراجعة المعلّقة تمنع الإكمال خادمياً، فلا نعرض زرّاً ميتاً:
+        // نعرض الحالة، وبعد الرفض نعرض خيارَي المزوّد بدل الإكمال.
+        if (revision?.isPending == true) {
+          return _revisionNotice(
+            icon: Icons.hourglass_top_rounded,
+            color: AppColors.orangePrimary,
+            text: l10n?.priceChangePendingHint ??
+                'طلبت تعديل السعر — بانتظار رد العميل',
+          );
+        }
+        if (revision?.awaitsProviderDecision == true) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _revisionNotice(
+                icon: Icons.error_outline_rounded,
+                color: AppColors.error,
+                text: l10n?.priceChangeRejectedTitle ??
+                    'رفض العميل السعر الجديد',
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: onRevisionDecision == null
+                          ? null
+                          : () => onRevisionDecision!(
+                              RevisionChoice.continueOriginal,
+                            ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: Text(
+                        l10n?.priceChangeContinueOriginal ??
+                            'أكمل بالسعر الأصلي',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onRevisionDecision == null
+                          ? null
+                          : () => onRevisionDecision!(RevisionChoice.withdraw),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: Text(
+                        l10n?.priceChangeWithdraw ?? 'انسحب من الطلب',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: onComplete,
-                icon: const Icon(Icons.done_all_rounded, size: 18),
+            ElevatedButton.icon(
+              onPressed: onComplete,
+              icon: const Icon(Icons.done_all_rounded, size: 18),
+              label: Text(
+                l10n?.completeOrder ?? 'إتمام الطلب',
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.success,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                foregroundColor: Colors.white,
+              ),
+            ),
+            if (revision == null && onRequestPriceChange != null) ...[
+              const SizedBox(height: 6),
+              TextButton.icon(
+                onPressed: onRequestPriceChange,
+                icon: const Icon(Icons.price_change_rounded, size: 18),
                 label: Text(
-                  l10n?.completeOrder ?? 'إتمام الطلب',
+                  l10n?.priceChangeRequest ?? 'طلب تعديل السعر',
                   style: const TextStyle(
                     fontFamily: 'Cairo',
-                    fontSize: 14,
+                    fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.success,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  foregroundColor: Colors.white,
-                ),
               ),
-            ),
+            ],
           ],
         );
       case OrderStatus.pending:

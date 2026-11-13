@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/map_camera_flyer.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// نافذة خريطة مصغّرة تُظهر موقع العميل في صفحة تقديم عرض السعر.
 /// بالضغط عليها تُفتح شاشة الخريطة الكاملة التي تعرض موقع المزوّد والعميل معاً.
-class LocationMapCard extends StatelessWidget {
+class LocationMapCard extends StatefulWidget {
   final LatLng customerLocation;
   final String orderId;
 
@@ -18,8 +19,38 @@ class LocationMapCard extends StatelessWidget {
     required this.orderId,
   });
 
+  @override
+  State<LocationMapCard> createState() => _LocationMapCardState();
+}
+
+class _LocationMapCardState extends State<LocationMapCard>
+    with SingleTickerProviderStateMixin {
+  final MapController _mapController = MapController();
+  late final MapCameraFlyer _flyer;
+
+  @override
+  void initState() {
+    super.initState();
+    _flyer = MapCameraFlyer(vsync: this, controller: _mapController);
+  }
+
+  @override
+  void didUpdateWidget(LocationMapCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.customerLocation != widget.customerLocation) {
+      _flyer.flyTo(widget.customerLocation, zoom: 14);
+    }
+  }
+
+  @override
+  void dispose() {
+    _flyer.dispose();
+    _mapController.dispose();
+    super.dispose();
+  }
+
   void _openFullMap(BuildContext context) {
-    context.push('/request/map?orderId=$orderId');
+    context.push('/request/map?orderId=${widget.orderId}');
   }
 
   @override
@@ -42,11 +73,14 @@ class LocationMapCard extends StatelessWidget {
           children: [
             Positioned.fill(
               child: FlutterMap(
+                mapController: _mapController,
                 options: MapOptions(
-                  initialCenter: customerLocation,
+                  initialCenter: widget.customerLocation,
                   initialZoom: 14,
                   interactionOptions:
                       const InteractionOptions(flags: InteractiveFlag.none),
+                  onMapReady: () =>
+                      _flyer.flyTo(widget.customerLocation, zoom: 14),
                 ),
                 children: [
                   TileLayer(
@@ -56,7 +90,7 @@ class LocationMapCard extends StatelessWidget {
                   MarkerLayer(
                     markers: [
                       Marker(
-                        point: customerLocation,
+                        point: widget.customerLocation,
                         width: 40,
                         height: 40,
                         child: const Icon(

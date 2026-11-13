@@ -14,6 +14,7 @@ import 'core/auth/secure_local_storage.dart';
 import 'core/models/notification_model.dart';
 import 'core/notifications/notification_cubit.dart';
 import 'core/services/app_messenger.dart';
+import 'core/services/location_gate_service.dart';
 import 'core/services/order_prefetch_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/services/screen_time_service.dart';
@@ -74,6 +75,10 @@ void main() async {
 
   // مؤثرات الطلب: تُفعّل هنا فقط فتبقى صامتة تماماً في الاختبارات.
   SoundEffectsService.instance.enable();
+
+  // بوابة الموقع العامة: فحص دوري لحالة الخدمة والإذن بعد الدخول. لا تُشغَّل
+  // في الاختبارات حتى تبقى الصفحات قابلة للبناء بلا قنوات منصة.
+  LocationGateService.instance.start();
 
   // جلب مسبق لطلبات الجلسة: يملأ ذاكرة قصيرة عند الدخول حتى تُرسم شاشات
   // الطلبات فورًا بدل شاشة تحميل، ويُفرَّغ عند الخروج (لا تسريب بين الحسابات).

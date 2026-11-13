@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,9 +11,11 @@ import '../../core/constants/app_colors.dart';
 import 'widgets/location_map_card.dart';
 import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/order.dart';
+import '../../core/services/location_service.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/widgets/attachments_gallery.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/services/app_messenger.dart';
 
 class ProviderOfferPriceScreen extends StatefulWidget {
   final String orderId;
@@ -21,7 +23,8 @@ class ProviderOfferPriceScreen extends StatefulWidget {
   const ProviderOfferPriceScreen({super.key, required this.orderId});
 
   @override
-  State<ProviderOfferPriceScreen> createState() => _ProviderOfferPriceScreenState();
+  State<ProviderOfferPriceScreen> createState() =>
+      _ProviderOfferPriceScreenState();
 }
 
 class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
@@ -35,8 +38,15 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
 
   Order? _order;
   String _serviceName = '';
+
+  /// عنوان موقع العطل بأسماء مفهومة — يبقى فارغاً لو تعذّر الجيوكودينغ
+  /// فنعرض توجيهاً للخريطة بدل إحداثيات خام.
+  String _faultAddress = '';
   bool _isLoading = true;
   bool _isSubmitting = false;
+
+  /// هل الإجراء الجاري رفضٌ لا إرسال عرض؟ يحدد نص طبقة التجميد فقط.
+  bool _isRejecting = false;
   String? _error;
 
   @override
@@ -79,9 +89,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(
-              '${AppLocalizations.of(context)?.imagePickError ?? 'حدث خطأ أثناء اختيار الصورة'}: $e')),
+        AppMessenger.showToast(
+          context,
+          '${AppLocalizations.of(context)?.imagePickError ?? 'حدث خطأ أثناء اختيار الصورة'}: $e',
         );
       }
     }
@@ -113,7 +123,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                   fontFamily: 'Zain',
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
                 ),
               ),
               const SizedBox(height: 20),
@@ -171,7 +183,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 14,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
         ],
@@ -204,6 +218,8 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
           _isLoading = false;
         });
       }
+
+      unawaited(_loadFaultAddress(order));
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -212,6 +228,20 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  /// يجلب اسم موقع العطل بلغة التطبيق لعرضه للمزوّد بدل الإحداثيات.
+  Future<void> _loadFaultAddress(Order order) async {
+    if (!mounted) return;
+    final localeId = Localizations.localeOf(context).languageCode;
+    final address = await LocationService.instance.getAddressForLocation(
+      order.latitude,
+      order.longitude,
+      localeId: localeId,
+    );
+    if (mounted && address.isNotEmpty) {
+      setState(() => _faultAddress = address);
     }
   }
 
@@ -224,12 +254,11 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
       return false;
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)?.orderNoLongerAvailable ??
-              'عذراً، هذا الطلب لم يعد متاحاً (ربما انتهت مدته)'),
-          backgroundColor: AppColors.warning,
-        ),
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.orderNoLongerAvailable ??
+                'عذراً، هذا الطلب لم يعد متاحاً (ربما انتهت مدته)',
+        background: AppColors.warning,
       );
       context.go('/home/provider');
     }
@@ -238,31 +267,35 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
 
   Future<void> _submitOffer() async {
     if (_priceController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              AppLocalizations.of(context)?.enterPrice ?? 'يرجى إدخال السعر المقترح'),
-          backgroundColor: Colors.red,
-        ),
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.enterPrice ??
+                'يرجى إدخال السعر المقترح',
+        background: Colors.red,
       );
       return;
     }
 
     final price = double.tryParse(_priceController.text);
     if (price == null || price <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              AppLocalizations.of(context)?.enterValidPrice ?? 'يرجى إدخال سعر صحيح'),
-          backgroundColor: Colors.red,
-        ),
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.enterValidPrice ??
+                'يرجى إدخال سعر صحيح',
+        background: Colors.red,
       );
       return;
     }
 
     final eta = int.tryParse(_timeController.text.trim());
 
-    setState(() => _isSubmitting = true);
+    // التجميد يبدأ قبل أي رفع صور: الشاشة كلها تتوقف عن استقبال أي مدخلات
+    // (بما فيها الملاحظات والرجوع) حتى ينتهي الإرسال فعلياً.
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSubmitting = true;
+      _isRejecting = false;
+    });
 
     final List<String> providerImageUrls = [];
     final List<String> uploadedPaths = [];
@@ -272,42 +305,54 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
       for (var i = 0; i < _providerImages.length; i++) {
         final image = _providerImages[i];
         final fileExt = image.path.split('.').last;
-        final fileName = 'provider_${DateTime.now().millisecondsSinceEpoch}_$i.$fileExt';
+        final fileName =
+            'provider_${DateTime.now().millisecondsSinceEpoch}_$i.$fileExt';
         final filePath = 'orders/${_order!.carOwnerId}/$fileName';
 
-        await _client.storage.from('order-attachments').upload(
-          filePath,
-          File(image.path),
-          fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
-        );
+        await _client.storage
+            .from('order-attachments')
+            .upload(
+              filePath,
+              File(image.path),
+              fileOptions: const FileOptions(
+                cacheControl: '3600',
+                upsert: false,
+              ),
+            );
         uploadedPaths.add(filePath);
         providerImageUrls.add(
           _client.storage.from('order-attachments').getPublicUrl(filePath),
         );
       }
 
-      await _client.rpc('provider_set_price', params: {
-        'p_order_id': widget.orderId,
-        'p_price': price,
-        'p_notes': _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
-        'p_eta_minutes': eta,
-        'p_attachments': providerImageUrls.isEmpty ? null : providerImageUrls,
-      });
+      await _client.rpc(
+        'provider_set_price',
+        params: {
+          'p_order_id': widget.orderId,
+          'p_price': price,
+          'p_notes': _notesController.text.trim().isEmpty
+              ? null
+              : _notesController.text.trim(),
+          'p_eta_minutes': eta,
+          'p_attachments': providerImageUrls.isEmpty ? null : providerImageUrls,
+        },
+      );
 
-      unawaited(SoundEffectsService.instance.playOrderStatus(
-        widget.orderId,
-        OrderStatus.priced,
-        forProvider: true,
-      ));
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          widget.orderId,
+          OrderStatus.priced,
+          forProvider: true,
+        ),
+      );
 
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)?.offerSentSuccess ??
-                'تم إرسال عرض السعر بنجاح'),
-            backgroundColor: AppColors.success,
-          ),
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.offerSentSuccess ??
+                  'تم إرسال عرض السعر بنجاح',
+          background: AppColors.success,
         );
         context.go('/home/provider');
       }
@@ -323,11 +368,10 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
       if (mounted) {
         if (_handleOrderNotPending(e)) return;
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(RpcErrorTranslator.translate(e, AppLocalizations.of(context))),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
         );
       }
     }
@@ -368,26 +412,32 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    setState(() => _isSubmitting = true);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSubmitting = true;
+      _isRejecting = true;
+    });
 
     try {
-      await _client.rpc('provider_reject_order', params: {
-        'p_order_id': widget.orderId,
-      });
+      await _client.rpc(
+        'provider_reject_order',
+        params: {'p_order_id': widget.orderId},
+      );
 
-      unawaited(SoundEffectsService.instance.playOrderStatus(
-        widget.orderId,
-        OrderStatus.rejectedByProvider,
-        forProvider: true,
-      ));
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          widget.orderId,
+          OrderStatus.rejectedByProvider,
+          forProvider: true,
+        ),
+      );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-                AppLocalizations.of(context)?.orderRejectedToast ?? 'تم رفض الطلب'),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.orderRejectedToast ??
+                  'تم رفض الطلب',
+          background: AppColors.error,
         );
         context.go('/home/provider');
       }
@@ -395,11 +445,10 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
       if (mounted) {
         if (_handleOrderNotPending(e)) return;
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(RpcErrorTranslator.translate(e, AppLocalizations.of(context))),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
         );
       }
     }
@@ -410,15 +459,19 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+    final page = Scaffold(
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_rounded,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
           onPressed: () => context.pop(),
         ),
@@ -428,16 +481,97 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
             fontFamily: 'Zain',
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
         ),
         centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.orangePrimary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.orangePrimary),
+            )
           : _error != null
           ? _buildError(context, isDark)
           : _buildContent(context, isDark),
+    );
+
+    // إرسال العرض أو الرفض إجراء نهائي: بعد الضغط تتجمّد الصفحة كلها — لا
+    // كتابة ملاحظات إضافية، ولا رجوع، ولا زر ثانٍ — وتخفت شفافيتها لإيحاء
+    // الانتظار حتى يصل رد الخادم.
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: AbsorbPointer(
+        absorbing: _isSubmitting,
+        child: Stack(
+          children: [
+            AnimatedOpacity(
+              opacity: _isSubmitting ? 0.45 : 1,
+              duration: const Duration(milliseconds: 180),
+              child: page,
+            ),
+            if (_isSubmitting) _buildFreezeOverlay(context, isDark, l10n),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFreezeOverlay(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final label = _isRejecting
+        ? (l10n?.rejectSendingPleaseWait ?? 'جارٍ رفض الطلب… لا تغلق التطبيق')
+        : (l10n?.offerSendingPleaseWait ?? 'جارٍ إرسال العرض… لا تغلق التطبيق');
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Center(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 40),
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkCard : AppColors.lightCard,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.18),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    color: AppColors.success,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -456,7 +590,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
             ),
           ],
@@ -492,7 +628,10 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                   children: [
                     if (_serviceName.isNotEmpty)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.error.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
@@ -513,7 +652,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 12,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                   ],
@@ -521,7 +662,11 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Icon(Icons.directions_car_rounded, size: 20, color: AppColors.orangePrimary),
+                    const Icon(
+                      Icons.directions_car_rounded,
+                      size: 20,
+                      color: AppColors.orangePrimary,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       order.carDisplayName,
@@ -529,7 +674,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                         fontFamily: 'Cairo',
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                   ],
@@ -541,11 +688,14 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 13,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                   ),
                 ],
-                if (order.attachments != null && order.attachments!.isNotEmpty) ...[
+                if (order.attachments != null &&
+                    order.attachments!.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
                     l10n?.customerPhotos ?? 'صور من العميل',
@@ -562,15 +712,24 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(Icons.place_outlined, size: 16, color: Colors.grey.shade500),
+                    Icon(
+                      Icons.place_outlined,
+                      size: 16,
+                      color: Colors.grey.shade500,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${l10n?.faultLocation ?? 'موقع العطل'}: ${order.latitude.toStringAsFixed(5)}, ${order.longitude.toStringAsFixed(5)}',
+                        _faultAddress.isNotEmpty
+                            ? '${l10n?.faultLocation ?? 'موقع العطل'}: $_faultAddress'
+                            : (l10n?.faultLocationOnMap ??
+                                  'موقع العطل موضّح على الخريطة'),
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 13,
-                          color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -605,21 +764,30 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               fontFamily: 'Zain',
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _priceController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+            ],
             decoration: InputDecoration(
               hintText: l10n?.priceHintExample ?? 'مثال: 350',
               hintStyle: TextStyle(
                 fontFamily: 'Cairo',
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
-              prefixIcon: const Icon(Icons.attach_money_rounded, color: AppColors.orangePrimary),
+              prefixIcon: const Icon(
+                Icons.attach_money_rounded,
+                color: AppColors.orangePrimary,
+              ),
               suffixText: l10n?.egp ?? 'ج.م',
               suffixStyle: const TextStyle(
                 fontFamily: 'Cairo',
@@ -646,7 +814,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               fontFamily: 'Cairo',
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -658,7 +828,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               fontFamily: 'Zain',
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -670,9 +842,14 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               hintText: l10n?.etaHintExample ?? 'مثال: 15',
               hintStyle: TextStyle(
                 fontFamily: 'Cairo',
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
-              prefixIcon: const Icon(Icons.access_time_rounded, color: AppColors.orangePrimary),
+              prefixIcon: const Icon(
+                Icons.access_time_rounded,
+                color: AppColors.orangePrimary,
+              ),
               suffixText: l10n?.min ?? 'دقيقة',
               suffixStyle: const TextStyle(
                 fontFamily: 'Cairo',
@@ -699,7 +876,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               fontFamily: 'Cairo',
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -711,7 +890,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               fontFamily: 'Zain',
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -722,14 +903,20 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               hintText: l10n?.notesHint ?? 'اكتب أي تفاصيل إضافية عن الخدمة...',
               hintStyle: TextStyle(
                 fontFamily: 'Cairo',
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
               filled: true,
               fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
               suffixIcon: IconButton(
-                icon: const Icon(Icons.add_a_photo_rounded, color: AppColors.orangePrimary),
+                icon: const Icon(
+                  Icons.add_a_photo_rounded,
+                  color: AppColors.orangePrimary,
+                ),
                 onPressed: _showImagePickerOptions,
-                tooltip: (AppLocalizations.of(context)?.attachImages ?? 'إرفاق صور'),
+                tooltip:
+                    (AppLocalizations.of(context)?.attachImages ?? 'إرفاق صور'),
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -746,7 +933,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
             ),
             style: TextStyle(
               fontFamily: 'Cairo',
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           if (_providerImages.isNotEmpty) ...[
@@ -758,7 +947,9 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                 fontFamily: 'Zain',
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -791,7 +982,11 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                               color: Colors.red,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.close, size: 16, color: Colors.white),
+                            child: const Icon(
+                              Icons.close,
+                              size: 16,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),

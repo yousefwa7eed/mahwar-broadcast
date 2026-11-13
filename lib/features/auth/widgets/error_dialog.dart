@@ -88,8 +88,7 @@ String _friendlyMessage(String message, AppLocalizations? l10n) {
     return l10n?.authErrorUnexpected ?? 'حدث خطأ غير متوقع، حاول مرة أخرى.';
   }
   if (lower.contains('no_account_found')) {
-    return l10n?.authErrorNoAccount ??
-        'لا يوجد حساب مرتبط بهذا الرقم أو البريد الإلكتروني';
+    return l10n?.authErrorNoAccount ?? 'لا يوجد حساب مرتبط بهذا الرقم';
   }
   if (lower.contains('network_error')) {
     return l10n?.authErrorNetwork ??
@@ -121,7 +120,7 @@ String _friendlyMessage(String message, AppLocalizations? l10n) {
   }
   if (lower.contains('invalid login credentials') || lower.contains('invalid')) {
     return l10n?.errInvalidCredentials ??
-        'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى التحقق من البيانات والمحاولة مرة أخرى.';
+        'رقم الهاتف أو كلمة المرور غير صحيحة. يرجى التحقق من البيانات والمحاولة مرة أخرى.';
   }
   if (lower.contains('email not confirmed') || lower.contains('not confirmed')) {
     return l10n?.errEmailNotConfirmed ??
@@ -133,7 +132,7 @@ String _friendlyMessage(String message, AppLocalizations? l10n) {
   }
   if (lower.contains('user not found') || lower.contains('no user')) {
     return l10n?.errUserNotFound ??
-        'لا يوجد حساب مرتبط بهذا البريد الإلكتروني. يرجى التسجيل أولاً.';
+        'لا يوجد حساب مرتبط بهذا الرقم. يرجى التسجيل أولاً.';
   }
   if (lower.contains('password')) {
     return l10n?.errInvalidPassword ?? 'كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.';

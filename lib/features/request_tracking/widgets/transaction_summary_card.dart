@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/avatar_config.dart';
 import '../../../../core/models/order.dart';
+import '../../../../core/models/price_revision.dart';
 import '../../../../l10n/app_localizations.dart';
 
-enum TransactionEventKind { neutral, accent, success, failure }
+enum TransactionEventKind { neutral, accent, waiting, success, failure }
 
 /// حدث في مسار المعاملة — عُنوان + توقيت (حين تتوفر منه بيانات دقيقة).
 class TransactionEvent {
@@ -21,9 +22,14 @@ class TransactionEvent {
 
 /// يعيد مسار المعاملة كأحداث قابلة للعرض حسب الحالة الفعلية للطلب.
 /// الخادم لا يخزّن سجل انتقالات، لكن المسار نفسه حتمي: إرسال ← (استلام
-/// المزوّد) ← (عرض سعر) ← (تأكيد) ثم إتمام أو فشل — والتوقيتات المتاحة
-/// (created_at / updated_at) تُرفق لكل حدث متاح منها بدقة.
-List<TransactionEvent> buildTransactionPath(Order order, AppLocalizations? l10n) {
+/// المزوّد) ← (عرض سعر) ← (تأكيد) ← (تعديل السعر بعد الكشف) ثم إتمام أو
+/// فشل — والتوقيتات المتاحة (created_at / updated_at / decided_at) تُرفق
+/// لكل حدث متاح منها بدقة.
+List<TransactionEvent> buildTransactionPath(
+  Order order,
+  AppLocalizations? l10n, {
+  PriceRevision? revision,
+}) {
   final events = <TransactionEvent>[
     TransactionEvent(
       l10n?.transactionEventOrderSent ?? 'تم إرسال الطلب',
@@ -58,6 +64,10 @@ List<TransactionEvent> buildTransactionPath(Order order, AppLocalizations? l10n)
     ));
   }
 
+  if (revision != null) {
+    events.addAll(_priceRevisionEvents(order, revision, l10n));
+  }
+
   switch (order.status) {
     case OrderStatus.completed:
       events.add(TransactionEvent(
@@ -67,11 +77,15 @@ List<TransactionEvent> buildTransactionPath(Order order, AppLocalizations? l10n)
       ));
       break;
     case OrderStatus.rejectedByProvider:
-      events.add(TransactionEvent(
-        l10n?.transactionEventRejectedByProvider ?? 'رفض المزوّد المعاملة',
-        time: order.updatedAt,
-        kind: TransactionEventKind.failure,
-      ));
+      // انسحاب المزوّد بعد رفض السعر الجديد مُوثّق في مسار المراجعة — لا
+      // نكرّره كرفض عام بلا سياق.
+      if (revision?.providerChoice != RevisionChoice.withdraw) {
+        events.add(TransactionEvent(
+          l10n?.transactionEventRejectedByProvider ?? 'رفض المزوّد المعاملة',
+          time: order.updatedAt,
+          kind: TransactionEventKind.failure,
+        ));
+      }
       break;
     case OrderStatus.rejectedByOwner:
       events.add(TransactionEvent(
@@ -97,10 +111,95 @@ List<TransactionEvent> buildTransactionPath(Order order, AppLocalizations? l10n)
   return events;
 }
 
+/// أحداث تعديل السعر بعد الكشف بالترتيب الزمني: الطلب ← قرار العميل (أو
+/// انتهاء المهلة) ← قرار المزوّد عند الرفض. المراجعة واحدة لكل طلب، فالمسار
+/// لا يتفرّع أكثر من هذا.
+List<TransactionEvent> _priceRevisionEvents(
+  Order order,
+  PriceRevision revision,
+  AppLocalizations? l10n,
+) {
+  final currency = order.currency;
+  final oldPrice = revision.oldPrice.toStringAsFixed(0);
+  final newPrice = revision.newPrice.toStringAsFixed(0);
+  final events = <TransactionEvent>[
+    TransactionEvent(
+      l10n?.transactionEventPriceChangeRequested(oldPrice, newPrice, currency) ??
+          'طلب المزوّد تعديل السعر بعد الكشف ($oldPrice ← $newPrice $currency)',
+      time: revision.createdAt,
+      kind: TransactionEventKind.accent,
+    ),
+  ];
+
+  switch (revision.status) {
+    case PriceRevisionStatus.pending:
+      events.add(TransactionEvent(
+        l10n?.transactionEventPriceChangeAwaitingOwner ??
+            'بانتظار الرد على السعر الجديد',
+        kind: TransactionEventKind.waiting,
+      ));
+      break;
+    case PriceRevisionStatus.approved:
+      events.add(TransactionEvent(
+        l10n?.transactionEventPriceChangeApproved ??
+            'تمت الموافقة على السعر الجديد',
+        time: revision.decidedAt,
+        kind: TransactionEventKind.success,
+      ));
+      break;
+    case PriceRevisionStatus.rejected:
+      events.add(TransactionEvent(
+        revision.wasExpired
+            ? (l10n?.transactionEventPriceChangeExpired ??
+                'انتهت مهلة الرد — اعتُبر السعر الجديد مرفوضاً')
+            : (l10n?.transactionEventPriceChangeRejected ?? 'رُفض السعر الجديد'),
+        time: revision.decidedAt,
+        kind: TransactionEventKind.failure,
+      ));
+      switch (revision.providerChoice) {
+        case RevisionChoice.continueOriginal:
+          events.add(TransactionEvent(
+            l10n?.transactionEventPriceChangeContinued(oldPrice, currency) ??
+                'قرّر المزوّد الإكمال بالسعر الأصلي ($oldPrice $currency)',
+            kind: TransactionEventKind.accent,
+          ));
+          break;
+        case RevisionChoice.withdraw:
+          events.add(TransactionEvent(
+            l10n?.transactionEventPriceChangeWithdrawn ??
+                'انسحب المزوّد بعد رفض السعر الجديد',
+            time: order.updatedAt,
+            kind: TransactionEventKind.failure,
+          ));
+          break;
+        default:
+          events.add(TransactionEvent(
+            l10n?.transactionEventPriceChangeAwaitingProvider ??
+                'بانتظار قرار المزوّد: الإكمال بالسعر الأصلي أو الانسحاب',
+            kind: TransactionEventKind.waiting,
+          ));
+      }
+      break;
+    case null:
+      // حالة لا نفهمها: نعرض ما نعرفه (طلب التعديل) ولا نخمّن قراراً.
+      break;
+  }
+
+  return events;
+}
+
 /// سبب فشل المعاملة + الجهة الرافضة — null إذا لم تفشل المعاملة.
-String? transactionFailureReason(Order order, AppLocalizations? l10n) {
+String? transactionFailureReason(
+  Order order,
+  AppLocalizations? l10n, {
+  PriceRevision? revision,
+}) {
   switch (order.status) {
     case OrderStatus.rejectedByProvider:
+      if (revision?.providerChoice == RevisionChoice.withdraw) {
+        return l10n?.transactionFailureProviderWithdrawn ??
+            'انسحاب المزوّد بعد رفض السعر الجديد';
+      }
       return l10n?.transactionFailureProvider ?? 'رفض من جهة المزوّد';
     case OrderStatus.rejectedByOwner:
       return l10n?.transactionFailureOwner ?? 'رفض من جهة العميل';
@@ -125,6 +224,9 @@ class TransactionSummaryCard extends StatelessWidget {
   final String? avatarId;
   final String? avatarUrl;
 
+  /// سجل تعديل السعر بعد الكشف — يُدرج أحداثه في المسار حين وُجد.
+  final PriceRevision? revision;
+
   TransactionSummaryCard({
     super.key,
     required this.order,
@@ -132,6 +234,7 @@ class TransactionSummaryCard extends StatelessWidget {
     this.workshopName = '',
     this.avatarId,
     this.avatarUrl,
+    this.revision,
   }) : assert(order.isFinalized, 'ملخّص المعاملة يُعرض للطلبات المنتهية فقط');
 
   @override
@@ -143,8 +246,9 @@ class TransactionSummaryCard extends StatelessWidget {
     final textSecondary =
         isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
-    final events = buildTransactionPath(order, l10n);
-    final failureReason = transactionFailureReason(order, l10n);
+    final events = buildTransactionPath(order, l10n, revision: revision);
+    final failureReason =
+        transactionFailureReason(order, l10n, revision: revision);
     final providerLine = _providerLine();
 
     return Container(
@@ -238,7 +342,7 @@ class TransactionSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           for (final event in events) ...[
-            _buildEventRow(context, isDark, event),
+            TransactionEventTile(event: event),
             if (event != events.last) const SizedBox(height: 12),
           ],
         ],
@@ -360,7 +464,27 @@ class TransactionSummaryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildEventRow(BuildContext context, bool isDark, TransactionEvent event) {
+  String _formatStamp(BuildContext context, DateTime? date) {
+    if (date == null) return '—';
+    final local = date.toLocal();
+    final material = MaterialLocalizations.of(context);
+    final day = material.formatMediumDate(local);
+    final time = material.formatTimeOfDay(TimeOfDay.fromDateTime(local));
+    return '$day • $time';
+  }
+}
+
+/// صف حدث واحد في مسار المعاملة — أيقونة ملوّنة حسب النوع، عنوان، وتوقيت
+/// إن توفر. مشترك بين «ملخّص المعاملة» و«تتبّع الطلب» حتى يبقى المسار متطابقاً
+/// في الشاشتين.
+class TransactionEventTile extends StatelessWidget {
+  final TransactionEvent event;
+
+  const TransactionEventTile({super.key, required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = _eventColor(event.kind);
     final textSecondary =
         isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
@@ -416,6 +540,8 @@ class TransactionSummaryCard extends StatelessWidget {
         return AppColors.orangePrimary;
       case TransactionEventKind.accent:
         return AppColors.orangePrimary;
+      case TransactionEventKind.waiting:
+        return AppColors.warning;
       case TransactionEventKind.success:
         return AppColors.success;
       case TransactionEventKind.failure:
@@ -429,6 +555,8 @@ class TransactionSummaryCard extends StatelessWidget {
         return Icons.send_rounded;
       case TransactionEventKind.accent:
         return Icons.price_check_rounded;
+      case TransactionEventKind.waiting:
+        return Icons.hourglass_empty_rounded;
       case TransactionEventKind.success:
         return Icons.check_circle_rounded;
       case TransactionEventKind.failure:

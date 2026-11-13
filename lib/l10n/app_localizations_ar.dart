@@ -141,9 +141,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forgotPassword => 'نسيت كلمة المرور؟';
 
   @override
-  String get loginWithOtp => 'الدخول برمز التحقق';
-
-  @override
   String get returnToAccount => 'العودة إلى حسابك';
 
   @override
@@ -618,6 +615,61 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faultHint => 'اكتب وصفاً مختصراً للعطل...';
 
   @override
+  String get createOrderStepLabel => 'الخطوة 1 من 2';
+
+  @override
+  String get createOrderHeaderSubtitle =>
+      'حدّد الموقع والعربية واوصف العطل عشان نوصّلك بأقرب مزوّد';
+
+  @override
+  String get requiredLabel => 'مطلوب';
+
+  @override
+  String get faultGuidanceTitle => 'وصف واضح = مزوّد أسرع وأدق';
+
+  @override
+  String get faultGuidanceTip1 =>
+      'اكتب اللي بيحصل بالظبط: صوت، اهتزاز، لمبة في التابلوه...';
+
+  @override
+  String get faultGuidanceTip2 => 'وضّح من امتى بدأت، وهل حصلت قبل كده';
+
+  @override
+  String get faultGuidanceTip3 =>
+      'صور واضحة للعطل بتساعد المزوّد يجهّز العدة الصح';
+
+  @override
+  String get faultDescriptionRequiredError =>
+      'اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة';
+
+  @override
+  String get addPhotosOptional => 'إضافة صور (اختياري)';
+
+  @override
+  String get howToOrderTitle => 'إزاي تعمل طلب؟';
+
+  @override
+  String get howToOrderStep1Title => 'حدّد موقعك على الخريطة';
+
+  @override
+  String get howToOrderStep1Body =>
+      'اضغط على الخريطة أو زرار موقعي لتحديد مكان العربية بدقة';
+
+  @override
+  String get howToOrderStep2Title => 'اختار العربية واوصف العطل';
+
+  @override
+  String get howToOrderStep2Body =>
+      'وصف واضح وصور بيخلّوا المزوّد يجيب العدة الصح من أول مرة';
+
+  @override
+  String get howToOrderStep3Title => 'أرسل واختار المزوّد';
+
+  @override
+  String get howToOrderStep3Body =>
+      'هتشوف المزوّدين القريبين منك وتختار مين يوصل، وبعدها يوصلك عرض سعره';
+
+  @override
   String get sendRequest => 'إرسال الطلب';
 
   @override
@@ -711,6 +763,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noOrders => 'لا توجد طلبات';
 
   @override
+  String get noOrdersHint => 'طلباتك هتظهر هنا أول ما يبدأ نشاط جديد';
+
+  @override
   String get allTab => 'الكل';
 
   @override
@@ -721,6 +776,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cancelledTab => 'الملغاة';
+
+  @override
+  String get cancelledAutoCaption => 'انتهت مدة الرد — أُلغي تلقائيًا';
+
+  @override
+  String get cancelledManualCaption => 'أُلغي يدويًا';
+
+  @override
+  String get historyLoadingMore => 'جارٍ تحميل المزيد…';
+
+  @override
+  String get historyLoadMoreFailed => 'تعذّر تحميل المزيد — اضغط للمحاولة';
 
   @override
   String get serviceLabel => 'خدمة:';
@@ -1269,6 +1336,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chooseAnotherProvider => 'اختر مزوّداً آخر';
 
   @override
+  String providersAvailableNow(int count) {
+    return 'متاح الآن: $count';
+  }
+
+  @override
+  String providersBusyNow(int count) {
+    return 'مشغول: $count';
+  }
+
+  @override
+  String get providersHeaderHint =>
+      'اختر مزوّداً قريباً منك — الأسعار تختلف بينهم';
+
+  @override
   String get notificationTimeNow => 'الآن';
 
   @override
@@ -1399,6 +1480,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offerSentSuccess => 'تم إرسال عرض السعر بنجاح';
+
+  @override
+  String get offerSendingPleaseWait => 'جارٍ إرسال العرض… لا تغلق التطبيق';
+
+  @override
+  String get rejectSendingPleaseWait => 'جارٍ رفض الطلب… لا تغلق التطبيق';
 
   @override
   String get rejectOrder => 'رفض الطلب';
@@ -2083,7 +2170,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errInvalidCredentials =>
-      'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى التحقق من البيانات والمحاولة مرة أخرى.';
+      'رقم الهاتف أو كلمة المرور غير صحيحة. يرجى التحقق من البيانات والمحاولة مرة أخرى.';
 
   @override
   String get errUserBanned =>
@@ -2099,7 +2186,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errUserNotFound =>
-      'لا يوجد حساب مرتبط بهذا البريد الإلكتروني. يرجى التسجيل أولاً.';
+      'لا يوجد حساب مرتبط بهذا الرقم. يرجى التسجيل أولاً.';
 
   @override
   String get errInvalidPassword =>
@@ -2109,8 +2196,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authErrorUnexpected => 'حدث خطأ غير متوقع، حاول مرة أخرى.';
 
   @override
-  String get authErrorNoAccount =>
-      'لا يوجد حساب مرتبط بهذا الرقم أو البريد الإلكتروني';
+  String get authErrorNoAccount => 'لا يوجد حساب مرتبط بهذا الرقم';
 
   @override
   String get authErrorNetwork =>
@@ -2144,6 +2230,229 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rejectOfferConfirmLabel => 'نعم، رفض العرض';
+
+  @override
+  String get rejectOfferShort => 'رفض';
+
+  @override
+  String get acceptOfferConfirmTitle => 'تأكيد عرض السعر؟';
+
+  @override
+  String get acceptOfferConfirmBody =>
+      'بالموافقة يصبح العرض ملزماً للطرفين، ولا يمكن التراجع عن الطلب من التطبيق. إن تغيّر رأيك كلّم المزوّد مباشرة.';
+
+  @override
+  String get ownerAckOfferButton => 'أوافق على ما ذكره المزوّد';
+
+  @override
+  String get ownerAckOfferDone => 'تم تسجيل موافقتك على كلام المزوّد';
+
+  @override
+  String get acceptOfferConfirmLabel => 'نعم، أقبل العرض';
+
+  @override
+  String get acceptOfferBindingHint =>
+      'تم تأكيد العرض — للتراجع كلّم المزوّد مباشرة.';
+
+  @override
+  String get providerNotesLabel => 'ملاحظات المزوّد';
+
+  @override
+  String get providerPhotosLabel => 'صور أرسلها المزوّد';
+
+  @override
+  String get providerOfferConsentHint =>
+      'بالقبول أنت توافق على ملاحظات وصور المزوّد كما أرسلها.';
+
+  @override
+  String get providerOfferAckNotes => 'المزوّد أرسل ملاحظات مكتوبة.';
+
+  @override
+  String get providerOfferAckPhotos => 'أرسل المزوّد صورًا توضيحية مع ردّه.';
+
+  @override
+  String get providerOfferAckLine =>
+      'بالموافقة أنت توافق على ما أرسله المزوّد من ملاحظات وصور.';
+
+  @override
+  String get providerLiveDistanceLabel => 'المزوّد على بُعد';
+
+  @override
+  String get providerEtaLiveLabel => 'الوصول المتوقع';
+
+  @override
+  String get providerEtaApproaching => 'المزوّد قريب جدًا منك';
+
+  @override
+  String get providerEtaWaiting => 'بانتظار موقع المزوّد…';
+
+  @override
+  String get providerEtaStale =>
+      'تعذّر تحديث موقع المزوّد — تأكّد من تفعيل الموقع عنده.';
+
+  @override
+  String get locationGateTitle => 'فعّل خدمة الموقع للمتابعة';
+
+  @override
+  String get locationGateBodyServiceOff =>
+      'تطبيق محور يحتاج موقعك ليربطك بأقرب مزوّد ويتيح متابعة وصوله إليك. فعّل خدمة الموقع من إعدادات الجهاز ثم عُد.';
+
+  @override
+  String get locationGateBodyPermission =>
+      'لمنح التطبيق إذن الوصول لموقعك اضغط «السماح بالموقع»، ثم وافق على طلب النظام.';
+
+  @override
+  String get locationGateBodyDeniedForever =>
+      'إذن الموقع مرفوض لهذا التطبيق. افتح إعدادات التطبيق وفعّل «الموقع» ثم عُد.';
+
+  @override
+  String get locationGateAllow => 'السماح بالموقع';
+
+  @override
+  String get locationGateOpenSettings => 'فتح إعدادات الموقع';
+
+  @override
+  String get locationGateOpenAppSettings => 'فتح إعدادات التطبيق';
+
+  @override
+  String get locationGateRetry => 'تحقّق مرة أخرى';
+
+  @override
+  String get locationGateChecking => 'جارٍ التحقق من الموقع…';
+
+  @override
+  String providerEtaStaleSince(int minutes) {
+    return 'تعذّر تحديث موقع المزوّد منذ $minutes دقيقة — قد يكون التطبيق مغلقًا عنده.';
+  }
+
+  @override
+  String get providerEtaNoSignal =>
+      'لم يصلنا أي تحديث لموقع المزوّد بعد التأكيد.';
+
+  @override
+  String get providerStallCallAction => 'اتصل بالمزوّد';
+
+  @override
+  String get ownerCancelStalled => 'إلغاء الطلب — المزوّد لا يستجيب';
+
+  @override
+  String get ownerCancelStalledTitle => 'إلغاء الطلب لعدم استجابة المزوّد؟';
+
+  @override
+  String get ownerCancelStalledBody =>
+      'لم يصلنا أي تحديث لموقع المزوّد منذ 15 دقيقة. بإلغاء الطلب يُحرَّر أحد طلبيك النشطين ويُخطَر المزوّد.';
+
+  @override
+  String get providerLocationBannerOff =>
+      'خدمة الموقع متوقفة — لن تتمكّن من إتمام الطلب قبل تفعيلها.';
+
+  @override
+  String providerLocationBannerStale(int minutes) {
+    return 'آخر تحديث لموقعك منذ $minutes دقيقة — لن تتمكّن من إتمام الطلب قبل تحديثه.';
+  }
+
+  @override
+  String get providerLocationBannerNoSignal =>
+      'لم نستلم موقعك بعد — لن تتمكّن من إتمام الطلب قبل إرساله.';
+
+  @override
+  String get providerLocationBannerAction => 'تفعيل الموقع';
+
+  @override
+  String get rpcErrorProviderNotStalled =>
+      'آخر تحديث لموقع المزوّد حديث — لا يمكن الإلغاء بهذا السبب الآن.';
+
+  @override
+  String get rpcErrorOrderNotConfirmed =>
+      'هذا الطلب لم يعد في حالة مؤكدة — حدّث الصفحة.';
+
+  @override
+  String get notificationTitleOrderLocationRequired => 'طلبك يحتاج موقعك';
+
+  @override
+  String get notificationBodyOrderLocationRequired =>
+      'الطلب مؤكد ولم يصلنا موقعك — افتح التطبيق وفعّل خدمة الموقع لإكمال الطلب.';
+
+  @override
+  String get notificationTitleOrderCancelPending =>
+      'العميل على وشك إلغاء الطلب';
+
+  @override
+  String get notificationBodyOrderCancelPending =>
+      'لم يصلنا تحديث لموقعك منذ 15 دقيقة. افتح التطبيق الآن قبل أن يلغي العميل الطلب.';
+
+  @override
+  String get providerResponseWindowLabel => 'مهلة رد المزوّد';
+
+  @override
+  String get autoCancelHint => 'سيُلغى الطلب تلقائياً عند انتهاء المهلة';
+
+  @override
+  String get orderActivityTitle => 'آخر الأحداث';
+
+  @override
+  String get activitySent => 'أُرسل الطلب';
+
+  @override
+  String get activityNotified => 'أُرسل التنبيه للمزوّد';
+
+  @override
+  String get activityViewed => 'اطّلع المزوّد على الطلب';
+
+  @override
+  String get activityPriced => 'قدّم المزوّد عرض سعر';
+
+  @override
+  String get activityWaiting => 'بانتظار رد المزوّد';
+
+  @override
+  String get activityAwaitingDecision => 'بانتظار قرارك على العرض';
+
+  @override
+  String get activityConfirmed => 'تم تأكيد العرض';
+
+  @override
+  String get activityCompleted => 'تم إتمام الطلب';
+
+  @override
+  String get activityRejectedProvider => 'انسحب المزوّد';
+
+  @override
+  String get activityRejectedOwner => 'رفضت العرض';
+
+  @override
+  String get activityCancelled => 'أُلغي الطلب';
+
+  @override
+  String get orderResultCompletedTitle => 'تم إتمام الطلب بنجاح';
+
+  @override
+  String get orderResultCompletedBody =>
+      'شكراً لاستخدامك محور — يمكنك تقييم المزوّد الآن.';
+
+  @override
+  String get orderResultProviderWithdrewTitle => 'انسحب المزوّد من الطلب';
+
+  @override
+  String get orderResultRejectedTitle => 'رفضت عرض السعر';
+
+  @override
+  String get orderResultCancelledTitle => 'تم إلغاء الطلب';
+
+  @override
+  String get orderResultEndedTitle => 'انتهى الطلب';
+
+  @override
+  String get orderResultEndedBody =>
+      'انتهت هذه المعاملة — يمكنك طلب مزوّد آخر في أي وقت.';
+
+  @override
+  String orderResultClosesIn(String seconds) {
+    return 'تُغلق هذه البطاقة بعد $seconds ثوانٍ';
+  }
+
+  @override
+  String get orderResultDetails => 'تفاصيل الطلب';
 
   @override
   String get signupOwnerTitle => 'حساب مالك سيارة جديد';
@@ -3075,8 +3384,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosPreviewProvider => 'أفضل مزوّد مناسب لك';
 
   @override
-  String sosPreviewDistance(String km) {
-    return '$km كم';
+  String sosPreviewDistance(String distance) {
+    return '$distance';
   }
 
   @override
@@ -3142,6 +3451,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosCall => 'اتصال';
 
   @override
+  String get sosCallFailed => 'تعذّر فتح تطبيق الاتصال على جهازك';
+
+  @override
   String get sosRetry => 'أعد المحاولة';
 
   @override
@@ -3182,8 +3494,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosIncomingTitle => 'نداء نجدة فوري';
 
   @override
-  String sosIncomingDistance(String km) {
-    return '$km كم عنك';
+  String sosIncomingDistance(String distance) {
+    return '$distance عنك';
   }
 
   @override
@@ -3234,8 +3546,128 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosIncomingCardOpen => 'عرض النداء';
 
   @override
+  String get sosProviderWithdrawAction => 'الانسحاب من الطلب';
+
+  @override
+  String get sosProviderWithdrawTitle => 'الانسحاب من نداء النجدة؟';
+
+  @override
+  String get sosProviderWithdrawBody =>
+      'سيُخطَر العميل فوراً ويستمر في البحث عن مزوّد آخر. لا يمكن التراجع.';
+
+  @override
+  String get sosProviderWithdrawConfirm => 'نعم، انسحب';
+
+  @override
+  String get sosProviderWithdrawDone => 'تم الانسحاب — أُخطر العميل';
+
+  @override
+  String get sosLiveLocationLabel => 'موقع العميل الآن';
+
+  @override
+  String get sosLiveUpdatedNow => 'آخر تحديث الآن';
+
+  @override
+  String sosLiveUpdatedMinutes(Object minutes) {
+    return 'آخر تحديث قبل $minutes دقيقة';
+  }
+
+  @override
+  String get sosAutoUpdating => 'الحالة تتحدّث تلقائياً كل ثانية';
+
+  @override
+  String get sosTrackingTitle => 'متابعة نداء النجدة';
+
+  @override
+  String get sosTrackingLive => 'مباشر';
+
+  @override
+  String get sosTrackingEnded => 'انتهى';
+
+  @override
+  String get sosTrackingDone => 'مكتمل';
+
+  @override
+  String get sosTrackingSearchingTitle => 'جارٍ البحث عن مزوّد ونش';
+
+  @override
+  String get sosTrackingSearchingBody =>
+      'نوزّع النداء على أقرب مزوّد متاح، ونحدّث هذه الصفحة فور ردّه.';
+
+  @override
+  String get sosTrackingSentTitle => 'النداء عند مزوّد ونش';
+
+  @override
+  String get sosTrackingSentBody =>
+      'بانتظار ردّه الآن. لو لم يرد ينتقل النداء تلقائياً لمزوّد آخر.';
+
+  @override
+  String get sosTrackingOnWayTitle => 'المزوّد في طريقه إليك';
+
+  @override
+  String get sosTrackingOnWayBody =>
+      'موقعك يُشارك مع المزوّد أثناء الطريق، ويمكنك الاتصال به من هنا.';
+
+  @override
+  String get sosTrackingWithdrawnTitle => 'انسحب المزوّد من النداء';
+
+  @override
+  String get sosTrackingWithdrawnBody =>
+      'اعتذر المزوّد بعد قبول النداء. أرسل نداءً جديداً أو تواصل بأرقام الأوناش المسجّلة.';
+
+  @override
+  String get sosTrackingCancelledTitle => 'تم إلغاء النداء';
+
+  @override
+  String get sosTrackingCancelledBody =>
+      'لا يوجد مزوّد نشط على هذا النداء الآن.';
+
+  @override
+  String get sosTrackingCompletedTitle => 'تم إتمام نداء النجدة';
+
+  @override
+  String get sosTrackingCompletedBody =>
+      'نتمنى أن تكون بخير. يمكنك تقييم تجربتك مع المزوّد من صفحة الطلب.';
+
+  @override
+  String get sosTrackingStepSent => 'إرسال النداء';
+
+  @override
+  String get sosTrackingStepAccepted => 'قبول المزوّد';
+
+  @override
+  String get sosTrackingStepDone => 'إتمام الخدمة';
+
+  @override
+  String get sosTrackingProviderLabel => 'مزوّد الونش';
+
+  @override
+  String get sosTrackingNewCall => 'أرسل نداء نجدة جديد';
+
+  @override
+  String get sosOrderProblemLabel => 'المشكلة';
+
+  @override
+  String get sosOrderLocationLabel => 'الموقع';
+
+  @override
+  String get sosOrderVehicleLabel => 'السيارة';
+
+  @override
   String get rpcErrorActiveOrderExists =>
       'لديك طلب نشط بالفعل. تابع طلبك الحالي قبل إرسال نجدة جديدة.';
+
+  @override
+  String get rpcErrorActiveOrderLimit =>
+      'لديك طلبان نشطان بالفعل — تابع أحدهما قبل إرسال طلب جديد.';
+
+  @override
+  String get rpcErrorProviderLocationStale =>
+      'لا يمكن إتمام الطلب: فعّل خدمة الموقع واترك التطبيق مفتوحًا حتى يتحدّث موقعك ثم أعد المحاولة.';
+
+  @override
+  String get rpcErrorOwnerLocationStale =>
+      'لا يمكن إتمام الطلب الآن لأن العميل لا يشارك موقعه. تواصل معه لتفعيل الموقع ثم أعد المحاولة.';
 
   @override
   String get rpcErrorSosNoProviders =>
@@ -3263,4 +3695,221 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get rpcErrorServiceUnavailable =>
       'خدمة النجدة غير متاحة حالياً. حاول بعد قليل.';
+
+  @override
+  String get rpcErrorOfferNotAcknowledged =>
+      'أقرّ أولاً بما ذكره المزوّد قبل قبول السعر.';
+
+  @override
+  String get rpcErrorReportAlreadySubmitted =>
+      'سبق أن أرسلت بلاغًا عن هذا الطلب، وهو قيد المراجعة.';
+
+  @override
+  String get rpcErrorReportBodyTooShort =>
+      'اكتب تفاصيل أوضح للمشكلة (10 أحرف على الأقل).';
+
+  @override
+  String get rpcErrorOrderNotReportable =>
+      'لا يمكن الإبلاغ عن هذا الطلب في حالته الحالية.';
+
+  @override
+  String get rpcErrorNotReportParticipant =>
+      'هذا الطلب ليس لك، لا يمكنك الإبلاغ عنه.';
+
+  @override
+  String get reportOrderAction => 'الإبلاغ عن مشكلة في هذا الطلب';
+
+  @override
+  String get reportSheetTitle => 'الإبلاغ عن مشكلة';
+
+  @override
+  String get reportSheetSubtitle =>
+      'بلاغك يصل لإدارة محور فقط. الطرف الآخر لا يعرف بيه إلا بعد ما الإدارة تراجع البلاغ وتتأكد منه.';
+
+  @override
+  String get reportCategoryLabel => 'نوع المشكلة';
+
+  @override
+  String get reportBodyLabel => 'اكتب ما حدث بالتفصيل';
+
+  @override
+  String get reportBodyHint =>
+      'مثال: المزوّد طلب مبلغ أكبر من السعر المتفق عليه عند الوصول.';
+
+  @override
+  String get reportSubmit => 'إرسال البلاغ';
+
+  @override
+  String get reportSending => 'جارٍ إرسال البلاغ…';
+
+  @override
+  String get reportSentTitle => 'تم إرسال بلاغك';
+
+  @override
+  String get reportSentBody =>
+      'الإدارة هتراجع البلاغ وتتخذ الإجراء المناسب، ومش هيتم إبلاغ الطرف الآخر قبل التأكد منه.';
+
+  @override
+  String get reportCategoryNoShow => 'عدم الحضور في الميعاد';
+
+  @override
+  String get reportCategoryPriceMismatch => 'السعر مختلف عن المتفق عليه';
+
+  @override
+  String get reportCategoryWrongService => 'خدمة مختلفة عن المطلوب';
+
+  @override
+  String get reportCategoryRude => 'تعامل غير لائق';
+
+  @override
+  String get reportCategorySafety => 'خطر على السلامة';
+
+  @override
+  String get reportCategoryFraud => 'نصب أو احتيال';
+
+  @override
+  String get reportCategoryOther => 'مشكلة أخرى';
+
+  @override
+  String get standardsAction => 'معايير الاستخدام';
+
+  @override
+  String get standardsTitle => 'معايير الاستخدام';
+
+  @override
+  String get standardsOwnerIntro =>
+      'أنت مالك سيارة بتستخدم محور لطلب مساعدة على الطريق. المعايير دي التزاماتك الأساسية، ومخالفتها ممكن تؤدي لتحذير ثم حظر مؤقت أو دائم.';
+
+  @override
+  String get standardsOwnerRule1Title => 'وصف صادق للمشكلة';
+
+  @override
+  String get standardsOwnerRule1Body =>
+      'اكتب وصفًا حقيقيًا للمشكلة والموقع. البلاغات الكاذبة تضر المزوّدين وتعرّض حسابك للتحذير.';
+
+  @override
+  String get standardsOwnerRule2Title => 'التزام بالميعاد';
+
+  @override
+  String get standardsOwnerRule2Body =>
+      'خلّي هاتفك متاحًا للرد على المزوّد، ولو مش هتقدر تستقبله ألغِ الطلب قبل تأكيد السعر.';
+
+  @override
+  String get standardsOwnerRule3Title => 'حدود الطلبات النشطة';
+
+  @override
+  String get standardsOwnerRule3Body =>
+      'التزم بحدود الطلبات النشطة. الطلبات الزائدة في نفس الوقت بتمنع مزوّدين حقيقيين من خدمة غيرك.';
+
+  @override
+  String get standardsOwnerRule4Title => 'الالتزام بالسعر المتفق عليه';
+
+  @override
+  String get standardsOwnerRule4Body =>
+      'بعد ما توافق على عرض السعر، السعر ملزم. مطالبة المزوّد بسعر أقل عند الوصول مخالفة.';
+
+  @override
+  String get standardsOwnerRule5Title => 'الدفع المباشر';
+
+  @override
+  String get standardsOwnerRule5Body =>
+      'الدفع بيتم بينك وبين المزوّد بعد إتمام الخدمة. التطبيق لا يتحصل رسومًا منك.';
+
+  @override
+  String get standardsOwnerRule6Title => 'تعامل محترم';
+
+  @override
+  String get standardsOwnerRule6Body =>
+      'الاختلاف في السعر أو وقت الوصول يُحل بالحوار. السب أو التهديد أو الإيذاء ممنوع تمامًا.';
+
+  @override
+  String get standardsProviderIntro =>
+      'أنت مقدّم خدمة على محور، والعميل بيعتمد عليك في موقف صعب. المعايير دي التزاماتك الأساسية، ومخالفتها ممكن تؤدي لتحذير ثم حظر مؤقت أو دائم.';
+
+  @override
+  String get standardsProviderRule1Title => 'سعر صادق';
+
+  @override
+  String get standardsProviderRule1Body =>
+      'اذكر في عرض السعر كل التكاليف المتوقعة. تغيير السعر عند الوصول بعد التأكيد مخالفة.';
+
+  @override
+  String get standardsProviderRule2Title => 'حضور في الميعاد';
+
+  @override
+  String get standardsProviderRule2Body =>
+      'اقبل الطلبات اللي تقدر توصلها في الميعاد اللي كتبته. الرفض بعد القبول أو عدم الحضور يضر العميل.';
+
+  @override
+  String get standardsProviderRule3Title => 'موقعك محدّث';
+
+  @override
+  String get standardsProviderRule3Body =>
+      'سيب التطبيق مفتوحًا وخدمة الموقع شغالة وأنت متصل، عشان الطلبات توصلك بدقة.';
+
+  @override
+  String get standardsProviderRule4Title => 'مطابقة العرض للخدمة';
+
+  @override
+  String get standardsProviderRule4Body =>
+      'الصور والملاحظات لازم تعكس الحالة الحقيقية للمشكلة والخدمة اللي هتقدمها.';
+
+  @override
+  String get standardsProviderRule5Title => 'احترام العميل';
+
+  @override
+  String get standardsProviderRule5Body =>
+      'ممنوع السب أو التهديد أو الإلحاح خارج نطاق الطلب.';
+
+  @override
+  String get standardsProviderRule6Title => 'خصوصية بيانات العميل';
+
+  @override
+  String get standardsProviderRule6Body =>
+      'رقم العميل وبياناته تُستخدم لتنفيذ الطلب فقط، وممنوع حفظها أو مشاركتها أو مراسلته بعد انتهاء الطلب.';
+
+  @override
+  String get standardsProviderRule7Title => 'توثيق الخدمة داخل الطلب';
+
+  @override
+  String get standardsProviderRule7Body =>
+      'نفّذ الخدمة داخل الطلب المسجّل في محور. إلغاء الطلب وتحويله لاتفاق خارج المنصة يمنع حماية الطرفين.';
+
+  @override
+  String get standardsReviewTitle => 'المراجعة والإجراءات';
+
+  @override
+  String get standardsReviewNote =>
+      'إدارة محور تراجع كل بلاغ بنفسها قبل أي إجراء، والتحذير لا يُرسل إلا بعد تأكيد البلاغ.';
+
+  @override
+  String get warningsSectionTitle => 'تحذيرات الحساب';
+
+  @override
+  String get warningCardLabel => 'تحذير';
+
+  @override
+  String get warningsReviewHint =>
+      'راجع معايير الاستخدام والتزم بها لتجنّب حظر الحساب.';
+
+  @override
+  String get warningsLoadFailed => 'تعذّر تحميل التحذيرات.';
+
+  @override
+  String get notificationTitleAccountWarning => 'تحذير من إدارة محور';
+
+  @override
+  String get notificationBodyAccountWarning =>
+      'تلقّيت تحذيرًا بسبب مخالفة معايير الاستخدام في أحد طلباتك. راجع معايير الاستخدام والتزم بها؛ التكرار قد يؤدي إلى حظر الحساب.';
+
+  @override
+  String get notificationTitleReportReviewed => 'تمت مراجعة بلاغك';
+
+  @override
+  String get notificationBodyReportReviewedConfirmed =>
+      'راجعت الإدارة بلاغك وتأكدت منه، وتم اتخاذ الإجراء المناسب. شكرًا لمساعدتك في الحفاظ على محور.';
+
+  @override
+  String get notificationBodyReportReviewedDismissed =>
+      'راجعت الإدارة بلاغك ولم يتأكد وجود مخالفة تستدعي إجراءً. شكرًا لتواصلك.';
 }

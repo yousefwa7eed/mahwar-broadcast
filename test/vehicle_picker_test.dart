@@ -190,7 +190,7 @@ void main() {
     expect(result.generation.id, 'corolla-2020');
     expect(result.trim.id, 'corolla-2020-16-std');
     expect(result.modelYear, 2024);
-    expect(result.color.id, 'white');
+    expect(result.color?.id, 'white');
     expect(result.plateLetters, isNull);
     expect(result.plateDigits, isNull);
   });
@@ -379,7 +379,7 @@ void main() {
     expect(find.text('أسود'), findsOneWidget);
 
     await _tap(tester, 'حفظ السيارة');
-    expect(handle.value?.color.id, 'black');
+    expect(handle.value?.color?.id, 'black');
   });
 }
 

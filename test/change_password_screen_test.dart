@@ -60,13 +60,18 @@ void main() {
     await tester.enterText(
         fieldByLabel('تأكيد كلمة المرور الجديدة'), 'newpass123');
     await tester.tap(find.widgetWithText(ElevatedButton, 'تغيير كلمة المرور'));
-    await tester.pumpAndSettle();
+    // التوست المركزي يختفي تلقائياً بعد ~١٫٥ ثانية، فلا نستخدم pumpAndSettle
+    // هنا (يمرّر الزمن حتى اختفائه) بل مقدار ظهوره فقط.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(fake.changePasswordCount, 1);
     expect(fake.lastChangeCurrentPassword, 'oldpass123');
     expect(fake.lastChangeNewPassword, 'newpass123');
     expect(find.byKey(const Key('home_placeholder')), findsOneWidget);
     expect(find.text('تم تغيير كلمة المرور بنجاح'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('كلمة المرور الحالية خاطئة: يعرض رسالة دقيقة ويبقى في الشاشة',

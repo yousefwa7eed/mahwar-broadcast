@@ -11,6 +11,7 @@ import '../../core/services/service_type_directory.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../l10n/app_localizations.dart';
 import 'provider_profile_params.dart';
+import '../../core/services/app_messenger.dart';
 
 /// الملف العام للمزوّد: ورشته وتخصصاته ومتوسط تقييمه وعدد طلباته المكتملة،
 /// ثم آراء العملاء (اسم ثنائي + avatar + نجوم + تاريخ + تعليق + الخدمة).
@@ -147,14 +148,11 @@ class _ProviderPublicProfileScreenState
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoadingMore = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.providerProfileLoadFailed ??
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.providerProfileLoadFailed ??
                 'تعذّر تحميل ملف المزوّد',
-          ),
-          backgroundColor: AppColors.error,
-        ),
+        background: AppColors.error,
       );
     }
   }

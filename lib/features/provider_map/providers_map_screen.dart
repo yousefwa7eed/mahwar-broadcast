@@ -7,12 +7,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/avatar_config.dart';
 import '../../core/models/provider_details.dart';
-import '../../core/services/app_messenger.dart';
 import '../../core/services/location_service.dart';
 import '../../core/utils/distance_format.dart';
+import '../../core/utils/map_camera_flyer.dart';
 import '../../core/utils/map_launcher.dart';
 import '../../l10n/app_localizations.dart';
 import '../provider_selection/nearby_providers_params.dart';
+import '../../core/services/app_messenger.dart';
 
 /// خريطة المزوّدين حول العميل: صفحة استعراض مستقلة (ليست خريطة الطلب/الطوارئ)
 /// تُظهر موقع المستخدم والورش المتاحة من حوله على خريطة واحدة.
@@ -30,9 +31,10 @@ class ProvidersMapScreen extends StatefulWidget {
 }
 
 class _ProvidersMapScreenState extends State<ProvidersMapScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final SupabaseClient _client = Supabase.instance.client;
   final MapController _mapController = MapController();
+  late final MapCameraFlyer _flyer;
 
   List<ProviderDetails> _providers = const [];
   Map<String, String> _serviceNames = {};
@@ -48,6 +50,7 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
   @override
   void initState() {
     super.initState();
+    _flyer = MapCameraFlyer(vsync: this, controller: _mapController);
     WidgetsBinding.instance.addObserver(this);
     _loadServiceNames();
     // التحميل الأول بعد أول إطار: `_load` يقرأ `AppLocalizations.of(context)`
@@ -61,6 +64,7 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _flyer.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -191,11 +195,12 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
       ..._providers.map((p) => LatLng(p.latitude, p.longitude)),
     ];
     if (!_hasSpread(points)) {
-      _mapController.move(origin, 14);
+      _flyer.flyTo(origin, zoom: 14);
       return;
     }
-    _mapController.fitCamera(
-      CameraFit.bounds(
+    _flyer.flyTo(
+      origin,
+      fit: CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(points),
         padding: const EdgeInsets.fromLTRB(56, 96, 56, 140),
         maxZoom: 16,
@@ -231,7 +236,7 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
       AppMessenger.showToast(
         context,
         l10n?.noMapAppsAvailable ??
-            'لا توجد تطبيقات خرائط متاحة على جهازك',
+                'لا توجد تطبيقات خرائط متاحة على جهازك',
         background: AppColors.error,
       );
     }
@@ -240,7 +245,7 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
   void _recenter() {
     final origin = _myLocation;
     if (origin == null) return;
-    _mapController.move(origin, 15);
+    _flyer.flyTo(origin, zoom: 15);
   }
 
   @override
@@ -408,22 +413,28 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
     return Stack(
       children: [
         Positioned.fill(
-          child: FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: origin,
-              initialZoom: 14,
-              minZoom: 4,
-              maxZoom: 18,
-              initialCameraFit: _hasSpread(points)
-                  ? CameraFit.bounds(
-                      bounds: LatLngBounds.fromPoints(points),
-                      padding: const EdgeInsets.fromLTRB(56, 96, 56, 140),
-                      maxZoom: 16,
-                    )
-                  : null,
-              onMapReady: () => _mapReady = true,
-            ),
+          child: Listener(
+            onPointerDown: (_) => _flyer.cancel(),
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: origin,
+                initialZoom: 14,
+                minZoom: 4,
+                maxZoom: 18,
+                initialCameraFit: _hasSpread(points)
+                    ? CameraFit.bounds(
+                        bounds: LatLngBounds.fromPoints(points),
+                        padding: const EdgeInsets.fromLTRB(56, 96, 56, 140),
+                        maxZoom: 16,
+                      )
+                    : null,
+                // عند الفتح: بعيد ← انزلاق ← اقتراب على موقعك والمزوّدين.
+                onMapReady: () {
+                  _mapReady = true;
+                  _fitCamera();
+                },
+              ),
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -492,7 +503,8 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                   ),
                 ],
               ),
-            ],
+              ],
+            ),
           ),
         ),
 

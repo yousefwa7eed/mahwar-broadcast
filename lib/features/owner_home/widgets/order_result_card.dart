@@ -1,0 +1,266 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../../../core/models/order.dart';
+import '../../../l10n/app_localizations.dart';
+
+/// بطاقة نتيجة المعاملة في الرئيسية: تظهر لحظة وصول الطلب لحالة نهائية
+/// وتبقى خمس ثوانٍ بعدّ تنازلي بدل أن تختفي البطاقة فوراً — حتى يرى العميل
+/// النتيجة (نجاح/فشل) بلون واضح، مع رابط لصفحة تفاصيل الطلب.
+class OrderResultCard extends StatefulWidget {
+  final Order order;
+  final VoidCallback onFinished;
+  final VoidCallback? onOpenDetails;
+
+  const OrderResultCard({
+    super.key,
+    required this.order,
+    required this.onFinished,
+    this.onOpenDetails,
+  });
+
+  @override
+  State<OrderResultCard> createState() => _OrderResultCardState();
+}
+
+class _OrderResultCardState extends State<OrderResultCard>
+    with SingleTickerProviderStateMixin {
+  static const int _seconds = 5;
+
+  late final AnimationController _countdown = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: _seconds),
+  )..forward();
+
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _countdown.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        widget.onFinished();
+      }
+    });
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _countdown.dispose();
+    super.dispose();
+  }
+
+  bool get _success => widget.order.status == OrderStatus.completed;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
+    final order = widget.order;
+    final color = _success ? AppColors.success : AppColors.error;
+    final primary =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final remaining =
+        (_seconds * (1 - _countdown.value)).ceil().clamp(0, _seconds);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.lightCard,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+              blurRadius: 20,
+              spreadRadius: -6,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _success ? Icons.check_rounded : Icons.close_rounded,
+                    color: color,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _title(l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: primary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _subtitle(l10n),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12,
+                          height: 1.4,
+                          color: secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // ملخص مختصر: العربية + المزوّد + السعر (إن وُجد).
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _chip(Icons.directions_car_rounded, order.carDisplayName,
+                    isDark),
+                if (widget.order.offeredPrice != null)
+                  _chip(
+                    Icons.payments_rounded,
+                    '${order.offeredPrice!.toStringAsFixed(0)} ${order.currency}',
+                    isDark,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: 1 - _countdown.value,
+                minHeight: 4,
+                color: color,
+                backgroundColor: color.withValues(alpha: 0.15),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n?.orderResultClosesIn('$remaining') ??
+                  'تُغلق هذه البطاقة بعد $remaining ثوانٍ',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 11,
+                color: secondary,
+              ),
+            ),
+            if (widget.onOpenDetails != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: widget.onOpenDetails,
+                  style: TextButton.styleFrom(
+                    foregroundColor: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
+                    minimumSize: const Size(0, 36),
+                  ),
+                  icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                  label: Text(
+                    l10n?.orderResultDetails ?? 'تفاصيل الطلب',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _title(AppLocalizations? l10n) {
+    switch (widget.order.status) {
+      case OrderStatus.completed:
+        return l10n?.orderResultCompletedTitle ?? 'تم إتمام الطلب بنجاح';
+      case OrderStatus.rejectedByProvider:
+        return l10n?.orderResultProviderWithdrewTitle ??
+            'انسحب المزوّد من الطلب';
+      case OrderStatus.rejectedByOwner:
+        return l10n?.orderResultRejectedTitle ?? 'رفضت عرض السعر';
+      case OrderStatus.cancelled:
+        return l10n?.orderResultCancelledTitle ?? 'تم إلغاء الطلب';
+      default:
+        return l10n?.orderResultEndedTitle ?? 'انتهى الطلب';
+    }
+  }
+
+  String _subtitle(AppLocalizations? l10n) {
+    if (_success) {
+      return l10n?.orderResultCompletedBody ??
+          'شكراً لاستخدامك محور — يمكنك تقييم المزوّد الآن.';
+    }
+    return l10n?.orderResultEndedBody ??
+        'انتهت هذه المعاملة — يمكنك طلب مزوّد آخر في أي وقت.';
+  }
+
+  Widget _chip(IconData icon, String label, bool isDark) {
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: secondary),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11,
+              color: secondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

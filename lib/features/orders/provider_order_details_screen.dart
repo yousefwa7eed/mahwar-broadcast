@@ -7,6 +7,7 @@ import '../../core/services/connectivity_service.dart';
 import '../../core/services/service_type_directory.dart';
 import '../../core/widgets/navigate_to_customer_card.dart';
 import '../../core/widgets/offline_view.dart';
+import '../../core/widgets/order_report_sheet.dart';
 import '../../l10n/app_localizations.dart';
 
 /// شاشة تفاصيل الطلب من منظور المزوّد: تُفتح من بطاقة الطلب في سجل المزوّد
@@ -195,6 +196,24 @@ class _ProviderOrderDetailsScreenState
           ],
           const SizedBox(height: 24),
           _buildAction(order, l10n),
+          if (order.status != OrderStatus.pending) ...[
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => showOrderReportSheet(context, orderId: order.id),
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                icon: const Icon(Icons.flag_outlined, size: 17),
+                label: Text(
+                  l10n?.reportOrderAction ?? 'الإبلاغ عن مشكلة في هذا الطلب',
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

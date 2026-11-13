@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/order_event.dart';
+import '../../../core/widgets/attachments_gallery.dart';
 import '../../../core/widgets/order_meta_row.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../provider_home/widgets/order_live_badge.dart';
 import '../../provider_home/widgets/order_progress_stepper.dart';
+import '../../request_tracking/widgets/order_activity_card.dart';
+import '../../request_tracking/widgets/provider_live_eta_card.dart';
+import '../../request_tracking/widgets/sos_tracking_panel.dart';
 
 /// بطاقة حالة الطلب النشط في رئيسية المالك: تظهر تلقائياً فقط لطلب أُرسل
 /// فعلاً لمزوّد (provider_id مسجّل) وما زال غير نهائي (pending / priced /
@@ -19,6 +24,9 @@ class ActiveOrderWidget extends StatefulWidget {
   final String providerName;
   final VoidCallback? onTap;
 
+  /// أحداث الطلب من `order_events` — تُعرض في بطاقة «آخر الأحداث» الجانبية.
+  final List<OrderEvent> events;
+
   /// قِبل العرض — يُنفَّذ عرضاً في الرئيسية (RPC owner_accept_price).
   final Future<void> Function()? onAccept;
 
@@ -30,6 +38,7 @@ class ActiveOrderWidget extends StatefulWidget {
     required this.order,
     this.providerName = '',
     this.onTap,
+    this.events = const [],
     this.onAccept,
     this.onReject,
   });
@@ -59,6 +68,16 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
+    final isSos = order.isSos;
+    // بطاقة الطلب العادي تلبس لون المجال الذي اختاره العميل، والنجدة تبقى
+    // بهويتها الزرقاء.
+    final accent = isSos
+        ? AppColors.sosBlue
+        : AppColors.serviceAccent(order.serviceTypeId);
+    final primary =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
     final ownerStepLabels = [
       l10n?.ownerStepSent ?? 'تم الإرسال',
       l10n?.ownerStepProviderResponse ?? 'استجابة المزوّد',
@@ -70,20 +89,24 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkCard : AppColors.lightCard,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: AppColors.orangePrimary.withValues(alpha: 0.3),
+              color: accent.withValues(alpha: isDark ? 0.28 : 0.18),
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.orangePrimary.withValues(alpha: 0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                blurRadius: 20,
+                spreadRadius: -6,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -92,29 +115,13 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
             children: [
               OrderMetaRow(
                 gap: 10,
-                badge: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    order.statusLabel(l10n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: _statusColor,
-                    ),
-                  ),
-                ),
-                // كرة ملوّنة + توقيت حيّ: صفراء أثناء الانتظار وتصبح خضراء
-                // عند وصول المزوّد لخطوة ما قبل الإتمام (التأكيد) واكتمالها.
+                badge: _statusPill(l10n),
+                // كرة ملوّنة + توقيت حيّ: تصفرّ بالانتظار وتخضرّ عند التأكيد،
+                // وتتحرّك وحدها في البطاقة (صدى للانتظار وتوهّج للتأكيد).
                 middle: OrderLiveBadge(
                   createdAt: order.createdAt,
                   dotColor: _liveDotColor,
+                  animate: true,
                 ),
                 trailing: Icon(
                   // سهم اتجاهي: يشير نحو جهة القراءة — يسار في العربي (RTL)
@@ -123,41 +130,132 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
                       ? Icons.arrow_back_ios_rounded
                       : Icons.arrow_forward_ios_rounded,
                   size: 16,
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  color: secondary,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                order.carDisplayName,
+                isSos ? _sosTitle(l10n) : order.carDisplayName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Cairo',
-                  fontSize: 16,
+                  fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                  color: primary,
                 ),
               ),
-              const SizedBox(height: 4),
-              if (providerName.isNotEmpty)
-                Text(
-                  '${l10n?.providerLabel ?? 'المزود:'} $providerName',
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 13,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              if (isSos)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.health_and_safety_rounded,
+                        size: 14,
+                        color: AppColors.sosBlue,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n?.sosScreenTitle ?? 'نجدة فورية',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.sosBlue,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '· ${order.carDisplayName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 12.5,
+                            color: secondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (providerName.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '${l10n?.providerLabel ?? 'المزود:'} $providerName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 13,
+                      color: secondary,
+                    ),
                   ),
                 ),
               if (order.offeredPrice != null) ...[
                 const SizedBox(height: 12),
                 _buildOfferBanner(context, isDark),
+                _buildProviderResponse(context, isDark),
               ],
-              const SizedBox(height: 14),
-              const Divider(height: 1),
-              const SizedBox(height: 14),
-              OrderProgressStepper(
-                status: order.status,
-                direction: Axis.vertical,
-                labels: ownerStepLabels,
-              ),
+              // المسافة اللحظية ووقت وصول المزوّد — أثناء التنقل فقط، ومن
+              // مصدر حيّ يكتبه المزوّد. لا يرسم شيئاً قبل أول تحديث.
+              if (order.status == OrderStatus.confirmed) ...[
+                const SizedBox(height: 10),
+                ProviderLiveEtaCard(
+                  orderId: order.id,
+                  destinationLat: order.latitude,
+                  destinationLng: order.longitude,
+                  accent: accent,
+                  confirmedAt: order.updatedAt,
+                  compact: true,
+                ),
+              ],
+              if (isSos) ...[
+                const SizedBox(height: 16),
+                // نداء النجدة بثلاث خطوات فقط: لا سعر ولا تأكيد يدوي.
+                SosSteps(
+                  accepted: order.status == OrderStatus.confirmed,
+                  completed: order.status == OrderStatus.completed,
+                  failed: false,
+                  onGradient: false,
+                ),
+              ] else ...[
+                const SizedBox(height: 14),
+                Divider(
+                  height: 1,
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+                const SizedBox(height: 14),
+                // الشريط العمودي على جهة، وبطاقة «آخر الأحداث» تملأ الفراغ
+                // بجانبه بدل تركه خالياً.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: OrderActivityCard(
+                        order: order,
+                        events: widget.events,
+                        accent: accent,
+                        compact: true,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 138,
+                      child: OrderProgressStepper(
+                        status: order.status,
+                        direction: Axis.vertical,
+                        labels: ownerStepLabels,
+                        animate: true,
+                        accent: accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               // أزرار القبول/الرفض في أسفل البطاقة تماماً (بنفس نمط زر
               // «إتمام الطلب» عند المزوّد) — تظهر فور وصول عرض السعر بدون
               // دخول شاشة التتبع، وتختفي بعد القرار عبر التحديث الحي.
@@ -166,10 +264,19 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
                 Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton.icon(
+                      flex: 3,
+                      child: ElevatedButton(
                         onPressed: _isActing ? null : () => _run(widget.onAccept),
-                        icon: const Icon(Icons.check_rounded, size: 20),
-                        label: Text(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
                           l10n?.acceptOffer ?? 'قبول العرض',
                           style: const TextStyle(
                             fontFamily: 'Cairo',
@@ -177,36 +284,27 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.success,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 4),
                     Expanded(
-                      child: OutlinedButton.icon(
+                      flex: 2,
+                      child: TextButton(
                         onPressed: _isActing ? null : () => _run(widget.onReject),
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                        label: Text(
-                          l10n?.rejectOffer ?? 'رفض العرض',
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          l10n?.rejectOfferShort ?? 'رفض',
                           style: const TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.error,
-                          side: const BorderSide(color: AppColors.error),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ),
                     ),
@@ -220,12 +318,162 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
     );
   }
 
+  /// ملاحظات وصور المزوّد كما وصلت مع عرض السعر — تظهر في البطاقة نفسها
+  /// وليست حبيسة شاشة التفاصيل، بتباين واضح وخلفية مرتفعة عن البطاقة.
+  /// ومعها سطر إقرار صريح: القبول يعني الموافقة على ما أرسله المزوّد.
+  Widget _buildProviderResponse(BuildContext context, bool isDark) {
+    final l10n = AppLocalizations.of(context);
+    final notes = order.providerNotes?.trim() ?? '';
+    final photos = (order.providerAttachments ?? const [])
+        .where((url) => url.trim().isNotEmpty)
+        .toList();
+    if (notes.isEmpty && photos.isEmpty) return const SizedBox.shrink();
+
+    final accent = order.isSos
+        ? AppColors.sosBlue
+        : AppColors.serviceAccent(order.serviceTypeId);
+    final primary =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (notes.isNotEmpty) ...[
+            Row(
+              children: [
+                Icon(Icons.notes_rounded, size: 14, color: accent),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    l10n?.providerNotesLabel ?? 'ملاحظات المزوّد',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              notes,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 13.5,
+                height: 1.55,
+                color: primary,
+              ),
+            ),
+          ],
+          if (photos.isNotEmpty) ...[
+            if (notes.isNotEmpty) const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(Icons.photo_library_outlined, size: 14, color: accent),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    l10n?.providerPhotosLabel ?? 'صور أرسلها المزوّد',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            AttachmentsGallery(urls: photos, height: 88),
+          ],
+          if (order.status == OrderStatus.priced) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.fact_check_outlined,
+                  size: 14,
+                  color: AppColors.success,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    l10n?.providerOfferConsentHint ??
+                        'بالقبول أنت توافق على ملاحظات وصور المزوّد كما أرسلها.',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11.5,
+                      height: 1.4,
+                      fontWeight: FontWeight.w600,
+                      color: secondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// كبسولة الحالة — بلا أيقونة داخلها حتى لا يُقتطع نص الحالة الطويل.
+  Widget _statusPill(AppLocalizations? l10n) {
+    final color = _statusColor;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        order.statusLabel(l10n),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  /// عنوان بطاقة النجدة: المشكلة التي اختارها العميل، أو اسم الخدمة.
+  String _sosTitle(AppLocalizations? l10n) {
+    final problem = order.notes?.trim();
+    if (problem != null && problem.isNotEmpty) return problem;
+    return l10n?.sosScreenTitle ?? 'نجدة فورية';
+  }
+
   /// بانر عرض السعر — يوضّح أن المزوّد هو من قدّم هذا السعر (وليست فقط
   /// قيمةً معلّقة في الهواء): بالتدرّج البرتقالي حال انتظار القرار،
   /// وبالأخضر بعد تأكيد السعر المتفق عليه.
   Widget _buildOfferBanner(BuildContext context, bool isDark) {
     final isPending = order.status == OrderStatus.priced;
-    final accent = isPending ? AppColors.orangePrimary : AppColors.success;
+    final accent = isPending
+        ? AppColors.serviceAccent(order.serviceTypeId)
+        : AppColors.success;
     final textSecondary = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
     final l10n = AppLocalizations.of(context);
 
@@ -295,11 +543,27 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
   }
 
   Color get _statusColor {
+    // نداء النجدة أزرق في انتظاره وأخضر لحظة التأكيد — نفس هوية الشاشة.
+    if (order.isSos) {
+      switch (order.status) {
+        case OrderStatus.pending:
+        case OrderStatus.priced:
+          return AppColors.sosBlue;
+        case OrderStatus.confirmed:
+        case OrderStatus.completed:
+          return AppColors.success;
+        case OrderStatus.rejectedByProvider:
+        case OrderStatus.rejectedByOwner:
+        case OrderStatus.cancelled:
+          return AppColors.error;
+      }
+    }
     switch (order.status) {
       case OrderStatus.pending:
         return AppColors.warning;
       case OrderStatus.priced:
-        return AppColors.orangePrimary;
+        // لون المجال نفسه: البطاقة تتحوّل لهوية الخدمة المختارة.
+        return AppColors.serviceAccent(order.serviceTypeId);
       case OrderStatus.confirmed:
         return AppColors.success;
       case OrderStatus.rejectedByProvider:

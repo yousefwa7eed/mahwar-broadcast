@@ -7,6 +7,7 @@ import '../../core/services/location_service.dart';
 import '../../core/services/provider_location_write.dart';
 import '../../core/utils/distance.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/services/app_messenger.dart';
 
 class EditWorkshopScreen extends StatefulWidget {
   const EditWorkshopScreen({super.key});
@@ -98,7 +99,10 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
   Future<void> _pickCurrentLocation() async {
     setState(() => _isLocating = true);
 
-    final position = await LocationService.instance.getCurrentPosition(forceRefresh: true);
+    final localeId = Localizations.localeOf(context).languageCode;
+    final position = await LocationService.instance.getCurrentPosition(
+      forceRefresh: true,
+    );
     if (position != null) {
       final now = DateTime.now().toUtc();
       final movedMeters = distanceMeters(
@@ -126,7 +130,10 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
 
     // العنوان يُشتق من آخر تحديد فعلي (نفس التحديد إن لم يُرفض) دون تكرار
     // محاولة GPS ثانية.
-    final address = await LocationService.instance.getCurrentAddress(forceRefresh: false);
+    final address = await LocationService.instance.getCurrentAddress(
+      forceRefresh: false,
+      localeId: localeId,
+    );
 
     if (mounted) {
       setState(() {
@@ -157,40 +164,37 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
         : null;
 
     try {
-      await _client.from('providers').update({
-        'workshop_name': _workshopController.text.trim(),
-        'address': _addressController.text.trim(),
-        'latitude': _latitude,
-        'longitude': _longitude,
-        'location_updated_at': _locationUpdatedAt?.toIso8601String(),
-        'location_accuracy': _locationAccuracy,
-        'support_scope': scopeValue,
-        'has_vehicle': _hasServiceVehicle,
-        'vehicle_specs': vehicleSpecs,
-      }).eq('id', userId);
+      await _client
+          .from('providers')
+          .update({
+            'workshop_name': _workshopController.text.trim(),
+            'address': _addressController.text.trim(),
+            'latitude': _latitude,
+            'longitude': _longitude,
+            'location_updated_at': _locationUpdatedAt?.toIso8601String(),
+            'location_accuracy': _locationAccuracy,
+            'support_scope': scopeValue,
+            'has_vehicle': _hasServiceVehicle,
+            'vehicle_specs': vehicleSpecs,
+          })
+          .eq('id', userId);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.savedSuccessfully ?? 'تم الحفظ بنجاح',
-              style: const TextStyle(fontFamily: 'Cairo'),
-            ),
-            backgroundColor: AppColors.success,
-          ),
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.savedSuccessfully ??
+                  'تم الحفظ بنجاح',
+          background: AppColors.success,
         );
         context.pop(true);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.errorSaving('$e') ?? 'حدث خطأ أثناء الحفظ: $e',
-              style: const TextStyle(fontFamily: 'Cairo'),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.errorSaving('$e') ??
+                  'حدث خطأ أثناء الحفظ: $e',
+          background: AppColors.error,
         );
       }
     } finally {
@@ -205,14 +209,18 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_rounded,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
           onPressed: () => context.pop(),
         ),
@@ -222,13 +230,17 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
             fontFamily: 'Zain',
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : AppColors.lightTextPrimary,
           ),
         ),
         centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.orangePrimary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.orangePrimary),
+            )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Form(
@@ -243,7 +255,8 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                       isDark: isDark,
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) {
-                          return l10n?.workshopNameRequired ?? 'اسم الورشة مطلوب';
+                          return l10n?.workshopNameRequired ??
+                              'اسم الورشة مطلوب';
                         }
                         return null;
                       },
@@ -257,7 +270,9 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                       isDark: isDark,
                       maxLines: 2,
                       keyboardType: TextInputType.streetAddress,
-                      hintText: l10n?.providerAddressHint ?? 'حدد موقعك تلقائيًا أو اكتب العنوان يدويًا',
+                      hintText:
+                          l10n?.providerAddressHint ??
+                          'حدد موقعك تلقائيًا أو اكتب العنوان يدويًا',
                       suffixIcon: _isLocating
                           ? const Padding(
                               padding: EdgeInsets.all(12),
@@ -267,13 +282,19 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                               ),
                             )
                           : IconButton(
-                              icon: const Icon(Icons.my_location_rounded, color: AppColors.orangePrimary),
-                              tooltip: l10n?.providerLocateTooltip ?? 'تحديد موقعي وكتابة العنوان تلقائيًا',
+                              icon: const Icon(
+                                Icons.my_location_rounded,
+                                color: AppColors.orangePrimary,
+                              ),
+                              tooltip:
+                                  l10n?.providerLocateTooltip ??
+                                  'تحديد موقعي وكتابة العنوان تلقائيًا',
                               onPressed: _pickCurrentLocation,
                             ),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) {
-                          return l10n?.workshopAddressRequired ?? 'يرجى إدخال عنوان الورشة';
+                          return l10n?.workshopAddressRequired ??
+                              'يرجى إدخال عنوان الورشة';
                         }
                         return null;
                       },
@@ -282,39 +303,51 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
 
                     // نطاق تقديم الخدمة
                     Text(
-                      l10n?.supportScope ?? (isArabic ? 'نطاق تقديم الخدمة' : 'Support Scope'),
+                      l10n?.supportScope ??
+                          (isArabic ? 'نطاق تقديم الخدمة' : 'Support Scope'),
                       style: TextStyle(
                         fontFamily: isArabic ? 'Cairo' : 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkCard : Colors.grey.withValues(alpha: 0.1),
+                        color: isDark
+                            ? AppColors.darkCard
+                            : Colors.grey.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
                           _buildScopeChip(
-                            label: l10n?.providerScopeRoadside ?? 'طوارئ الطريق',
+                            label:
+                                l10n?.providerScopeRoadside ?? 'طوارئ الطريق',
                             selected: _supportScope == SupportScope.emergency,
-                            onSelected: () => setState(() => _supportScope = SupportScope.emergency),
+                            onSelected: () => setState(
+                              () => _supportScope = SupportScope.emergency,
+                            ),
                             isDark: isDark,
                           ),
                           _buildScopeChip(
                             label: l10n?.providerScopeOnSite ?? 'في الورشة',
                             selected: _supportScope == SupportScope.onSite,
-                            onSelected: () => setState(() => _supportScope = SupportScope.onSite),
+                            onSelected: () => setState(
+                              () => _supportScope = SupportScope.onSite,
+                            ),
                             isDark: isDark,
                           ),
                           _buildScopeChip(
                             label: l10n?.supportScopeBoth ?? 'كلاهما',
                             selected: _supportScope == SupportScope.both,
-                            onSelected: () => setState(() => _supportScope = SupportScope.both),
+                            onSelected: () => setState(
+                              () => _supportScope = SupportScope.both,
+                            ),
                             isDark: isDark,
                           ),
                         ],
@@ -324,12 +357,19 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
 
                     // هل لديك سيارة خدمة؟
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkCard : Colors.grey.withValues(alpha: 0.08),
+                        color: isDark
+                            ? AppColors.darkCard
+                            : Colors.grey.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isDark ? AppColors.darkBorder : Colors.grey.withValues(alpha: 0.2),
+                          color: isDark
+                              ? AppColors.darkBorder
+                              : Colors.grey.withValues(alpha: 0.2),
                         ),
                       ),
                       child: Row(
@@ -338,18 +378,28 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                           Expanded(
                             child: Row(
                               children: [
-                                const Icon(Icons.fire_truck_outlined, color: AppColors.orangePrimary),
+                                const Icon(
+                                  Icons.fire_truck_outlined,
+                                  color: AppColors.orangePrimary,
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    l10n?.hasVehicle ?? (isArabic ? 'هل لديك سيارة خدمة مجهزة؟' : 'Has Service Vehicle?'),
+                                    l10n?.hasVehicle ??
+                                        (isArabic
+                                            ? 'هل لديك سيارة خدمة مجهزة؟'
+                                            : 'Has Service Vehicle?'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                                      fontFamily: isArabic
+                                          ? 'Cairo'
+                                          : 'Poppins',
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                                      color: isDark
+                                          ? AppColors.darkTextPrimary
+                                          : AppColors.lightTextPrimary,
                                     ),
                                   ),
                                 ),
@@ -360,7 +410,8 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                           Switch(
                             value: _hasServiceVehicle,
                             activeTrackColor: AppColors.orangePrimary,
-                            onChanged: (val) => setState(() => _hasServiceVehicle = val),
+                            onChanged: (val) =>
+                                setState(() => _hasServiceVehicle = val),
                           ),
                         ],
                       ),
@@ -370,11 +421,14 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                       const SizedBox(height: 14),
                       _buildField(
                         controller: _vehicleSpecsController,
-                        label: l10n?.vehicleSpecs ?? (isArabic ? 'مواصفات السيارة' : 'Vehicle Specs'),
+                        label:
+                            l10n?.vehicleSpecs ??
+                            (isArabic ? 'مواصفات السيارة' : 'Vehicle Specs'),
                         icon: Icons.minor_crash_outlined,
                         isDark: isDark,
                         hintText:
-                            l10n?.vehicleSpecsHintEquipped ?? 'مثال: ونش هيدروليك، سيارة مجهزة',
+                            l10n?.vehicleSpecsHintEquipped ??
+                            'مثال: ونش هيدروليك، سيارة مجهزة',
                       ),
                     ],
 
@@ -470,7 +524,9 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
         hintStyle: TextStyle(
           fontFamily: 'Cairo',
           fontSize: 13,
-          color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+          color: isDark
+              ? AppColors.darkTextSecondary
+              : AppColors.lightTextSecondary,
         ),
         prefixIcon: Icon(icon, color: AppColors.orangePrimary),
         suffixIcon: suffixIcon,
@@ -478,15 +534,22 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
         fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+          borderSide: BorderSide(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+          borderSide: BorderSide(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.orangePrimary, width: 2),
+          borderSide: const BorderSide(
+            color: AppColors.orangePrimary,
+            width: 2,
+          ),
         ),
       ),
       validator: validator,

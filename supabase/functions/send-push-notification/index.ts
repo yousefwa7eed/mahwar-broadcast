@@ -171,18 +171,30 @@ Deno.serve(async (req: Request) => {
   }
   const supabase = createClient(supabaseUrl, serviceKey);
 
-  // 1) قراءة الإشعار نفسه (المصدر الوحيد للبيانات)
-  const { data: notif, error: notifErr } = await supabase
-    .from("notifications")
-    .select("id, user_id, order_id, type, metadata")
-    .eq("id", notificationId)
-    .maybeSingle();
-
-  if (notifErr) {
-    console.error(`[send-push-notification] fetch error ${notificationId}:`, notifErr);
-    return json({ error: "fetch_failed" }, 500);
+  // 1) قراءة الإشعار نفسه (المصدر الوحيد للبيانات).
+  //    pg_net لا يضمن إرسال الطلب بعد commit المعاملة التي أنشأت الإشعار
+  //    (سباق لوحظ فعلياً مع المراقب الذي يُدخل إشعارين في نفس المعاملة:
+  //    واحد ينجح والآخر يرجع fetch_failed). نعيد المحاولة قصيراً بدل إسقاط
+  //    الدفع — نفس المعالجة للصف الغائب لأنه عادةً نفس السباق.
+  let notif: { id: string; user_id: string; order_id: string | null; type: string; metadata: unknown } | null = null;
+  let notifErr: unknown = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await supabase
+      .from("notifications")
+      .select("id, user_id, order_id, type, metadata")
+      .eq("id", notificationId)
+      .maybeSingle();
+    notif = res.data as typeof notif;
+    notifErr = res.error;
+    if (notif) break;
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
   }
+
   if (!notif) {
+    if (notifErr) {
+      console.error(`[send-push-notification] fetch error ${notificationId}:`, notifErr);
+      return json({ error: "fetch_failed" }, 500);
+    }
     return json({ ok: true, skipped: "notification_not_found" });
   }
 
@@ -274,6 +286,8 @@ Deno.serve(async (req: Request) => {
 
   // الشاشة المستهدفة عند لمس الإشعار — جدول واحد موحّد حسب دور المستقبِل
   // ونوع الإشعار (مطابق لجانب العميل: PushNotificationService.resolveOrderRoute):
+  //   provider + sos_request     → sos_incoming (شاشة النداء الرنّان)
+  //   car_owner + sos_*          → sos (شاشة النجدة بحالتها)
   //   provider + new_order       → quote (شاشة القبول/عرض السعر)
   //   provider + order_confirmed → provider_home (بطاقة الطلب فيها زر «إتمام الطلب»)
   //   provider + rating_received → notifications (يفتحها العميل على شاشة تفاصيل التقييم)
@@ -281,20 +295,27 @@ Deno.serve(async (req: Request) => {
   //   car_owner + أي نوع مرتبط بطلب → track (شاشة التتبع بأزرارها)
   //   لا يوجد طلب مرتبط         → notifications
   // أي تركيبة غير مذكورة أعلاه → track، وفي غياب order_id → notifications.
+  const isSosType = notif.type.startsWith("sos_");
   let screen =
     notif.type === "shift_started" || notif.type === "shift_ended"
       ? "provider_home"
       : !notif.order_id
         ? "notifications"
-        : role === "provider"
-          ? (notif.type === "new_order"
-              ? "quote"
-              : notif.type === "order_confirmed"
-                ? "provider_home"
-                : notif.type === "rating_received"
-                  ? "notifications"
-                  : "track")
-          : "track";
+        : isSosType
+          ? (role === "provider" && notif.type === "sos_request"
+              ? "sos_incoming"
+              : role === "provider"
+                ? "track"
+                : "sos")
+          : role === "provider"
+            ? (notif.type === "new_order"
+                ? "quote"
+                : notif.type === "order_confirmed"
+                  ? "provider_home"
+                  : notif.type === "rating_received"
+                    ? "notifications"
+                    : "track")
+            : "track";
 
   // إن كانت الوجهة شاشة إجرائية (quote/provider_home) لكن الطلب انتهى
   // (مكتمل/مرفوض/ملغى) نحوله لشاشة التتبع (ملخّص المعاملة) بدل فتح إجراء لم
@@ -330,7 +351,15 @@ Deno.serve(async (req: Request) => {
     },
     android: {
       priority: "HIGH",
-      notification: { channel_id: "mahwar_alerts" },
+      notification: {
+        // نداء النجدة على قناة منفصلة بأقصى أهمية (صوت + اهتزاز) حتى يرنّ
+        // حتى لو خُفّضت قناة الإشعارات العادية. القناة تُنشأ في
+        // MahwarApplication.kt على الجهاز قبل أول وصول.
+        channel_id: notif.type === "sos_request" ? "mahwar_sos" : "mahwar_alerts",
+        ...(notif.type === "sos_request"
+          ? { sound: "default", notification_priority: "PRIORITY_MAX" }
+          : {}),
+      },
     },
   };
   if (imageUrl) {

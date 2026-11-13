@@ -67,6 +67,7 @@ const ICONS = {
   refresh: I('<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'),
   chart: I('<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>'),
   headset: I('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
+  flag: I('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'),
 };
 
 // ---------------------------------------------------------------------------
@@ -485,6 +486,7 @@ function showDashboard() {
         <button class="nav-item" data-view="analytics">${ICONS.chart}<span>التحليلات</span></button>
         <button class="nav-item" data-view="users">${ICONS.users}<span>المستخدمون</span></button>
         <button class="nav-item" data-view="orders">${ICONS.clipboard}<span>الطلبات</span></button>
+        <button class="nav-item" data-view="reports">${ICONS.flag}<span>الشكاوى المرتبطة بالطلبات</span></button>
         <button class="nav-item" data-view="bans">${ICONS.shield}<span>سجل الحظر</span></button>
         <button class="nav-item" data-view="messages">${ICONS.bell}<span>الرسائل والإشعارات</span></button>
         <button class="nav-item" data-view="support">${ICONS.headset}<span>الدعم والشكاوى</span></button>
@@ -502,6 +504,7 @@ function showDashboard() {
       <section class="view hidden" id="view-analytics"></section>
       <section class="view hidden" id="view-users"></section>
       <section class="view hidden" id="view-orders"></section>
+      <section class="view hidden" id="view-reports"></section>
       <section class="view hidden" id="view-bans"></section>
       <section class="view hidden" id="view-messages"></section>
       <section class="view hidden" id="view-support"></section>
@@ -527,6 +530,7 @@ function showDashboard() {
     analytics: (el) => void renderAnalytics(el),
     users: renderUsers,
     orders: renderOrders,
+    reports: (el) => void renderReports(el),
     bans: renderBans,
     messages: renderMessages,
     support: (el) => void renderSupport(el),
@@ -549,6 +553,7 @@ function showDashboard() {
   renderOverview(root.querySelector('#view-overview') as HTMLElement);
   renderUsers(root.querySelector('#view-users') as HTMLElement);
   renderOrders(root.querySelector('#view-orders') as HTMLElement);
+  renderReports(root.querySelector('#view-reports') as HTMLElement);
   renderBans(root.querySelector('#view-bans') as HTMLElement);
   renderMessages(root.querySelector('#view-messages') as HTMLElement);
   renderExports(root.querySelector('#view-exports') as HTMLElement);
@@ -1113,11 +1118,13 @@ async function openDrawer(uid: string) {
   };
 
   try {
-    const [d, notif] = await Promise.all([
+    const [d, notif, risk, warnings] = await Promise.all([
       rpcSilent('admin_get_user', { p_user_id: uid }),
       rpcSilent('admin_notification_activity', { p_user_id: uid }).catch(() => null),
+      rpcSilent('admin_user_risk_profile', { p_user_id: uid }).catch(() => null),
+      rpcSilent('admin_list_user_warnings', { p_user_id: uid }).catch(() => null),
     ]);
-    renderDrawer(drawer, d, notif, uid);
+    renderDrawer(drawer, d, notif, uid, risk, warnings);
   } catch (e: any) {
     drawer.innerHTML = `<div class="drawer-loading"><div class="msg err show">${esc(e?.message ?? 'خطأ')}</div></div>`;
   }
@@ -1131,7 +1138,14 @@ function closeDrawer() {
   document.body.style.overflow = '';
 }
 
-function renderDrawer(drawer: HTMLElement, d: any, notif: any, uid: string) {
+function renderDrawer(
+  drawer: HTMLElement,
+  d: any,
+  notif: any,
+  uid: string,
+  risk: any = null,
+  warnings: any = null,
+) {
   const p = d.profile ?? {};
   const a = d.auth ?? {};
   const prov = d.provider ?? null;
@@ -1198,6 +1212,41 @@ function renderDrawer(drawer: HTMLElement, d: any, notif: any, uid: string) {
       }
       <h3>${ICONS.clipboard} تخصصات</h3>
       <div>${(d.specializations ?? []).map((s: any) => esc(s.name_ar ?? s.id)).join('، ') || '<span class="muted">—</span>'}</div>`,
+  });
+
+  tabs.push({
+    id: 'risk',
+    label: 'نشاط وتحذيرات',
+    icon: ICONS.flag,
+    html: `
+      <h3>${ICONS.users} ملخص النشاط</h3>
+      ${risk ? activityHtml(risk) : '<div class="muted">غير متاح</div>'}
+
+      <h3>${ICONS.shield} سجل التحذيرات</h3>
+      ${
+        (Array.isArray(warnings) ? warnings : [])
+          .map(
+            (w: any) =>
+              `<div class="list-item"><span class="badge st-rejected">${esc(REPORT_CATEGORY[w.category] ?? w.category ?? '—')}</span>
+                <span class="small">${esc(w.message ?? '—')}</span>
+                <span class="muted small">· ${fmt(w.created_at)}${
+                  w.order_id ? ' · طلب <code dir="ltr" class="tiny">' + esc(String(w.order_id).slice(0, 8)) + '…</code>' : ''
+                }</span></div>`
+          )
+          .join('') || '<div class="muted">لا تحذيرات مسجلة</div>'
+      }
+
+      <h3>${ICONS.shield} إرسال تحذير مباشر</h3>
+      <div class="actions-row">
+        <select id="warn-category">
+          ${Object.entries(REPORT_CATEGORY)
+            .map(([k, l]) => `<option value="${k}">${esc(l)}</option>`)
+            .join('')}
+        </select>
+        <input type="text" id="warn-note" placeholder="نص التحذير (اختياري — الافتراضي جاهز)" />
+        <button class="danger" data-action="warn">إرسال التحذير</button>
+      </div>
+      <span class="muted small">التحذير يوصل للحساب فورًا (push + داخل التطبيق) ويسجّل على حسابه. لا يمنع الدخول — استخدم الحظر لو المطلوب إيقاف الحساب.</span>`,
   });
 
   tabs.push({
@@ -1327,6 +1376,31 @@ function renderDrawer(drawer: HTMLElement, d: any, notif: any, uid: string) {
         openDrawer(uid);
       } catch (e: any) {
         window.alert(e?.message ?? 'خطأ');
+      }
+    } else if (action === 'warn') {
+      const catEl = drawer.querySelector('#warn-category') as HTMLSelectElement | null;
+      const noteEl = drawer.querySelector('#warn-note') as HTMLInputElement | null;
+      const category = catEl?.value || 'other';
+      const note = noteEl?.value.trim() || null;
+      const msg =
+        'إرسال تحذير للحساب؟\n\n' +
+        `• النوع: ${REPORT_CATEGORY[category] ?? category}\n` +
+        (note ? `• النص: ${note}\n` : '• النص: افتراضي (ضرورة الالتزام بمعايير الاستخدام)\n') +
+        '• يوصل إشعار (push + داخل التطبيق) ويسجّل على الحساب\n' +
+        '• لا يمنع الدخول';
+      if (!window.confirm(msg)) return;
+      el.setAttribute('disabled', 'true');
+      try {
+        await rpcSilent('admin_warn_user', {
+          p_user_id: uid,
+          p_category: category,
+          p_note: note,
+        });
+        window.alert('تم إرسال التحذير وتسجيله على الحساب.');
+        openDrawer(uid);
+      } catch (e: any) {
+        window.alert(e?.message ?? 'خطأ');
+        el.removeAttribute('disabled');
       }
     }
   };
@@ -1491,6 +1565,340 @@ function openOrderDrawer(o: any) {
 // ---------------------------------------------------------------------------
 const bansState = { page: 1, pageSize: 25, total: 0, totalPages: 1 };
 let currentBanRows: any[] = [];
+
+// ---------------------------------------------------------------------------
+// View: order reports — الشكاوى المرتبطة بطلب، بمراجعة أدمن إلزامية.
+// البلاغ لا يوصل للطرف الآخر نهائيًا؛ الأدمن هو اللي بيأكده فيتحول لتحذير
+// (مع حظر اختياري)، أو يتجاهله فيفضل سرّي.
+// ---------------------------------------------------------------------------
+const REPORT_CATEGORY: Record<string, string> = {
+  no_show: 'عدم الحضور في الميعاد',
+  price_mismatch: 'السعر مختلف عن المتفق عليه',
+  wrong_service: 'خدمة مختلفة عن المطلوب',
+  rude: 'تعامل غير لائق',
+  safety: 'خطر على السلامة',
+  fraud: 'نصب أو احتيال',
+  other: 'مشكلة أخرى',
+};
+
+const REPORT_STATUS: Record<string, { label: string; cls: string }> = {
+  open: { label: 'قيد المراجعة', cls: 'st-pending' },
+  confirmed: { label: 'مؤكدة — تحذير', cls: 'st-rejected' },
+  dismissed: { label: 'متجاهلة', cls: 'st-cancelled' },
+};
+
+const reportsState = { page: 1, pageSize: 25, status: 'open', search: '', total: 0, totalPages: 1 };
+let currentReportRows: any[] = [];
+
+/** نشاط مختصر لحساب — بيتعرض قبل أي قرار، للطرفين. */
+function activityHtml(r: any): string {
+  if (!r) return '<div class="muted">غير متاح</div>';
+  return `
+    <dl class="kv">
+      <dt>النوع</dt><dd>${esc(ROLE_LABEL[r.role] ?? r.role ?? '—')} ${
+        r.is_banned ? '<span class="badge st-rejected">محظور الآن</span>' : '<span class="muted small">غير محظور</span>'
+      }</dd>
+      <dt>الانضمام</dt><dd>${fmt(r.joined_at)}</dd>
+      <dt>آخر دخول</dt><dd>${fmt(r.last_sign_in_at)}</dd>
+      <dt>طلبات كمالك</dt><dd>${esc(r.orders_as_owner ?? 0)}</dd>
+      <dt>طلبات كمقدم</dt><dd>${esc(r.orders_as_provider ?? 0)}</dd>
+      <dt>مكتملة</dt><dd>${esc(r.orders_completed ?? 0)}</dd>
+      <dt>ملغاة</dt><dd>${esc(r.orders_cancelled ?? 0)}</dd>
+      <dt>إلغاء كمالك</dt><dd>${esc(r.owner_cancellations ?? 0)}</dd>
+      <dt>رفض المالك له</dt><dd>${esc(r.rejected_by_owner ?? 0)}</dd>
+      <dt>بلاغات قدّمها</dt><dd>${esc(r.reports_filed ?? 0)}</dd>
+      <dt>بلاغات ضده</dt><dd>${esc(r.reports_against ?? 0)} — مؤكدة: <b>${esc(r.reports_confirmed ?? 0)}</b></dd>
+      <dt>تحذيرات</dt><dd>${esc(r.warnings_count ?? 0)}${
+        r.last_warning_at ? ' — آخرها ' + fmt(r.last_warning_at) : ''
+      }</dd>
+      <dt>التقييم</dt><dd>${
+        r.ratings_count ? esc(r.ratings_avg) + ' / 5 (' + esc(r.ratings_count) + ')' : '—'
+      }</dd>
+    </dl>`;
+}
+
+function renderReports(v: HTMLElement) {
+  v.innerHTML = `
+    <h1 class="view-title">${ICONS.flag} الشكاوى المرتبطة بالطلبات</h1>
+    <div class="panel">
+      <div class="sub">البلاغ يوصل للإدارة فقط — الطرف الآخر لا يعرف بيه إلا إذا الإدارة أكدت الشكوى، وساعتها يوصل تحذير (مع حظر اختياري). قبل القرار بيظهر نشاط الطرفين كامل.</div>
+      <div class="toolbar">
+        <div class="searchbox">${ICONS.search}<input type="text" id="r-search" value="${esc(reportsState.search)}" placeholder="بحث باسم الطرف / نص الشكوى…" /></div>
+        <select id="r-status">
+          ${[{ k: 'open', l: 'قيد المراجعة' }, { k: 'confirmed', l: 'مؤكدة' }, { k: 'dismissed', l: 'متجاهلة' }, { k: '', l: 'الكل' }]
+            .map((o) => `<option value="${o.k}" ${reportsState.status === o.k ? 'selected' : ''}>${o.l}</option>`)
+            .join('')}
+        </select>
+        <button id="r-apply">بحث</button>
+        <button class="secondary" id="r-refresh">${ICONS.refresh} تحديث</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>الحالة</th><th>النوع</th><th>المُبلِّغ</th><th>المُبلَّغ عنه</th>
+          <th>الطلب</th><th>الوقت</th>
+        </tr></thead>
+        <tbody id="r-rows"><tr><td class="muted">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="secondary" id="r-prev">${ICONS.chevronL}</button>
+        <span class="info" id="r-pageinfo"></span>
+        <button class="secondary" id="r-next">${ICONS.chevronR}</button>
+      </div>
+    </div>`;
+
+  (v.querySelector('#r-apply') as HTMLButtonElement).onclick = () => {
+    reportsState.search = (v.querySelector('#r-search') as HTMLInputElement).value.trim();
+    reportsState.status = (v.querySelector('#r-status') as HTMLSelectElement).value;
+    reportsState.page = 1;
+    loadReports(v);
+  };
+  (v.querySelector('#r-search') as HTMLInputElement).onkeydown = (ev) => {
+    if ((ev as KeyboardEvent).key === 'Enter')
+      (v.querySelector('#r-apply') as HTMLButtonElement).click();
+  };
+  (v.querySelector('#r-prev') as HTMLButtonElement).onclick = () => {
+    if (reportsState.page > 1) {
+      reportsState.page--;
+      loadReports(v);
+    }
+  };
+  (v.querySelector('#r-next') as HTMLButtonElement).onclick = () => {
+    if (reportsState.page < reportsState.totalPages) {
+      reportsState.page++;
+      loadReports(v);
+    }
+  };
+  (v.querySelector('#r-refresh') as HTMLButtonElement).onclick = () => loadReports(v);
+
+  loadReports(v);
+}
+
+async function loadReports(v: HTMLElement) {
+  const rows = v.querySelector('#r-rows') as HTMLElement;
+  rows.innerHTML = '<tr><td class="muted">جارٍ التحميل…</td></tr>';
+  try {
+    const data: any[] = await rpcSilent('admin_list_reports', {
+      p_page: reportsState.page,
+      p_page_size: reportsState.pageSize,
+      p_status: reportsState.status || null,
+      p_search: reportsState.search || null,
+    });
+    reportsState.total = Number(data[0]?.total_count ?? 0);
+    reportsState.totalPages = Math.max(1, Math.ceil(reportsState.total / reportsState.pageSize));
+    currentReportRows = data;
+
+    if (!data.length) {
+      rows.innerHTML = '<tr><td class="muted">لا شكاوى في هذه الحالة</td></tr>';
+    } else {
+      rows.innerHTML = data
+        .map((r, idx) => {
+          const st = REPORT_STATUS[r.status] ?? { label: r.status, cls: '' };
+          return `<tr data-ridx="${idx}">
+            <td><span class="badge ${st.cls}">${esc(st.label)}</span></td>
+            <td class="small">${esc(REPORT_CATEGORY[r.category] ?? r.category ?? '—')}</td>
+            <td>${esc(r.reporter_name ?? '—')}<div class="tiny muted">${esc(ROLE_LABEL[r.reporter_role] ?? r.reporter_role ?? '')}</div></td>
+            <td>${esc(r.accused_name ?? '—')}${
+              r.accused_banned ? ' <span class="badge st-rejected">محظور</span>' : ''
+            }<div class="tiny muted">${esc(ROLE_LABEL[r.accused_role] ?? r.accused_role ?? '')} · بلاغات مؤكدة: ${esc(r.accused_confirmed_count ?? 0)}</div></td>
+            <td class="small">${esc(r.service_name ?? '—')} <span class="muted">${esc(ORDER_STATUS[r.order_status]?.label ?? r.order_status ?? '')}</span><div class="tiny muted" dir="ltr">${esc(String(r.order_id).slice(0, 8))}…</div></td>
+            <td class="small muted">${fmt(r.created_at)}</td>
+          </tr>`;
+        })
+        .join('');
+      rows.querySelectorAll('tr[data-ridx]').forEach((tr) => {
+        (tr as HTMLElement).onclick = () =>
+          void openReportDrawer(currentReportRows[Number((tr as HTMLElement).dataset.ridx)], v);
+      });
+    }
+    (v.querySelector('#r-pageinfo') as HTMLElement).textContent =
+      `صفحة ${reportsState.page} من ${reportsState.totalPages} — إجمالي ${reportsState.total}`;
+  } catch (e: any) {
+    rows.innerHTML = `<tr><td class="muted">${esc(e?.message ?? 'خطأ')}</td></tr>`;
+  }
+}
+
+async function openReportDrawer(r: any, v: HTMLElement) {
+  const overlay = document.getElementById('drawer-overlay') as HTMLElement;
+  const drawer = document.getElementById('drawer') as HTMLElement;
+  overlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  overlay.onclick = (ev) => {
+    if (ev.target === overlay) closeDrawer();
+  };
+  drawer.innerHTML = '<div class="drawer-loading">جارٍ التحميل…</div>';
+
+  let d: any;
+  try {
+    d = await rpcSilent('admin_get_report', { p_report_id: r.id });
+  } catch (e: any) {
+    drawer.innerHTML = `<div class="drawer-body"><div class="msg err show">${esc(e?.message ?? 'خطأ')}</div></div>`;
+    return;
+  }
+
+  const rep = d.report ?? {};
+  const order = d.order ?? {};
+  const st = REPORT_STATUS[rep.status] ?? { label: rep.status, cls: '' };
+  const isOpen = rep.status === 'open';
+
+  const eventLabels: Record<string, string> = {
+    notified: 'وصل إشعار للمزوّد',
+    viewed: 'المزوّد فتح الطلب',
+    priced: 'عرض سعر',
+    confirmed: 'تأكيد العميل',
+    completed: 'اكتمال',
+    rejected_provider: 'رفض المزوّد',
+    rejected_owner: 'رفض العميل',
+    cancelled: 'إلغاء',
+  };
+
+  drawer.innerHTML = `
+    <div class="drawer-head">
+      <div>
+        <h2>${ICONS.flag} ${esc(REPORT_CATEGORY[rep.category] ?? rep.category ?? 'شكوى')}</h2>
+        <div class="drawer-sub">
+          <span class="badge ${st.cls}">${esc(st.label)}</span>
+          <span class="badge">${esc(order.service ?? '—')}</span>
+          <code dir="ltr" class="tiny muted">${esc(String(rep.id).slice(0, 8))}…</code>
+        </div>
+      </div>
+      <button class="secondary icon-btn" id="drawer-close">${ICONS.x}</button>
+    </div>
+    <div class="drawer-body">
+      <div class="panel">
+        <h3>${ICONS.flag} نص الشكوى</h3>
+        <div class="list-item">${esc(rep.body ?? '—')}</div>
+        <dl class="kv">
+          <dt>المُبلِّغ</dt><dd>${esc(d.reporter?.role ? (ROLE_LABEL[d.reporter.role] ?? d.reporter.role) : '—')} <button class="secondary tiny-btn" data-action="open-reporter">كشف حسابه</button></dd>
+          <dt>المُبلَّغ عنه</dt><dd>${esc(d.accused?.role ? (ROLE_LABEL[d.accused.role] ?? d.accused.role) : '—')} <button class="secondary tiny-btn" data-action="open-accused">كشف حسابه</button></dd>
+          <dt>حالة الطلب</dt><dd>${esc(ORDER_STATUS[order.status]?.label ?? order.status ?? '—')}</dd>
+          <dt>السعر</dt><dd>${order.price != null ? esc(order.price) + ' جنيه' : '—'}</dd>
+          <dt>وقت البلاغ</dt><dd>${fmt(rep.created_at)}</dd>
+          ${rep.decided_at ? `<dt>تاريخ القرار</dt><dd>${fmt(rep.decided_at)}</dd>` : ''}
+          ${rep.admin_note ? `<dt>ملاحظة الإدارة</dt><dd>${esc(rep.admin_note)}</dd>` : ''}
+        </dl>
+      </div>
+
+      <h3>${ICONS.users} نشاط الطرفين قبل القرار</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="panel"><h3>حساب المُبلِّغ</h3>${activityHtml(d.reporter)}</div>
+        <div class="panel"><h3>حساب المُبلَّغ عنه</h3>${activityHtml(d.accused)}</div>
+      </div>
+
+      <h3>${ICONS.clipboard} أحداث الطلب (آخر 20)</h3>
+      ${
+        (d.events ?? [])
+          .map(
+            (e: any) =>
+              `<div class="list-item"><span class="badge">${esc(eventLabels[e.event] ?? e.event)}</span>
+                <span class="muted small">${e.actor_id ? 'بواسطة مستخدم' : 'تلقائي'} · ${fmt(e.created_at)}</span></div>`
+          )
+          .join('') || '<div class="muted">لا أحداث</div>'
+      }
+
+      <h3>${ICONS.shield} تحذيرات سابقة على المُبلَّغ عنه</h3>
+      ${
+        (d.warnings ?? [])
+          .map(
+            (w: any) =>
+              `<div class="list-item"><span class="badge st-rejected">${esc(REPORT_CATEGORY[w.category] ?? w.category)}</span>
+                <span class="small">${esc(w.message ?? '—')}</span>
+                <span class="muted small">· ${fmt(w.created_at)}</span></div>`
+          )
+          .join('') || '<div class="muted">لا تحذيرات سابقة</div>'
+      }
+
+      ${
+        isOpen
+          ? `
+        <h3>${ICONS.shield} قرار الإدارة</h3>
+        <input type="text" id="rep-note" placeholder="نص التحذير اللي هيوصل للمستخدم (اختياري — الافتراضي جاهز)" />
+        <div class="actions-row">
+          <select id="rep-block">
+            <option value="">تحذير فقط</option>
+            <option value="1">حظر يوم</option>
+            <option value="3">حظر 3 أيام</option>
+            <option value="7">حظر أسبوع</option>
+            <option value="14">حظر أسبوعين</option>
+            <option value="30">حظر شهر</option>
+          </select>
+          <button class="danger" data-action="confirm">تأكيد الشكوى وإرسال التحذير</button>
+          <button class="secondary" data-action="dismiss">تجاهل الشكوى</button>
+        </div>
+        <span class="muted small">التأكيد يبعت إشعار تحذير للمستخدم فورًا ويسجّل التحذير على حسابه. التجاهل لا يُعلم الطرف الآخر بأي شيء.</span>`
+          : `<div class="sub">تم اتخاذ القرار في ${fmt(rep.decided_at)}.</div>`
+      }
+    </div>`;
+
+  (drawer.querySelector('#drawer-close') as HTMLButtonElement).onclick = closeDrawer;
+
+  drawer.querySelector('.drawer-body')!.addEventListener('click', async (ev) => {
+    const btn = (ev.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
+    if (!btn) return;
+    const action = btn.dataset.action;
+
+    if (action === 'open-reporter') {
+      const uid = rep.reporter_id;
+      if (uid) void openDrawer(uid);
+      return;
+    }
+    if (action === 'open-accused') {
+      const uid = rep.accused_id;
+      if (uid) void openDrawer(uid);
+      return;
+    }
+
+    const noteEl = drawer.querySelector('#rep-note') as HTMLInputElement | null;
+    const blockEl = drawer.querySelector('#rep-block') as HTMLSelectElement | null;
+    const note = noteEl?.value.trim() || null;
+    const days = blockEl?.value ? Number(blockEl.value) : null;
+
+    if (action === 'confirm') {
+      const msg =
+        'تأكيد الشكوى؟\n\n' +
+        '• هيتسجل تحذير على حساب المُبلَّغ عنه\n' +
+        '• هيوصله إشعار (push + داخل التطبيق) بضرورة الالتزام بالمعايير\n' +
+        (days
+          ? `• هيتم حظره مؤقتًا ${days} يوم (تُقفل جلساته فورًا)\n`
+          : '• بدون حظر — تحذير فقط\n') +
+        '• الطرف الآخر (المُبلِّغ) هيوصله إشعار إن بلاغه اتأكد';
+      if (!window.confirm(msg)) return;
+      btn.setAttribute('disabled', 'true');
+      try {
+        const res = await rpcSilent('admin_decide_report', {
+          p_report_id: rep.id,
+          p_decision: 'confirmed',
+          p_note: note,
+          p_block_days: days,
+        });
+        window.alert(
+          'تم تأكيد الشكوى وإرسال التحذير.' +
+            (res?.blocked_until ? ` والحظر شغال حتى ${fmt(res.blocked_until)}.` : '')
+        );
+        closeDrawer();
+        loadReports(v);
+      } catch (e: any) {
+        window.alert(e?.message ?? 'خطأ');
+        btn.removeAttribute('disabled');
+      }
+    } else if (action === 'dismiss') {
+      if (!window.confirm('تجاهل الشكوى؟\n\n• هيتعلم المُبلِّغ إن البلاغ اتفحص ومفيش مخالفة تأكدت\n• مش هيوصل أي إشعار للمُبلَّغ عنه')) return;
+      btn.setAttribute('disabled', 'true');
+      try {
+        await rpcSilent('admin_decide_report', {
+          p_report_id: rep.id,
+          p_decision: 'dismissed',
+          p_note: note,
+        });
+        window.alert('تم تجاهل الشكوى وإبلاغ المُبلِّغ.');
+        closeDrawer();
+        loadReports(v);
+      } catch (e: any) {
+        window.alert(e?.message ?? 'خطأ');
+        btn.removeAttribute('disabled');
+      }
+    }
+  });
+}
 
 function renderBans(v: HTMLElement) {
   v.innerHTML = `

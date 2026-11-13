@@ -34,6 +34,38 @@
 //                   body  → notificationBodyRatingWithValue / notificationBodyRating
 //   new_message     title → notificationTitleNewMessage
 //                   body  → notificationBodyNewMessage
+//   price_change_request   title → notificationTitlePriceChangeRequest
+//                   body  → notificationBodyPriceChangeRequest (metadata.old_price/new_price)
+//   price_change_approved  title → notificationTitlePriceChangeApproved
+//                   body  → notificationBodyPriceChangeApproved (metadata.new_price)
+//   price_change_rejected  title → notificationTitlePriceChangeRejected
+//                   body  → notificationBodyPriceChangeRejected (metadata.new_price)
+//   price_change_continued title → notificationTitlePriceChangeContinued
+//                   body  → notificationBodyPriceChangeContinued (metadata.price)
+//   price_change_expired   title → notificationTitlePriceChangeExpired
+//                   body  → notificationBodyPriceChangeExpired (same text for both sides)
+//   order_withdrawn_after_inspection title → notificationTitleOrderWithdrawnAfterInspection
+//                   body  → notificationBodyOrderWithdrawnAfterInspection
+//   order_location_required title → notificationTitleOrderLocationRequired
+//                   body  → notificationBodyOrderLocationRequired
+//   order_cancel_pending    title → notificationTitleOrderCancelPending
+//                   body  → notificationBodyOrderCancelPending
+//   sos_request     title → notificationTitleSosRequest
+//                   body  → notificationBodySosRequest
+//   sos_accepted    title → notificationTitleSosAccepted
+//                   body  → notificationBodySosAccepted
+//   sos_failed      title → notificationTitleSosFailed
+//                   body  → notificationBodySosFailed
+//   sos_cancelled   title → notificationTitleSosCancelled
+//                   body  → notificationBodySosCancelled
+//   sos_provider_withdrew title → notificationTitleSosProviderWithdrew
+//                   body  → notificationBodySosProviderWithdrew
+//   account_warning title → notificationTitleAccountWarning
+//                   body  → notificationBodyAccountWarning, or metadata.note
+//                           (the admin's own wording) when present
+//   report_reviewed title → notificationTitleReportReviewed
+//                   body  → notificationBodyReportReviewedConfirmed
+//                           / notificationBodyReportReviewedDismissed (metadata.decision)
 //   broadcast       title → metadata.title_en (en) / metadata.title, fallback "Notification"/"إشعار"
 //                   body  → metadata.body_en (en) / metadata.body
 //   default         title → notificationTitleDefault
@@ -178,6 +210,134 @@ export function buildTitleBody(
         title: en ? "New message" : "رسالة جديدة",
         body: en ? "You received a new message" : "وصلتك رسالة جديدة",
       };
+    // تعديل السعر بعد الكشف: كل النصوص أدناه تُطابق مفاتيح ARB في تطبيق Flutter
+    // حرفًا بحرف (نفس صيغة الطلب والرفض والانتهاء).
+    case "price_change_request": {
+      const oldPrice = metadata["old_price"];
+      const newPrice = metadata["new_price"];
+      return {
+        title: en ? "Price change request" : "طلب تعديل السعر",
+        body: en
+          ? `The provider asked to change the price from ${oldPrice} ${currency} to ${newPrice} ${currency}. Review the reason and decide within 10 minutes.`
+          : `المزوّد طلب تعديل السعر من ${oldPrice} ${currency} إلى ${newPrice} ${currency}. راجع السبب وقرّر خلال 10 دقائق.`,
+      };
+    }
+    case "price_change_approved": {
+      const newPrice = metadata["new_price"];
+      return {
+        title: en ? "Price change approved" : "تمت الموافقة على تعديل السعر",
+        body: en
+          ? `The customer approved the new price of ${newPrice} ${currency} — continue the job`
+          : `وافق العميل على السعر الجديد ${newPrice} ${currency} — أكمل التنفيذ`,
+      };
+    }
+    case "price_change_rejected": {
+      const newPrice = metadata["new_price"];
+      return {
+        title: en ? "Price change rejected" : "تم رفض تعديل السعر",
+        body: en
+          ? `The customer rejected the new price of ${newPrice} ${currency}. Choose: continue at the original price or withdraw.`
+          : `رفض العميل السعر الجديد ${newPrice} ${currency}. اختر: أكمل بالسعر الأصلي أو انسحب.`,
+      };
+    }
+    case "price_change_continued":
+      return {
+        title: en ? "Provider will continue" : "المزوّد سيكمل العمل",
+        body: en
+          ? `The provider confirmed they will continue at the original price of ${price} ${currency}`
+          : `أبلغ المزوّد أنه سيكمل بالسعر الأصلي ${price} ${currency}`,
+      };
+    case "price_change_expired":
+      return {
+        title: en ? "Price change expired" : "انتهت مهلة تعديل السعر",
+        body: en
+          ? "The response window for the price change expired — the provider can continue at the original price or withdraw."
+          : "انتهت مهلة الرد على طلب تعديل السعر — يمكن للمزوّد الإكمال بالسعر الأصلي أو الانسحاب.",
+      };
+    case "order_withdrawn_after_inspection":
+      return {
+        title: en ? "Provider withdrew" : "اعتذر المزوّد عن الطلب",
+        body: en
+          ? "The provider withdrew after inspecting the problem. You can choose another provider to complete the order."
+          : "انسحب المزوّد بعد الكشف على المشكلة. يمكنك اختيار مزوّد آخر لإكمال الطلب.",
+      };
+    // مراقب الصمت: الطلب مؤكد ولم يصل موقع المزوّد (5 دقائق)، ثم إنذار قبل
+    // إلغاء العميل (15 دقيقة). النصان موجّهان للمزوّد وحده.
+    case "order_location_required":
+      return {
+        title: en ? "Your order needs your location" : "طلبك يحتاج موقعك",
+        body: en
+          ? "The order is confirmed but we have no location from you — open the app and turn on location to complete it."
+          : "الطلب مؤكد ولم يصلنا موقعك — افتح التطبيق وفعّل خدمة الموقع لإكمال الطلب.",
+      };
+    case "order_cancel_pending":
+      return {
+        title: en ? "The customer is about to cancel" : "العميل على وشك إلغاء الطلب",
+        body: en
+          ? "We have not received a location update from you for 15 minutes. Open the app now before the customer cancels."
+          : "لم يصلنا تحديث لموقعك منذ 15 دقيقة. افتح التطبيق الآن قبل أن يلغي العميل الطلب.",
+      };
+    // نجدة فورية (ونش): النصوص تطابق مفاتيح ARB حرفاً بحرف. نداء النجدة يجب
+    // أن يُقرأ كطارئ فوراً: الفعل في أول سطر بلا اسم خدمة ولا سعر.
+    case "sos_request":
+      return {
+        title: en ? "Instant rescue call" : "نداء نجدة فوري",
+        body: en
+          ? "A nearby owner needs a tow truck now. Accept or decline immediately."
+          : "عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.",
+      };
+    case "sos_accepted":
+      return {
+        title: en ? "A provider is on the way" : "مزوّد في طريقك",
+        body: en
+          ? "Your rescue request was accepted. The provider will call you."
+          : "تم قبول طلب النجدة، سيتصل بك المزوّد.",
+      };
+    case "sos_failed":
+      return {
+        title: en ? "No provider available" : "لا يوجد مزوّد متاح",
+        body: en
+          ? "No provider answered the rescue call. Try one of the suggested tow numbers."
+          : "لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.",
+      };
+    case "sos_cancelled":
+      return {
+        title: en ? "Rescue request cancelled" : "أُلغي طلب النجدة",
+        body: en
+          ? "The owner cancelled the rescue request."
+          : "ألغى العميل طلب النجدة.",
+      };
+    case "sos_provider_withdrew":
+      return {
+        title: en ? "Provider withdrew" : "انسحب المزوّد",
+        body: en
+          ? "The provider withdrew from the rescue request. Try another provider or call one of the suggested numbers."
+          : "اعتذر المزوّد عن طلب النجدة. جرّب مزوّداً آخر أو اتصل بالأرقام المقترحة.",
+      };
+    // تحذير موثّق من الإدارة بعد تأكيد شكوى مرتبطة بطلب. نص الأدمن لو كتبه
+    // هو الأدق، وإلا النص الافتراضي — ويجب أن يبقى مطابقًا لمفتاح ARB.
+    case "account_warning":
+      return {
+        title: en ? "Warning from the Mahwar team" : "تحذير من إدارة محور",
+        body: en
+          ? (nonEmptyString(metadata["note"]) ??
+            "You received a warning for violating the usage standards on one of your orders. Review the standards and comply; repeated violations may lead to a block.")
+          : (nonEmptyString(metadata["note"]) ??
+            "تلقّيت تحذيرًا بسبب مخالفة معايير الاستخدام في أحد طلباتك. راجع معايير الاستخدام والتزم بها؛ التكرار قد يؤدي إلى حظر الحساب."),
+      };
+    case "report_reviewed": {
+      const confirmed = metadata["decision"] === "confirmed";
+      return {
+        title: en ? "Your report was reviewed" : "تمت مراجعة بلاغك",
+        body: en
+          ? (confirmed
+            ? "The team reviewed and confirmed your report and took the appropriate action. Thank you for helping keep Mahwar safe."
+            : "The team reviewed your report and found no violation that requires action. Thank you for reaching out.")
+          : (confirmed
+            ? "راجعت الإدارة بلاغك وتأكدت منه، وتم اتخاذ الإجراء المناسب. شكرًا لمساعدتك في الحفاظ على محور."
+            : "راجعت الإدارة بلاغك ولم يتأكد وجود مخالفة تستدعي إجراءً. شكرًا لتواصلك."),
+      };
+    }
     case "broadcast": {
       // إشعار عام: العنوان والنص يأتيان مباشرة من metadata (محددان من المالك).
       // English uses the *_en variants when present, else falls back to the Arabic ones.

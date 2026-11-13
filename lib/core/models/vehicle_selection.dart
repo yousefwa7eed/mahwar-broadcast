@@ -13,7 +13,7 @@ class VehicleSelection {
     required this.generation,
     required this.trim,
     required this.modelYear,
-    required this.color,
+    this.color,
     this.plateLetters,
     this.plateDigits,
   });
@@ -23,7 +23,10 @@ class VehicleSelection {
   final VehicleGeneration generation;
   final VehicleTrim trim;
   final int modelYear;
-  final VehicleColor color;
+
+  /// قد تكون فارغة في سيارة قديمة محفوظة بلا لون — تُملأ أثناء التعديل في
+  /// المعالج قبل الحفظ، ولا تمنع فتح صفحة التعديل.
+  final VehicleColor? color;
   final String? plateLetters;
   final String? plateDigits;
 
@@ -36,7 +39,7 @@ class VehicleSelection {
   Map<String, dynamic> toSignupMetadata() => {
         'vehicle_trim_id': trim.id,
         'vehicle_model_year': modelYear,
-        'vehicle_color_id': color.id,
+        'vehicle_color_id': color?.id,
         'vehicle_plate_letters': plateLetters,
         'vehicle_plate_digits': plateDigits,
       };
@@ -45,7 +48,7 @@ class VehicleSelection {
   Map<String, dynamic> toInsertJson() => {
         'trim_id': trim.id,
         'model_year': modelYear,
-        'color_id': color.id,
+        'color_id': color?.id,
         'plate_letters': plateLetters,
         'plate_digits': plateDigits,
       };

@@ -8,14 +8,22 @@ void main() {
     test('accepts any timestamp when maxAge is null (current behavior)', () {
       expect(LocationService.isFreshEnough(null, null, now: now), isTrue);
       expect(
-        LocationService.isFreshEnough(now.subtract(const Duration(hours: 5)), null, now: now),
+        LocationService.isFreshEnough(
+          now.subtract(const Duration(hours: 5)),
+          null,
+          now: now,
+        ),
         isTrue,
       );
     });
 
     test('rejects a null timestamp when an age limit is set', () {
       expect(
-        LocationService.isFreshEnough(null, const Duration(minutes: 10), now: now),
+        LocationService.isFreshEnough(
+          null,
+          const Duration(minutes: 10),
+          now: now,
+        ),
         isFalse,
       );
     });
@@ -61,6 +69,48 @@ void main() {
           now: now,
         ),
         isFalse,
+      );
+    });
+  });
+
+  // العنوان المعروض للمستخدم لازم يكون أسماء مفهومة — لا إحداثيات ولا أكواد.
+  group('LocationService.composeAddress', () {
+    test('يبني عنواناً بأسماء عربية بترتيب من الأقرب للأبعد', () {
+      expect(
+        LocationService.composeAddress(['شارع 9', 'المعادي', 'القاهرة', 'مصر']),
+        'شارع 9، المعادي، القاهرة',
+      );
+    });
+
+    test('يتجاهل الإحداثيات والأكواد الفنية التي لا تحتوي حروفاً', () {
+      expect(
+        LocationService.composeAddress([
+          '30.044400, 31.235700',
+          'MX4V+8Q',
+          '25214',
+          'المعادي',
+          'القاهرة',
+        ]),
+        'المعادي، القاهرة',
+      );
+    });
+
+    test('يزيل التكرار بغض النظر عن حالة الأحرف', () {
+      expect(
+        LocationService.composeAddress(['Cairo', 'cairo', 'Giza']),
+        'Cairo، Giza',
+      );
+    });
+
+    test('يعيد نصاً فارغاً إن لم يتبقَّ أي اسم صالح', () {
+      expect(
+        LocationService.composeAddress([
+          '30.044400, 31.235700',
+          '',
+          null,
+          '  ',
+        ]),
+        '',
       );
     });
   });

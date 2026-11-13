@@ -52,6 +52,11 @@ class RpcErrorTranslator {
     'UNAUTHENTICATED',
     // نجدة فورية (SOS)
     'ACTIVE_ORDER_EXISTS',
+    'ACTIVE_ORDER_LIMIT',
+    'PROVIDER_LOCATION_STALE',
+    'OWNER_LOCATION_STALE',
+    'PROVIDER_NOT_STALLED',
+    'ORDER_NOT_CONFIRMED',
     'SOS_NO_PROVIDERS',
     'SOS_OFFER_EXPIRED',
     'INVALID_ETA',
@@ -59,6 +64,12 @@ class RpcErrorTranslator {
     'INVALID_LATITUDE',
     'INVALID_LONGITUDE',
     'SERVICE_UNAVAILABLE',
+    'OFFER_NOT_ACKNOWLEDGED',
+    // بلاغات مرتبطة بالطلب
+    'REPORT_ALREADY_SUBMITTED',
+    'REPORT_BODY_TOO_SHORT',
+    'ORDER_NOT_REPORTABLE',
+    'NOT_REPORT_PARTICIPANT',
   };
 
   /// ترجمة أي خطأ Supabase معكوس من دالة RPC إلى رسالة واضحة حسب [l10n].
@@ -198,6 +209,21 @@ class RpcErrorTranslator {
       case 'ACTIVE_ORDER_EXISTS':
         return l10n?.rpcErrorActiveOrderExists ??
             'لديك طلب نشط بالفعل. تابع طلبك الحالي قبل إرسال نجدة جديدة.';
+      case 'ACTIVE_ORDER_LIMIT':
+        return l10n?.rpcErrorActiveOrderLimit ??
+            'لديك طلبان نشطان بالفعل — تابع أحدهما قبل إرسال طلب جديد.';
+      case 'PROVIDER_LOCATION_STALE':
+        return l10n?.rpcErrorProviderLocationStale ??
+            'لا يمكن إتمام الطلب: فعّل خدمة الموقع واترك التطبيق مفتوحًا حتى يتحدّث موقعك ثم أعد المحاولة.';
+      case 'OWNER_LOCATION_STALE':
+        return l10n?.rpcErrorOwnerLocationStale ??
+            'لا يمكن إتمام الطلب الآن لأن العميل لا يشارك موقعه. تواصل معه لتفعيل الموقع ثم أعد المحاولة.';
+      case 'PROVIDER_NOT_STALLED':
+        return l10n?.rpcErrorProviderNotStalled ??
+            'آخر تحديث لموقع المزوّد حديث — لا يمكن الإلغاء بهذا السبب الآن.';
+      case 'ORDER_NOT_CONFIRMED':
+        return l10n?.rpcErrorOrderNotConfirmed ??
+            'هذا الطلب لم يعد في حالة مؤكدة — حدّث الصفحة.';
       case 'SOS_NO_PROVIDERS':
         return l10n?.rpcErrorSosNoProviders ??
             'لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.';
@@ -219,6 +245,21 @@ class RpcErrorTranslator {
       case 'SERVICE_UNAVAILABLE':
         return l10n?.rpcErrorServiceUnavailable ??
             'خدمة النجدة غير متاحة حالياً. حاول بعد قليل.';
+      case 'OFFER_NOT_ACKNOWLEDGED':
+        return l10n?.rpcErrorOfferNotAcknowledged ??
+            'أقرّ أولاً بما ذكره المزوّد قبل قبول السعر.';
+      case 'REPORT_ALREADY_SUBMITTED':
+        return l10n?.rpcErrorReportAlreadySubmitted ??
+            'سبق أن أرسلت بلاغًا عن هذا الطلب، وهو قيد المراجعة.';
+      case 'REPORT_BODY_TOO_SHORT':
+        return l10n?.rpcErrorReportBodyTooShort ??
+            'اكتب تفاصيل أوضح للمشكلة (10 أحرف على الأقل).';
+      case 'ORDER_NOT_REPORTABLE':
+        return l10n?.rpcErrorOrderNotReportable ??
+            'لا يمكن الإبلاغ عن هذا الطلب في حالته الحالية.';
+      case 'NOT_REPORT_PARTICIPANT':
+        return l10n?.rpcErrorNotReportParticipant ??
+            'هذا الطلب ليس لك، لا يمكنك الإبلاغ عنه.';
       default:
         return null;
     }

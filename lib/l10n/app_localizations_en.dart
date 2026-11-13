@@ -146,9 +146,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot password?';
 
   @override
-  String get loginWithOtp => 'Sign in with a verification code';
-
-  @override
   String get returnToAccount => 'Back to your account';
 
   @override
@@ -628,6 +625,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get faultHint => 'Write a brief description of the fault...';
 
   @override
+  String get createOrderStepLabel => 'Step 1 of 2';
+
+  @override
+  String get createOrderHeaderSubtitle =>
+      'Set the location, your car and the fault so we can reach the nearest provider';
+
+  @override
+  String get requiredLabel => 'Required';
+
+  @override
+  String get faultGuidanceTitle =>
+      'A clear description = a faster, accurate provider';
+
+  @override
+  String get faultGuidanceTip1 =>
+      'Describe exactly what happens: a sound, vibration, a dashboard light...';
+
+  @override
+  String get faultGuidanceTip2 =>
+      'Mention when it started and whether it happened before';
+
+  @override
+  String get faultGuidanceTip3 =>
+      'Clear photos help the provider bring the right tools';
+
+  @override
+  String get faultDescriptionRequiredError =>
+      'Write at least 20 characters so the provider understands the problem';
+
+  @override
+  String get addPhotosOptional => 'Add photos (optional)';
+
+  @override
+  String get howToOrderTitle => 'How do you place an order?';
+
+  @override
+  String get howToOrderStep1Title => 'Set your location on the map';
+
+  @override
+  String get howToOrderStep1Body =>
+      'Tap the map or the locate button to pin your car\'s exact spot';
+
+  @override
+  String get howToOrderStep2Title => 'Pick your car and describe the fault';
+
+  @override
+  String get howToOrderStep2Body =>
+      'A clear description and photos help the provider bring the right tools first time';
+
+  @override
+  String get howToOrderStep3Title => 'Send and pick your provider';
+
+  @override
+  String get howToOrderStep3Body =>
+      'You\'ll see nearby providers and pick who comes — then their price arrives';
+
+  @override
   String get sendRequest => 'Send Request';
 
   @override
@@ -724,6 +778,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noOrders => 'No orders';
 
   @override
+  String get noOrdersHint =>
+      'Your orders will appear here as soon as activity starts';
+
+  @override
   String get allTab => 'All';
 
   @override
@@ -734,6 +792,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelledTab => 'Cancelled';
+
+  @override
+  String get cancelledAutoCaption => 'Response window expired — auto-cancelled';
+
+  @override
+  String get cancelledManualCaption => 'Cancelled manually';
+
+  @override
+  String get historyLoadingMore => 'Loading more…';
+
+  @override
+  String get historyLoadMoreFailed => 'Couldn\'t load more — tap to retry';
 
   @override
   String get serviceLabel => 'Service:';
@@ -1296,6 +1366,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseAnotherProvider => 'Choose another provider';
 
   @override
+  String providersAvailableNow(int count) {
+    return 'Available now: $count';
+  }
+
+  @override
+  String providersBusyNow(int count) {
+    return 'Busy: $count';
+  }
+
+  @override
+  String get providersHeaderHint =>
+      'Pick a provider nearby — prices differ between them';
+
+  @override
   String get notificationTimeNow => 'Just now';
 
   @override
@@ -1430,6 +1514,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offerSentSuccess => 'Price offer sent successfully';
+
+  @override
+  String get offerSendingPleaseWait =>
+      'Sending the offer… please don\'t close the app';
+
+  @override
+  String get rejectSendingPleaseWait =>
+      'Rejecting the order… please don\'t close the app';
 
   @override
   String get rejectOrder => 'Reject request';
@@ -2129,7 +2221,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errInvalidCredentials =>
-      'Incorrect email or password. Please check your details and try again.';
+      'Incorrect phone number or password. Please check your details and try again.';
 
   @override
   String get errUserBanned =>
@@ -2145,7 +2237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errUserNotFound =>
-      'No account is linked to this email. Please sign up first.';
+      'No account is linked to this number. Please sign up first.';
 
   @override
   String get errInvalidPassword => 'Incorrect password. Please try again.';
@@ -2155,8 +2247,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'An unexpected error occurred. Please try again.';
 
   @override
-  String get authErrorNoAccount =>
-      'No account is linked to this number or email.';
+  String get authErrorNoAccount => 'No account is linked to this number.';
 
   @override
   String get authErrorNetwork =>
@@ -2192,6 +2283,234 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rejectOfferConfirmLabel => 'Yes, reject offer';
+
+  @override
+  String get rejectOfferShort => 'Reject';
+
+  @override
+  String get acceptOfferConfirmTitle => 'Accept the price offer?';
+
+  @override
+  String get acceptOfferConfirmBody =>
+      'Accepting binds both sides and the order can no longer be withdrawn from the app. If you change your mind, call the provider directly.';
+
+  @override
+  String get ownerAckOfferButton => 'I agree with what the provider said';
+
+  @override
+  String get ownerAckOfferDone =>
+      'Your agreement to the provider\'s notes has been recorded';
+
+  @override
+  String get acceptOfferConfirmLabel => 'Yes, accept offer';
+
+  @override
+  String get acceptOfferBindingHint =>
+      'Offer confirmed — to back out, call the provider directly.';
+
+  @override
+  String get providerNotesLabel => 'Provider notes';
+
+  @override
+  String get providerPhotosLabel => 'Photos from the provider';
+
+  @override
+  String get providerOfferConsentHint =>
+      'By accepting you agree to the provider\'s notes and photos as sent.';
+
+  @override
+  String get providerOfferAckNotes => 'The provider sent written notes.';
+
+  @override
+  String get providerOfferAckPhotos =>
+      'The provider attached explanatory photos to the offer.';
+
+  @override
+  String get providerOfferAckLine =>
+      'By accepting you agree to the notes and photos the provider sent.';
+
+  @override
+  String get providerLiveDistanceLabel => 'Provider is';
+
+  @override
+  String get providerEtaLiveLabel => 'Estimated arrival';
+
+  @override
+  String get providerEtaApproaching => 'The provider is almost there';
+
+  @override
+  String get providerEtaWaiting => 'Waiting for the provider\'s location…';
+
+  @override
+  String get providerEtaStale =>
+      'The provider\'s location could not be refreshed — make sure location is on for them.';
+
+  @override
+  String get locationGateTitle => 'Turn on location to continue';
+
+  @override
+  String get locationGateBodyServiceOff =>
+      'Mahwar needs your location to connect you with the nearest provider and track their arrival. Turn on location in your device settings, then come back.';
+
+  @override
+  String get locationGateBodyPermission =>
+      'Tap “Allow location” and accept the system prompt to share your location with the app.';
+
+  @override
+  String get locationGateBodyDeniedForever =>
+      'Location permission is denied for this app. Open the app settings, enable “Location”, then come back.';
+
+  @override
+  String get locationGateAllow => 'Allow location';
+
+  @override
+  String get locationGateOpenSettings => 'Open location settings';
+
+  @override
+  String get locationGateOpenAppSettings => 'Open app settings';
+
+  @override
+  String get locationGateRetry => 'Check again';
+
+  @override
+  String get locationGateChecking => 'Checking location…';
+
+  @override
+  String providerEtaStaleSince(int minutes) {
+    return 'The provider\'s location has not updated for $minutes minutes — their app may be closed.';
+  }
+
+  @override
+  String get providerEtaNoSignal =>
+      'We have not received any provider location update since confirmation.';
+
+  @override
+  String get providerStallCallAction => 'Call the provider';
+
+  @override
+  String get ownerCancelStalled => 'Cancel — provider not responding';
+
+  @override
+  String get ownerCancelStalledTitle =>
+      'Cancel because the provider is not responding?';
+
+  @override
+  String get ownerCancelStalledBody =>
+      'We have not received a provider location update for 15 minutes. Cancelling frees one of your active orders and notifies the provider.';
+
+  @override
+  String get providerLocationBannerOff =>
+      'Location is off — you cannot complete the order until it is enabled.';
+
+  @override
+  String providerLocationBannerStale(int minutes) {
+    return 'Your location last updated $minutes minutes ago — you cannot complete the order until it updates.';
+  }
+
+  @override
+  String get providerLocationBannerNoSignal =>
+      'We have not received your location yet — you cannot complete the order before it is sent.';
+
+  @override
+  String get providerLocationBannerAction => 'Turn on location';
+
+  @override
+  String get rpcErrorProviderNotStalled =>
+      'The provider\'s location is recent — the order cannot be cancelled for this reason right now.';
+
+  @override
+  String get rpcErrorOrderNotConfirmed =>
+      'This order is no longer confirmed — refresh the page.';
+
+  @override
+  String get notificationTitleOrderLocationRequired =>
+      'Your order needs your location';
+
+  @override
+  String get notificationBodyOrderLocationRequired =>
+      'The order is confirmed but we have no location from you — open the app and turn on location to complete it.';
+
+  @override
+  String get notificationTitleOrderCancelPending =>
+      'The customer is about to cancel';
+
+  @override
+  String get notificationBodyOrderCancelPending =>
+      'We have not received a location update from you for 15 minutes. Open the app now before the customer cancels.';
+
+  @override
+  String get providerResponseWindowLabel => 'Provider response window';
+
+  @override
+  String get autoCancelHint =>
+      'The request is cancelled automatically when the window ends';
+
+  @override
+  String get orderActivityTitle => 'Latest activity';
+
+  @override
+  String get activitySent => 'Request sent';
+
+  @override
+  String get activityNotified => 'Provider notified';
+
+  @override
+  String get activityViewed => 'Provider viewed the request';
+
+  @override
+  String get activityPriced => 'Provider sent a price offer';
+
+  @override
+  String get activityWaiting => 'Waiting for the provider';
+
+  @override
+  String get activityAwaitingDecision => 'Waiting for your decision';
+
+  @override
+  String get activityConfirmed => 'Offer confirmed';
+
+  @override
+  String get activityCompleted => 'Order completed';
+
+  @override
+  String get activityRejectedProvider => 'Provider withdrew';
+
+  @override
+  String get activityRejectedOwner => 'You rejected the offer';
+
+  @override
+  String get activityCancelled => 'Order cancelled';
+
+  @override
+  String get orderResultCompletedTitle => 'Order completed';
+
+  @override
+  String get orderResultCompletedBody =>
+      'Thanks for using Mahwar — you can rate the provider now.';
+
+  @override
+  String get orderResultProviderWithdrewTitle => 'The provider withdrew';
+
+  @override
+  String get orderResultRejectedTitle => 'You rejected the price offer';
+
+  @override
+  String get orderResultCancelledTitle => 'Order cancelled';
+
+  @override
+  String get orderResultEndedTitle => 'Order ended';
+
+  @override
+  String get orderResultEndedBody =>
+      'This transaction has ended — you can request another provider anytime.';
+
+  @override
+  String orderResultClosesIn(String seconds) {
+    return 'This card closes in ${seconds}s';
+  }
+
+  @override
+  String get orderResultDetails => 'Order details';
 
   @override
   String get signupOwnerTitle => 'New Car Owner Account';
@@ -3137,8 +3456,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosPreviewProvider => 'Best provider for you';
 
   @override
-  String sosPreviewDistance(String km) {
-    return '$km km';
+  String sosPreviewDistance(String distance) {
+    return '$distance';
   }
 
   @override
@@ -3204,6 +3523,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosCall => 'Call';
 
   @override
+  String get sosCallFailed => 'Could not open the phone app on your device';
+
+  @override
   String get sosRetry => 'Try again';
 
   @override
@@ -3244,8 +3566,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosIncomingTitle => 'Instant rescue call';
 
   @override
-  String sosIncomingDistance(String km) {
-    return '$km km away';
+  String sosIncomingDistance(String distance) {
+    return '$distance away';
   }
 
   @override
@@ -3296,8 +3618,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosIncomingCardOpen => 'View call';
 
   @override
+  String get sosProviderWithdrawAction => 'Withdraw from order';
+
+  @override
+  String get sosProviderWithdrawTitle => 'Withdraw from the rescue call?';
+
+  @override
+  String get sosProviderWithdrawBody =>
+      'The customer is notified immediately and keeps looking for another provider. This cannot be undone.';
+
+  @override
+  String get sosProviderWithdrawConfirm => 'Yes, withdraw';
+
+  @override
+  String get sosProviderWithdrawDone => 'Withdrawn — the customer was notified';
+
+  @override
+  String get sosLiveLocationLabel => 'Customer location now';
+
+  @override
+  String get sosLiveUpdatedNow => 'Updated just now';
+
+  @override
+  String sosLiveUpdatedMinutes(Object minutes) {
+    return 'Last update $minutes min ago';
+  }
+
+  @override
+  String get sosAutoUpdating => 'The status updates automatically every second';
+
+  @override
+  String get sosTrackingTitle => 'Rescue call tracking';
+
+  @override
+  String get sosTrackingLive => 'Live';
+
+  @override
+  String get sosTrackingEnded => 'Ended';
+
+  @override
+  String get sosTrackingDone => 'Completed';
+
+  @override
+  String get sosTrackingSearchingTitle => 'Looking for a tow provider';
+
+  @override
+  String get sosTrackingSearchingBody =>
+      'We are reaching the nearest available provider and will update this page as soon as they respond.';
+
+  @override
+  String get sosTrackingSentTitle => 'Call sent to a tow provider';
+
+  @override
+  String get sosTrackingSentBody =>
+      'Waiting for their response now. If they don\'t answer, the call moves to another provider automatically.';
+
+  @override
+  String get sosTrackingOnWayTitle => 'The provider is on the way';
+
+  @override
+  String get sosTrackingOnWayBody =>
+      'Your location is shared with the provider during the trip, and you can call them from here.';
+
+  @override
+  String get sosTrackingWithdrawnTitle => 'The provider withdrew from the call';
+
+  @override
+  String get sosTrackingWithdrawnBody =>
+      'The provider apologised after accepting. Send a new call or reach out to the registered tow numbers.';
+
+  @override
+  String get sosTrackingCancelledTitle => 'The call was cancelled';
+
+  @override
+  String get sosTrackingCancelledBody =>
+      'There is no active provider on this call right now.';
+
+  @override
+  String get sosTrackingCompletedTitle => 'Rescue call completed';
+
+  @override
+  String get sosTrackingCompletedBody =>
+      'We hope you are well. You can rate your experience with the provider from the order page.';
+
+  @override
+  String get sosTrackingStepSent => 'Call sent';
+
+  @override
+  String get sosTrackingStepAccepted => 'Provider accepted';
+
+  @override
+  String get sosTrackingStepDone => 'Service completed';
+
+  @override
+  String get sosTrackingProviderLabel => 'Tow provider';
+
+  @override
+  String get sosTrackingNewCall => 'Send a new rescue call';
+
+  @override
+  String get sosOrderProblemLabel => 'Problem';
+
+  @override
+  String get sosOrderLocationLabel => 'Location';
+
+  @override
+  String get sosOrderVehicleLabel => 'Vehicle';
+
+  @override
   String get rpcErrorActiveOrderExists =>
       'You already have an active order. Follow it before sending a new rescue request.';
+
+  @override
+  String get rpcErrorActiveOrderLimit =>
+      'You already have two active orders — follow one of them before sending a new order.';
+
+  @override
+  String get rpcErrorProviderLocationStale =>
+      'You cannot complete the order yet: turn on location and keep the app open until your location updates, then try again.';
+
+  @override
+  String get rpcErrorOwnerLocationStale =>
+      'You cannot complete the order now because the customer is not sharing their location. Ask them to turn on location and try again.';
 
   @override
   String get rpcErrorSosNoProviders =>
@@ -3326,4 +3768,222 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rpcErrorServiceUnavailable =>
       'The rescue service is unavailable right now. Try again shortly.';
+
+  @override
+  String get rpcErrorOfferNotAcknowledged =>
+      'Please acknowledge the provider\'s notes before accepting the price.';
+
+  @override
+  String get rpcErrorReportAlreadySubmitted =>
+      'You already reported this order. It is under review.';
+
+  @override
+  String get rpcErrorReportBodyTooShort =>
+      'Please describe the problem in more detail (at least 10 characters).';
+
+  @override
+  String get rpcErrorOrderNotReportable =>
+      'This order cannot be reported in its current state.';
+
+  @override
+  String get rpcErrorNotReportParticipant =>
+      'This order is not yours, so you cannot report it.';
+
+  @override
+  String get reportOrderAction => 'Report a problem with this order';
+
+  @override
+  String get reportSheetTitle => 'Report a problem';
+
+  @override
+  String get reportSheetSubtitle =>
+      'Your report goes to the Mahwar team only. The other party will not know about it unless the team reviews and confirms it.';
+
+  @override
+  String get reportCategoryLabel => 'Problem type';
+
+  @override
+  String get reportBodyLabel => 'Tell us what happened';
+
+  @override
+  String get reportBodyHint =>
+      'Example: the provider asked for more than the agreed price on arrival.';
+
+  @override
+  String get reportSubmit => 'Send report';
+
+  @override
+  String get reportSending => 'Sending report…';
+
+  @override
+  String get reportSentTitle => 'Your report was sent';
+
+  @override
+  String get reportSentBody =>
+      'The team will review it and take the appropriate action. The other party will not be notified before it is confirmed.';
+
+  @override
+  String get reportCategoryNoShow => 'Did not show up on time';
+
+  @override
+  String get reportCategoryPriceMismatch =>
+      'Price differs from what was agreed';
+
+  @override
+  String get reportCategoryWrongService => 'Different service than requested';
+
+  @override
+  String get reportCategoryRude => 'Inappropriate behaviour';
+
+  @override
+  String get reportCategorySafety => 'Safety risk';
+
+  @override
+  String get reportCategoryFraud => 'Fraud or scam attempt';
+
+  @override
+  String get reportCategoryOther => 'Other problem';
+
+  @override
+  String get standardsAction => 'Usage standards';
+
+  @override
+  String get standardsTitle => 'Usage standards';
+
+  @override
+  String get standardsOwnerIntro =>
+      'You use Mahwar as a car owner requesting roadside help. These are your core obligations; breaking them may lead to a warning and then a temporary or permanent block.';
+
+  @override
+  String get standardsOwnerRule1Title => 'Honest problem description';
+
+  @override
+  String get standardsOwnerRule1Body =>
+      'Describe the real problem and location. False reports harm providers and put your account at risk.';
+
+  @override
+  String get standardsOwnerRule2Title => 'Be reachable';
+
+  @override
+  String get standardsOwnerRule2Body =>
+      'Keep your phone available for the provider. If you cannot receive the service, cancel before confirming the price.';
+
+  @override
+  String get standardsOwnerRule3Title => 'Active order limits';
+
+  @override
+  String get standardsOwnerRule3Body =>
+      'Respect the active order limit. Extra simultaneous orders keep real providers away from other customers.';
+
+  @override
+  String get standardsOwnerRule4Title => 'Honour the agreed price';
+
+  @override
+  String get standardsOwnerRule4Body =>
+      'Once you accept an offer, the price is binding. Asking for a lower price on arrival is a violation.';
+
+  @override
+  String get standardsOwnerRule5Title => 'Direct payment';
+
+  @override
+  String get standardsOwnerRule5Body =>
+      'Payment happens directly with the provider after the service. The app charges you no fees.';
+
+  @override
+  String get standardsOwnerRule6Title => 'Respectful conduct';
+
+  @override
+  String get standardsOwnerRule6Body =>
+      'Disagreements about price or arrival time are resolved by talking. Insults, threats, or harm are strictly forbidden.';
+
+  @override
+  String get standardsProviderIntro =>
+      'You provide service on Mahwar, and the customer relies on you in a difficult moment. These are your core obligations; breaking them may lead to a warning and then a temporary or permanent block.';
+
+  @override
+  String get standardsProviderRule1Title => 'Honest pricing';
+
+  @override
+  String get standardsProviderRule1Body =>
+      'Include all expected costs in your offer. Changing the price on arrival after confirmation is a violation.';
+
+  @override
+  String get standardsProviderRule2Title => 'Arrive on time';
+
+  @override
+  String get standardsProviderRule2Body =>
+      'Accept only orders you can reach within the ETA you stated. Withdrawing after acceptance or not showing up harms the customer.';
+
+  @override
+  String get standardsProviderRule3Title => 'Keep your location fresh';
+
+  @override
+  String get standardsProviderRule3Body =>
+      'Keep the app open and location on while online so orders reach you accurately.';
+
+  @override
+  String get standardsProviderRule4Title => 'Offer matches the service';
+
+  @override
+  String get standardsProviderRule4Body =>
+      'Photos and notes must reflect the real fault and the service you will actually deliver.';
+
+  @override
+  String get standardsProviderRule5Title => 'Respect the customer';
+
+  @override
+  String get standardsProviderRule5Body =>
+      'Insults, threats, or pressure outside the order are forbidden.';
+
+  @override
+  String get standardsProviderRule6Title => 'Customer data privacy';
+
+  @override
+  String get standardsProviderRule6Body =>
+      'The customer\'s number and data are for fulfilling the order only. Storing, sharing, or contacting them after the order is forbidden.';
+
+  @override
+  String get standardsProviderRule7Title => 'Keep it on the record';
+
+  @override
+  String get standardsProviderRule7Body =>
+      'Deliver the service inside the order recorded on Mahwar. Cancelling to move the deal off-platform removes protection for both sides.';
+
+  @override
+  String get standardsReviewTitle => 'Review and actions';
+
+  @override
+  String get standardsReviewNote =>
+      'The Mahwar team reviews every report itself before acting, and a warning is only sent after the report is confirmed.';
+
+  @override
+  String get warningsSectionTitle => 'Account warnings';
+
+  @override
+  String get warningCardLabel => 'Warning';
+
+  @override
+  String get warningsReviewHint =>
+      'Review the usage standards and comply to avoid a block.';
+
+  @override
+  String get warningsLoadFailed => 'Could not load warnings.';
+
+  @override
+  String get notificationTitleAccountWarning => 'Warning from the Mahwar team';
+
+  @override
+  String get notificationBodyAccountWarning =>
+      'You received a warning for violating the usage standards on one of your orders. Review the standards and comply; repeated violations may lead to a block.';
+
+  @override
+  String get notificationTitleReportReviewed => 'Your report was reviewed';
+
+  @override
+  String get notificationBodyReportReviewedConfirmed =>
+      'The team reviewed and confirmed your report and took the appropriate action. Thank you for helping keep Mahwar safe.';
+
+  @override
+  String get notificationBodyReportReviewedDismissed =>
+      'The team reviewed your report and found no violation that requires action. Thank you for reaching out.';
 }

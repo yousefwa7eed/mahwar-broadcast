@@ -9,6 +9,7 @@ import '../../../core/constants/avatar_config.dart';
 import '../../../core/widgets/profile_name_text.dart';
 import '../../../core/widgets/support_dialog.dart';
 import '../../../l10n/app_localizations.dart';
+import 'widgets/account_warnings_section.dart';
 import 'widgets/avatar_picker_grid.dart';
 import 'widgets/cars_section.dart';
 import 'widgets/change_password_form.dart';
@@ -89,7 +90,9 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 22),
+
+            const AccountWarningsSection(),
 
             if (role != null)
               _buildSection(
@@ -202,6 +205,17 @@ class ProfileScreen extends StatelessWidget {
             link(
               l10n?.privacyPolicy ?? 'سياسة الخصوصية',
               () => context.push('/privacy'),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                '•',
+                style: TextStyle(color: linkColor.withValues(alpha: 0.5)),
+              ),
+            ),
+            link(
+              l10n?.standardsAction ?? 'معايير الاستخدام',
+              () => context.push('/standards'),
             ),
           ],
         ),

@@ -92,7 +92,8 @@ class VehicleSelectionCard extends StatelessWidget {
                       Text(
                         [
                           selected.trim.name(isArabic),
-                          selected.color.name(isArabic),
+                          if (selected.color != null)
+                            selected.color!.name(isArabic),
                           if (selected.plateNumber.isNotEmpty)
                             selected.plateNumber,
                         ].join(' · '),

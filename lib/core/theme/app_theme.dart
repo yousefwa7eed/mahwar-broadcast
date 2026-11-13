@@ -1,6 +1,69 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_typography.dart';
+
+/// انتقال الصفحات الموحّد: تلاشي ناعم مع انزلاق خفيف لأعلى بدل التكبير/القفزة
+/// الافتراضية على أندرويد. iOS/ماك يبقيان على انتقال كوبيرتينو الأفقي لأنه
+/// الأصلي هناك ويحافظ على سحب الرجوع من الحافة.
+const PageTransitionsTheme _appPageTransitions = PageTransitionsTheme(
+  builders: <TargetPlatform, PageTransitionsBuilder>{
+    TargetPlatform.android: SmoothPageTransitionsBuilder(),
+    TargetPlatform.fuchsia: SmoothPageTransitionsBuilder(),
+    TargetPlatform.linux: SmoothPageTransitionsBuilder(),
+    TargetPlatform.windows: SmoothPageTransitionsBuilder(),
+    TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+  },
+);
+
+/// مدّة فتح الصفحة ورجوعها؛ أبطأ قليلًا عند الفتح حتى تُقرأ الحركة.
+const Duration kPageTransitionDuration = Duration(milliseconds: 420);
+const Duration kPageReverseTransitionDuration = Duration(milliseconds: 320);
+
+/// الحركة المشتركة: شفافية متزامنة مع انزلاق ٤٪ من الشاشة لأعلى — حركة
+/// محسوسة بلا تشتيت. تُستخدم في انتقال المسارات وفي تبديل تبويبات الرئيسية
+/// حتى يبقى الإحساس واحدًا في كل مكان.
+Widget buildSmoothPageTransition({
+  required Animation<double> animation,
+  required Widget child,
+}) {
+  final curved = CurvedAnimation(
+    parent: animation,
+    curve: Curves.easeOutCubic,
+  );
+  return FadeTransition(
+    opacity: curved,
+    child: SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, 0.04),
+        end: Offset.zero,
+      ).animate(curved),
+      child: child,
+    ),
+  );
+}
+
+class SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
+  const SmoothPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => kPageTransitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => kPageReverseTransitionDuration;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return buildSmoothPageTransition(animation: animation, child: child);
+  }
+}
 
 class AppTheme {
   static ThemeData get lightTheme {
@@ -18,6 +81,7 @@ class AppTheme {
         onSecondary: Colors.white,
         onSurface: AppColors.lightTextPrimary,
       ),
+      pageTransitionsTheme: _appPageTransitions,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.lightBackground,
         foregroundColor: AppColors.lightTextPrimary,
@@ -62,6 +126,7 @@ class AppTheme {
         onSecondary: Colors.white,
         onSurface: AppColors.darkTextPrimary,
       ),
+      pageTransitionsTheme: _appPageTransitions,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.darkBackground,
         foregroundColor: AppColors.darkTextPrimary,

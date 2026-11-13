@@ -22,6 +22,16 @@ class AppColors {
   // Splash (أبيض صريح)
   static const Color splashBackground = Color(0xFFFFFFFF);
 
+  // SOS النشط — أزرق هادئ بدل البرتقالي بعد إرسال النجدة، ليفرق بصرياً بين
+  // "اضغط للنجدة" و"طلبك قيد المتابعة" بلا صراخ لوني.
+  static const Color sosBlue = Color(0xFF4A6FA5);
+  static const Color sosBlueDark = Color(0xFF35547F);
+  static const LinearGradient sosBlueGradient = LinearGradient(
+    colors: [Color(0xFF5B7DB1), Color(0xFF43628F)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
   // Light Theme Tokens
   static const Color lightBackground = Color(0xFFF7F8FA);
   static const Color lightSurface = Color(0xFFF8F9FA);
@@ -37,6 +47,24 @@ class AppColors {
   static const Color darkTextPrimary = Color(0xFFF8F9FA);
   static const Color darkTextSecondary = Color(0xFFA0A0A0);
   static const Color darkBorder = Color(0xFF333333);
+
+  /// لون هوية كل مجال خدمة — مطابق لألوان شبكة الخدمات في الرئيسية، حتى
+  /// تتوحّد البطاقة والشاشة مع الخدمة التي اختارها العميل فعلاً.
+  static const Map<String, Color> serviceAccents = {
+    'crane': Color(0xFFFF6B00),
+    'tires': Color(0xFF28A745),
+    // معرّفات قاعدة البيانات (service_types) تختلف عن معرّفات واجهة الاختيار،
+    // وشاشات الطلب تستخدم معرّفات القاعدة — بدونها يسقط الإطار/الميكانيكا
+    // على البرتقالي الافتراضي.
+    'tire': Color(0xFF28A745),
+    'fuel': Color(0xFF007BFF),
+    'battery': Color(0xFF6F42C1),
+    'mechanic': Color(0xFFDC3545),
+    'mechanical': Color(0xFFDC3545),
+  };
+
+  static Color serviceAccent(String? serviceTypeId) =>
+      serviceAccents[serviceTypeId] ?? orangePrimary;
 
   // Status & Utility Colors
   static const Color success = Color(0xFF28A745);

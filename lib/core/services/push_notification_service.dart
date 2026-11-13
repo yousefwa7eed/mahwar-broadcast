@@ -223,6 +223,22 @@ class PushNotificationService {
           'إشعار جديد',
       body: message.notification?.body,
     );
+
+    // نداء النجدة يرن حتى يُستجاب: أمام المستخدم نفتح شاشة الاستلام فوراً
+    // (الصوت والاهتزاز يبدآن منها)، بخلاف بقية الإشعارات التي تكتفي بالباند.
+    final data = message.data;
+    final type = data['type'] as String?;
+    final orderId = data['order_id'] as String?;
+    if (type == 'sos_request' &&
+        data['screen'] == 'sos_incoming' &&
+        orderId != null &&
+        orderId.isNotEmpty &&
+        pushTargetsUser(data, Supabase.instance.client.auth.currentUser?.id)) {
+      final current = appRouter.routerDelegate.currentConfiguration.uri;
+      if (current.path != '/sos/incoming') {
+        appRouter.push('/sos/incoming?orderId=$orderId');
+      }
+    }
   }
 
   void _onMessageOpened(RemoteMessage message) {
@@ -243,6 +259,16 @@ class PushNotificationService {
     required String type,
     required String role,
   }) {
+    // مسار النجدة الفورية له شاشتاه المستقلتان (الاستلام للمزوّد، والعميل
+    // يتابع من شاشة SOS نفسها).
+    if (type.startsWith('sos_')) {
+      if (role == 'provider') {
+        return type == 'sos_request'
+            ? '/sos/incoming?orderId=$orderId'
+            : '/request/track?orderId=$orderId';
+      }
+      return '/sos?orderId=$orderId';
+    }
     if (role == 'provider') {
       switch (type) {
         case 'new_order':
@@ -270,6 +296,9 @@ class PushNotificationService {
     required String role,
   }) async {
     final route = orderRouteFor(orderId: orderId, type: type, role: role);
+    // شاشات SOS تعرض حالتها النهائية بنفسها (أرقام بديلة/انسحاب)، فلا نحولها
+    // إلى شاشة التتبع لمجرد أن الطلب صار نهائياً.
+    if (type.startsWith('sos_')) return route;
     final finished = await orderIsFinalized(orderId);
     if (finished == true) {
       // الطلب انتهى — تُعرض حالة النهاية وملخّص المعاملة في شاشة التتبع لكلا
@@ -321,6 +350,22 @@ class PushNotificationService {
     final orderId = data['order_id'] as String?;
     final type = data['type'] as String?;
     final deepLink = data['deep_link'] as String?;
+
+    // إشعارات النجدة تفتح شاشات SOS مباشرة (لا صفحة تفاصيل الإشعار):
+    // المزوّد يرى النداء الرنّان، والعميل يرى حالة نداءه.
+    if (type != null &&
+        type.startsWith('sos_') &&
+        orderId != null &&
+        orderId.isNotEmpty) {
+      if (screen == 'sos_incoming') {
+        appRouter.push('/sos/incoming?orderId=$orderId');
+        return;
+      }
+      if (screen == 'sos') {
+        appRouter.push('/sos?orderId=$orderId');
+        return;
+      }
+    }
 
     // 1) رسالة تحمل order_id: كل إشعارات الطلبات تفتح شاشة تفاصيل الإشعار
     //    بالمعرّف (تصميم المرحلة: زر «تفاصيل الطلب» داخل الشاشة يوجّه حسب

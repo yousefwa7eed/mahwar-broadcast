@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/errors/rpc_error_translator.dart';
 import '../../../core/services/sound_effects_service.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/services/app_messenger.dart';
 
 /// نافذة تقييم المزوّد — تُعرض تلقائياً للعميل لحظة اكتمال الطلب.
 /// تلتزم بنفس واجهة [rate_provider] المستخدمة في شاشة التتبع
@@ -42,11 +43,10 @@ class _ProviderRatingDialogState extends State<ProviderRatingDialog> {
     final l10n = AppLocalizations.of(context);
 
     if (_rating == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n?.selectRatingPrompt ?? 'يرجى اختيار تقييم من 1 إلى 5'),
-          backgroundColor: AppColors.error,
-        ),
+      AppMessenger.showToast(
+        context,
+        l10n?.selectRatingPrompt ?? 'يرجى اختيار تقييم من 1 إلى 5',
+        background: AppColors.error,
       );
       return;
     }
@@ -67,23 +67,21 @@ class _ProviderRatingDialogState extends State<ProviderRatingDialog> {
       );
 
       if (mounted) {
-        final messenger = ScaffoldMessenger.of(context);
-        Navigator.of(context).pop();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l10n?.ratingSubmittedThanks ?? 'شكراً لك! تم إرسال تقييمك'),
-            backgroundColor: AppColors.success,
-          ),
+        // التوست يُدرج في Overlay الجذري قبل إغلاق الحوار، فيبقى ظاهراً بعده.
+        AppMessenger.showToast(
+          context,
+          l10n?.ratingSubmittedThanks ?? 'شكراً لك! تم إرسال تقييمك',
+          background: AppColors.success,
         );
+        Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(RpcErrorTranslator.translate(e, l10n)),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, l10n),
+          background: AppColors.error,
         );
       }
     }

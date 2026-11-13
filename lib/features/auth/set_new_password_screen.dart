@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/auth/auth_cubit.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/app_messenger.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import 'widgets/error_dialog.dart';
@@ -69,30 +70,11 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
 
   void _showSuccess() {
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.green,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                l10n?.setNewPasswordSuccess ??
-                    'تم تغيير كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.',
-                style: const TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 13,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    AppMessenger.showToast(
+      context,
+      l10n?.setNewPasswordSuccess ??
+          'تم تغيير كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.',
+      background: AppColors.success,
     );
   }
 

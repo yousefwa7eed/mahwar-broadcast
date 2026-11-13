@@ -6,7 +6,19 @@ import '../../../l10n/app_localizations.dart';
 class OrderStatusIndicator extends StatelessWidget {
   final OrderStatus status;
 
-  const OrderStatusIndicator({super.key, required this.status});
+  /// طلب أُرسل لمزوّد بعينه (وليس طلباً يبحث عن مزوّد) — يغيّر نص الحالة
+  /// pending من «جاري البحث» إلى «تم الإرسال وننتظر رد المزوّد».
+  final bool sentToProvider;
+
+  /// لون مجال الخدمة — يستخدمه عارض السعر والانتظار بدل البرتقالي الثابت.
+  final Color accent;
+
+  const OrderStatusIndicator({
+    super.key,
+    required this.status,
+    this.sentToProvider = false,
+    this.accent = AppColors.orangePrimary,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -54,14 +66,14 @@ class OrderStatusIndicator extends StatelessWidget {
               color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
             ),
           ),
-          if (status == OrderStatus.pending) ...[
+          if (status == OrderStatus.pending && !sentToProvider) ...[
             const SizedBox(height: 16),
-            const SizedBox(
+            SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: AppColors.orangePrimary,
+                color: accent,
               ),
             ),
           ],
@@ -75,7 +87,7 @@ class OrderStatusIndicator extends StatelessWidget {
       case OrderStatus.pending:
         return AppColors.warning;
       case OrderStatus.priced:
-        return AppColors.orangePrimary;
+        return accent;
       case OrderStatus.confirmed:
         return AppColors.success;
       case OrderStatus.rejectedByProvider:
@@ -90,7 +102,9 @@ class OrderStatusIndicator extends StatelessWidget {
   IconData get _statusIcon {
     switch (status) {
       case OrderStatus.pending:
-        return Icons.hourglass_empty_rounded;
+        return sentToProvider
+            ? Icons.send_rounded
+            : Icons.hourglass_empty_rounded;
       case OrderStatus.priced:
         return Icons.request_quote_rounded;
       case OrderStatus.confirmed:
@@ -108,7 +122,9 @@ class OrderStatusIndicator extends StatelessWidget {
   String _statusTitle(AppLocalizations? l10n) {
     switch (status) {
       case OrderStatus.pending:
-        return l10n?.searchingProviderTitle ?? 'جاري البحث عن مزود...';
+        return sentToProvider
+            ? (l10n?.orderSentToProviderTitle ?? 'تم إرسال طلبك للمزوّد')
+            : (l10n?.searchingProviderTitle ?? 'جاري البحث عن مزود...');
       case OrderStatus.priced:
         return l10n?.priceOfferReceived ?? 'تم استلام عرض سعر!';
       case OrderStatus.confirmed:
@@ -127,7 +143,11 @@ class OrderStatusIndicator extends StatelessWidget {
   String _statusSubtitle(AppLocalizations? l10n) {
     switch (status) {
       case OrderStatus.pending:
-        return l10n?.searchingProviderSub ?? 'نبحث عن أقرب مزود خدمة متاح لمساعدتك';
+        return sentToProvider
+            ? (l10n?.orderSentToProviderSub ??
+                'يراجع المزوّد طلبك ويرد بعرض سعر — سيصلك إشعار فور الرد.')
+            : (l10n?.searchingProviderSub ??
+                'نبحث عن أقرب مزود خدمة متاح لمساعدتك');
       case OrderStatus.priced:
         return l10n?.reviewPriceOfferSub ?? 'يمكنك مراجعة عرض السعر والقبول أو الرفض';
       case OrderStatus.confirmed:

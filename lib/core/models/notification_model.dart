@@ -92,6 +92,28 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
   //   rating_received  notificationTitleRatingReceived /
   //                    notificationBodyRatingWithValue | notificationBodyRating
   //   new_message      notificationTitleNewMessage / notificationBodyNewMessage
+  //   price_change_request    notificationTitlePriceChangeRequest /
+  //                    notificationBodyPriceChangeRequest
+  //   price_change_approved   notificationTitlePriceChangeApproved /
+  //                    notificationBodyPriceChangeApproved
+  //   price_change_rejected   notificationTitlePriceChangeRejected /
+  //                    notificationBodyPriceChangeRejected
+  //   price_change_continued  notificationTitlePriceChangeContinued /
+  //                    notificationBodyPriceChangeContinued
+  //   price_change_expired    notificationTitlePriceChangeExpired /
+  //                    notificationBodyPriceChangeExpired (same text for both sides)
+  //   order_withdrawn_after_inspection notificationTitleOrderWithdrawnAfterInspection /
+  //                    notificationBodyOrderWithdrawnAfterInspection
+  //   order_location_required notificationTitleOrderLocationRequired /
+  //                    notificationBodyOrderLocationRequired
+  //   order_cancel_pending    notificationTitleOrderCancelPending /
+  //                    notificationBodyOrderCancelPending
+  //   sos_request      notificationTitleSosRequest / notificationBodySosRequest
+  //   sos_accepted     notificationTitleSosAccepted / notificationBodySosAccepted
+  //   sos_failed       notificationTitleSosFailed / notificationBodySosFailed
+  //   sos_cancelled    notificationTitleSosCancelled / notificationBodySosCancelled
+  //   sos_provider_withdrew notificationTitleSosProviderWithdrew /
+  //                    notificationBodySosProviderWithdrew
   //   broadcast        metadata.title_en|title and metadata.body_en|body,
   //                    fallback notificationTitleBroadcast + empty body
   //   default          notificationTitleDefault / notificationBodyDefault
@@ -183,6 +205,36 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationTitleRatingReceived;
       case 'new_message':
         return texts.notificationTitleNewMessage;
+      case 'price_change_request':
+        return texts.notificationTitlePriceChangeRequest;
+      case 'price_change_approved':
+        return texts.notificationTitlePriceChangeApproved;
+      case 'price_change_rejected':
+        return texts.notificationTitlePriceChangeRejected;
+      case 'price_change_continued':
+        return texts.notificationTitlePriceChangeContinued;
+      case 'price_change_expired':
+        return texts.notificationTitlePriceChangeExpired;
+      case 'order_withdrawn_after_inspection':
+        return texts.notificationTitleOrderWithdrawnAfterInspection;
+      case 'order_location_required':
+        return texts.notificationTitleOrderLocationRequired;
+      case 'order_cancel_pending':
+        return texts.notificationTitleOrderCancelPending;
+      case 'sos_request':
+        return texts.notificationTitleSosRequest;
+      case 'sos_accepted':
+        return texts.notificationTitleSosAccepted;
+      case 'sos_failed':
+        return texts.notificationTitleSosFailed;
+      case 'sos_cancelled':
+        return texts.notificationTitleSosCancelled;
+      case 'sos_provider_withdrew':
+        return texts.notificationTitleSosProviderWithdrew;
+      case 'account_warning':
+        return texts.notificationTitleAccountWarning;
+      case 'report_reviewed':
+        return texts.notificationTitleReportReviewed;
       default:
         return texts.notificationTitleDefault;
     }
@@ -206,6 +258,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         meta == null ? null : _nonEmpty(meta['provider_name'] as String?);
     final by = meta == null ? null : _nonEmpty(meta['by'] as String?);
     final price = meta?['price'];
+    final oldPrice = meta?['old_price'];
+    final newPrice = meta?['new_price'];
     final rating = meta?['rating'];
     final serviceName = _localizedServiceName(texts);
     final currency = texts.egp;
@@ -261,6 +315,46 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationBodyShiftEnded;
       case 'new_message':
         return texts.notificationBodyNewMessage;
+      case 'price_change_request':
+        return texts.notificationBodyPriceChangeRequest(
+          '$oldPrice',
+          '$newPrice',
+          currency,
+        );
+      case 'price_change_approved':
+        return texts.notificationBodyPriceChangeApproved('$newPrice', currency);
+      case 'price_change_rejected':
+        return texts.notificationBodyPriceChangeRejected('$newPrice', currency);
+      case 'price_change_continued':
+        return texts.notificationBodyPriceChangeContinued('$price', currency);
+      case 'price_change_expired':
+        return texts.notificationBodyPriceChangeExpired;
+      case 'order_withdrawn_after_inspection':
+        return texts.notificationBodyOrderWithdrawnAfterInspection;
+      case 'order_location_required':
+        return texts.notificationBodyOrderLocationRequired;
+      case 'order_cancel_pending':
+        return texts.notificationBodyOrderCancelPending;
+      case 'sos_request':
+        return texts.notificationBodySosRequest;
+      case 'sos_accepted':
+        return texts.notificationBodySosAccepted;
+      case 'sos_failed':
+        return texts.notificationBodySosFailed;
+      case 'sos_cancelled':
+        return texts.notificationBodySosCancelled;
+      case 'sos_provider_withdrew':
+        return texts.notificationBodySosProviderWithdrew;
+      case 'account_warning':
+        // الرسالة اللي كتبها الأدمن بنفسه هي الأدق؛ الافتراضي للمراجعة السريعة.
+        return meta == null
+            ? texts.notificationBodyAccountWarning
+            : (_nonEmpty(meta['note'] as String?) ??
+                  texts.notificationBodyAccountWarning);
+      case 'report_reviewed':
+        return meta?['decision'] == 'confirmed'
+            ? texts.notificationBodyReportReviewedConfirmed
+            : texts.notificationBodyReportReviewedDismissed;
       default:
         return texts.notificationBodyDefault;
     }
@@ -288,6 +382,32 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return Icons.alarm_off_rounded;
       case 'new_message':
         return Icons.chat_rounded;
+      case 'price_change_request':
+      case 'price_change_approved':
+      case 'price_change_rejected':
+      case 'price_change_continued':
+      case 'price_change_expired':
+        return Icons.price_change_rounded;
+      case 'order_withdrawn_after_inspection':
+        return Icons.person_off_rounded;
+      case 'order_location_required':
+        return Icons.location_off_rounded;
+      case 'order_cancel_pending':
+        return Icons.warning_amber_rounded;
+      case 'sos_request':
+        return Icons.emergency_share_rounded;
+      case 'sos_accepted':
+        return Icons.check_circle_rounded;
+      case 'sos_failed':
+        return Icons.cancel_rounded;
+      case 'sos_cancelled':
+        return Icons.stop_circle_rounded;
+      case 'sos_provider_withdrew':
+        return Icons.person_off_rounded;
+      case 'account_warning':
+        return Icons.gpp_maybe_rounded;
+      case 'report_reviewed':
+        return Icons.fact_check_rounded;
       case 'broadcast':
         return Icons.campaign_rounded;
       default:
@@ -312,6 +432,29 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return AppColors.notifPending;
       case 'rating_received':
         return AppColors.notifRating;
+      case 'price_change_request':
+        return AppColors.notifPending;
+      case 'order_location_required':
+      case 'order_cancel_pending':
+        return AppColors.notifPending;
+      case 'price_change_approved':
+      case 'price_change_continued':
+        return AppColors.notifSuccess;
+      case 'price_change_rejected':
+      case 'order_withdrawn_after_inspection':
+        return AppColors.notifDanger;
+      case 'sos_request':
+        return AppColors.notifPending;
+      case 'sos_accepted':
+        return AppColors.notifSuccess;
+      case 'sos_failed':
+      case 'sos_provider_withdrew':
+      case 'account_warning':
+        return AppColors.notifDanger;
+      case 'sos_cancelled':
+        return AppColors.notifDefault;
+      case 'price_change_expired':
+        return AppColors.notifDefault;
       case 'shift_started':
         return AppColors.notifSuccess;
       case 'shift_ended':

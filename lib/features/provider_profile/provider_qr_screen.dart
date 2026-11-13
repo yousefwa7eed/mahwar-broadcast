@@ -13,6 +13,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/models/provider_details.dart';
 import '../../l10n/app_localizations.dart';
 import 'provider_deep_link.dart';
+import '../../core/services/app_messenger.dart';
 
 /// شاشة رمز QR الخاص بالمزوّد: الرمز يفتح ملفه العام عند المسح، ويمكن
 /// مشاركة الصورة أو حفظها لطباعتها على واجهة المحل.
@@ -100,13 +101,10 @@ class _ProviderQrScreenState extends State<ProviderQrScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n?.providerQrShareFailed ?? 'تعذّر مشاركة الصورة',
-          ),
-          backgroundColor: AppColors.error,
-        ),
+      AppMessenger.showToast(
+        context,
+        l10n?.providerQrShareFailed ?? 'تعذّر مشاركة الصورة',
+        background: AppColors.error,
       );
     } finally {
       if (mounted) setState(() => _isSharing = false);

@@ -1,0 +1,52 @@
+/// حدود "صمت المزوّد" أثناء الطلب المؤكَّد — منطق نقي قابل للاختبار.
+///
+/// إشارة الحياة الوحيدة المتاحة هي آخر صف في `order_provider_locations`،
+/// وغيابها احتمال لا حكم (المزوّد قد يكون سائقًا والتطبيق في جيبه). لذلك
+/// العتبات متسامحة ومقسّمة:
+///  * 5 دقائق: تنبيه دفع للمزوّد وحده (يطابق شرط حداثة الموقع في
+///    `provider_complete_order`).
+///  * 8 دقائق: تحذير للعميل في الكارت وشاشة التتبع.
+///  * 15 دقيقة: يصبح للعميل حق الإلغاء، والخدمة ترسل إنذارًا أخيرًا للمزوّد.
+///
+/// نفس الأرقام مثبّتة في `flag_stalled_provider_orders` و
+/// `owner_cancel_confirmed_order` — أي تعديل هنا يلزمه تعديل هناك.
+library;
+
+class ProviderSilence {
+  ProviderSilence._();
+
+  static const Duration firstNudge = Duration(minutes: 5);
+  static const Duration ownerWarning = Duration(minutes: 8);
+  static const Duration ownerCanCancel = Duration(minutes: 15);
+
+  /// مدة الصمت: من آخر نقطة موقع، أو من لحظة التأكيد لو لم تصل أي نقطة.
+  /// القيمة السالبة (ساعة جهاز متقدمة) تُقصّ إلى صفر.
+  static Duration since({
+    DateTime? lastLocationAt,
+    DateTime? confirmedAt,
+    DateTime? now,
+  }) {
+    final reference = lastLocationAt ?? confirmedAt;
+    if (reference == null) return Duration.zero;
+    final difference = (now ?? DateTime.now()).toUtc().difference(
+      reference.toUtc(),
+    );
+    return difference.isNegative ? Duration.zero : difference;
+  }
+
+  static bool warnsOwner({
+    DateTime? lastLocationAt,
+    DateTime? confirmedAt,
+    DateTime? now,
+  }) =>
+      since(lastLocationAt: lastLocationAt, confirmedAt: confirmedAt, now: now) >=
+      ownerWarning;
+
+  static bool allowsOwnerCancel({
+    DateTime? lastLocationAt,
+    DateTime? confirmedAt,
+    DateTime? now,
+  }) =>
+      since(lastLocationAt: lastLocationAt, confirmedAt: confirmedAt, now: now) >=
+      ownerCanCancel;
+}

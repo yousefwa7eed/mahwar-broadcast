@@ -108,11 +108,12 @@ class CarsSectionState extends State<CarsSection> {
       final generation = existing.generation;
       final trim = existing.trim;
       final color = existing.color;
+      // اللون قد يكون فارغاً في سيارة قديمة؛ لا يمنع فتح المعالج — يُطلب
+      // اختياره خطوةً داخل المعالج قبل الحفظ.
       if (brand == null ||
           model == null ||
           generation == null ||
-          trim == null ||
-          color == null) {
+          trim == null) {
         _showMessage(
           l10n?.vehicleCatalogLoadFailed ??
               'تعذّر تحميل كتالوج السيارات، تحقق من الاتصال وحاول مرة أخرى',

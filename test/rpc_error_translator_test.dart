@@ -184,6 +184,42 @@ void main() {
     });
   });
 
+  group('RpcErrorTranslator — provider-silence codes', () {
+    test('PROVIDER_NOT_STALLED explains why cancel was refused', () {
+      final error = _pg('PROVIDER_NOT_STALLED', code: 'P0001');
+      expect(
+        RpcErrorTranslator.translate(error, null),
+        contains('آخر تحديث لموقع المزوّد حديث'),
+      );
+      expect(
+        RpcErrorTranslator.translate(error, AppLocalizationsEn()),
+        contains("The provider's location is recent"),
+      );
+    });
+
+    test('ORDER_NOT_CONFIRMED asks the user to refresh', () {
+      final error = _pg('ORDER_NOT_CONFIRMED', code: 'P0001');
+      expect(
+        RpcErrorTranslator.translate(error, null),
+        contains('لم يعد في حالة مؤكدة'),
+      );
+      expect(
+        RpcErrorTranslator.translate(error, AppLocalizationsEn()),
+        contains('no longer confirmed'),
+      );
+    });
+
+    test('both codes are distinct from the generic fallback', () {
+      for (final code in ['PROVIDER_NOT_STALLED', 'ORDER_NOT_CONFIRMED']) {
+        expect(
+          RpcErrorTranslator.translate(_pg(code, code: 'P0001'), null),
+          isNot('حدث خطأ في الاتصال، حاول مرة أخرى.'),
+          reason: code,
+        );
+      }
+    });
+  });
+
   group('RpcErrorTranslator — unknown errors', () {
     test('returns a generic message per language', () {
       expect(

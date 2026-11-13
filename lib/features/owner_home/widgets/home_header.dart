@@ -5,6 +5,7 @@ import '../../../core/auth/profile_cubit.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/avatar_config.dart';
 import '../../../core/widgets/profile_name_text.dart';
+import '../../../core/widgets/ringing_bell_icon.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -122,13 +123,7 @@ class HomeHeader extends StatelessWidget {
               children: [
                 IconButton(
                   onPressed: onNotificationTap,
-                  icon: Icon(
-                    Icons.notifications_outlined,
-                    size: 28,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
-                  ),
+                  icon: RingingBellIcon(unreadCount: unreadNotifications),
                 ),
                 if (unreadNotifications > 0)
                   Positioned(

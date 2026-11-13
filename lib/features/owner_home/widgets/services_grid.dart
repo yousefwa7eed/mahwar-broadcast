@@ -23,7 +23,7 @@ const List<ServiceCategory> kServiceCategories = [
     id: 'crane',
     nameAr: 'ونش S.O.S',
     nameEn: 'Crane S.O.S',
-    icon: Icons.fire_truck_outlined,
+    icon: Icons.fire_truck_rounded,
     color: Color(0xFFFF6B00),
   ),
   ServiceCategory(
@@ -37,7 +37,7 @@ const List<ServiceCategory> kServiceCategories = [
     id: 'fuel',
     nameAr: 'تزويد بنزين',
     nameEn: 'Fuel Delivery',
-    icon: Icons.local_gas_station_outlined,
+    icon: Icons.local_gas_station_rounded,
     color: Color(0xFF007BFF),
   ),
   ServiceCategory(
@@ -71,6 +71,7 @@ class ServicesGrid extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // العنوان خارج الإطار — الإطار يضمّ شبكة الأزرار وحدها.
           Text(
             l10n?.emergencyServices ?? 'خدمات الطوارئ',
             style: TextStyle(
@@ -82,25 +83,39 @@ class ServicesGrid extends StatelessWidget {
                   : AppColors.lightTextPrimary,
             ),
           ),
-          const SizedBox(height: 12),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.85,
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkCard : AppColors.lightCard,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+              ),
             ),
-            itemCount: kServiceCategories.length,
-            itemBuilder: (context, index) {
-              final service = kServiceCategories[index];
-              return _ServiceCard(
-                service: service,
-                isDark: isDark,
-                onTap: () => onServiceTap(service),
-              );
-            },
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.95,
+              ),
+              // خمس خدمات + مربع «قريباً» = صفّان كاملان بثلاثة أعمدة.
+              itemCount: kServiceCategories.length + 1,
+              itemBuilder: (context, index) {
+                if (index == kServiceCategories.length) {
+                  return _ComingSoonCard(isDark: isDark, l10n: l10n);
+                }
+                final service = kServiceCategories[index];
+                return _ServiceCard(
+                  service: service,
+                  isDark: isDark,
+                  onTap: () => onServiceTap(service),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -123,24 +138,9 @@ class _ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkCard : AppColors.lightCard,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        // ارتفاع الخلية يتبع عرضها (aspectRatio) ويزيد نصُّها مع تكبير حجم
-        // النظام؛ عند عدم الاتساع نُصغّر المحتوى بدل فيض RenderFlex (كان يفيض
-        // 5.6px على عرض 320 مع حجم 1.3).
+      behavior: HitTestBehavior.opaque,
+      child: _TileSurface(
+        isDark: isDark,
         child: LayoutBuilder(
           builder: (context, constraints) => FittedBox(
             fit: BoxFit.scaleDown,
@@ -153,10 +153,16 @@ class _ServiceCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: service.color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      // نمط iOS: أيقونة بيضاء فوق تدرّج مطفي بلون الخدمة نفسه —
+                      // التمييز يأتي من درجة اللون، لا من لمعانه.
+                      borderRadius: BorderRadius.circular(13),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: _mutedGradient(service.color, isDark: isDark),
+                      ),
                     ),
-                    child: Icon(service.icon, color: service.color, size: 28),
+                    child: Icon(service.icon, color: Colors.white, size: 28),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -181,4 +187,127 @@ class _ServiceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// سطح الزر: حافة بتدرّج فاتح أعلى-يسار وغامق أسفل-يمين توحي بالبروز،
+/// وتعبئة بتدرّج خفيف من الداخل. عمق بالضوء والظل فقط — بلا gloss ولا ظل قوي.
+class _TileSurface extends StatelessWidget {
+  final bool isDark;
+  final Widget child;
+
+  const _TileSurface({required this.isDark, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(1),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0xFF45484D), Color(0xFF26282B)]
+              : const [Color(0xFFFFFFFF), Color(0xFFDFE3E8)],
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF26292D), Color(0xFF1A1C1F)]
+                : const [Color(0xFFFFFFFF), Color(0xFFF2F4F7)],
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// مربع «قريباً المزيد من الخدمات»: يكمل شكل الشبكة صفّين بثلاثة أعمدة،
+/// ولا يُنقر — لونه وأيقونته أهدأ من الخدمات الفعلية حتى لا يبدو خدمة متاحة.
+class _ComingSoonCard extends StatelessWidget {
+  final bool isDark;
+  final AppLocalizations? l10n;
+
+  const _ComingSoonCard({required this.isDark, required this.l10n});
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+
+    return _TileSurface(
+      isDark: isDark,
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(13),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        muted.withValues(alpha: isDark ? 0.18 : 0.12),
+                        muted.withValues(alpha: 0.05),
+                      ],
+                    ),
+                    border: Border.all(
+                      color: muted.withValues(alpha: isDark ? 0.18 : 0.12),
+                    ),
+                  ),
+                  child: Icon(Icons.more_horiz_rounded, color: muted, size: 28),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n?.comingSoonMoreServices ?? 'قريباً المزيد من الخدمات',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// تدرّج مطفي مشتق من لون الخدمة: نُطفئ التشبّع ونرفع الإضاءة في الطرف الفاتح،
+/// فيبقى لكل خدمة لونها المميّز دون لمعان — والأبيض هو ما يبرز فوقه.
+List<Color> _mutedGradient(Color base, {required bool isDark}) {
+  final hsl = HSLColor.fromColor(base);
+  final light = hsl
+      .withLightness((hsl.lightness + 0.18).clamp(0.0, 1.0))
+      .withSaturation((hsl.saturation * 0.78).clamp(0.0, 1.0))
+      .toColor();
+  final deep = hsl
+      .withLightness((hsl.lightness + 0.03).clamp(0.0, 1.0))
+      .withSaturation((hsl.saturation * 0.70).clamp(0.0, 1.0))
+      .toColor();
+
+  // في الوضع الداكن نهدّئ الشفافية قليلاً ليندمج التدرّج مع سطح الزر الداكن.
+  if (!isDark) return [light, deep];
+  return [
+    light.withValues(alpha: 0.85),
+    deep.withValues(alpha: 0.85),
+  ];
 }

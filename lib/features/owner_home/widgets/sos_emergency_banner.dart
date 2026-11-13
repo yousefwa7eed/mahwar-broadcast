@@ -5,7 +5,10 @@ import '../../../l10n/app_localizations.dart';
 class SosEmergencyBanner extends StatelessWidget {
   final VoidCallback? onPressed;
 
-  const SosEmergencyBanner({super.key, this.onPressed});
+  /// طلب نشط قائم: يتحول الزر للأزرق ويفتح متابعة الطلب بدل نداء جديد.
+  final bool isActive;
+
+  const SosEmergencyBanner({super.key, this.onPressed, this.isActive = false});
 
   @override
   Widget build(BuildContext context) {
@@ -19,17 +22,23 @@ class SosEmergencyBanner extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFF6B00), Color(0xFFFF3B00)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: isActive
+                ? AppColors.sosBlueGradient
+                : const LinearGradient(
+                    colors: [Color(0xFFFF6B00), Color(0xFFFF3B00)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.orangePrimary.withValues(alpha: 0.4),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                // ظل منتشر هادي بدل الهالة البرتقالية القوية التي كانت
+                // ترسم شريطاً بلون البيج تحت البانر.
+                color: (isActive ? AppColors.sosBlue : AppColors.orangePrimary)
+                    .withValues(alpha: 0.18),
+                blurRadius: 26,
+                spreadRadius: -8,
+                offset: const Offset(0, 12),
               ),
             ],
           ),
@@ -41,8 +50,10 @@ class SosEmergencyBanner extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
-                  Icons.emergency_share_rounded,
+                child: Icon(
+                  isActive
+                      ? Icons.shield_moon_rounded
+                      : Icons.emergency_share_rounded,
                   color: Colors.white,
                   size: 32,
                 ),
@@ -53,7 +64,9 @@ class SosEmergencyBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n?.sosEmergency ?? 'S.O.S طوارئ',
+                      isActive
+                          ? (l10n?.sosActiveTitle ?? 'لديك طلب نجدة نشط')
+                          : (l10n?.sosEmergency ?? 'S.O.S طوارئ'),
                       style: TextStyle(
                         fontFamily: 'Zain',
                         fontSize: 22,
@@ -63,7 +76,9 @@ class SosEmergencyBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      l10n?.sosTapForHelp ?? 'اضغط للحصول على نجدة فورية',
+                      isActive
+                          ? (l10n?.sosActiveSubtitle ?? 'اضغط لمتابعة الطلب')
+                          : (l10n?.sosTapForHelp ?? 'اضغط للحصول على نجدة فورية'),
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 13,

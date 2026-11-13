@@ -15,6 +15,8 @@ class CarSelectorWidget extends StatelessWidget {
     this.loadFailed = false,
     required this.onRetry,
     required this.onManageCars,
+    this.embedded = false,
+    this.accentColor = AppColors.orangePrimary,
   });
 
   final List<VehicleSummary> vehicles;
@@ -24,11 +26,46 @@ class CarSelectorWidget extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onManageCars;
 
+  /// لون الخدمة الحالية — يُطبَّق على التحديد والأيقونات داخل القسم.
+  final Color accentColor;
+
+  /// داخل الكارت المجمّع: بلا عنوان داخلي وبلا إطار حول الصف — القسم كله
+  /// صف واحد في الكارت الكبير، فلا تظهر بطاقة داخل بطاقة.
+  final bool embedded;
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final l10n = AppLocalizations.of(context);
+
+    final body = loadFailed
+        ? _NoticeCard(
+            icon: Icons.cloud_off_rounded,
+            color: AppColors.error,
+            message: l10n?.vehicleCatalogLoadFailed ??
+                'تعذّر تحميل كتالوج السيارات، تحقق من الاتصال وحاول مرة أخرى',
+            actionLabel: l10n?.retry ?? 'إعادة المحاولة',
+            onAction: onRetry,
+          )
+        : vehicles.isEmpty
+            ? _NoticeCard(
+                icon: Icons.info_outline,
+                color: AppColors.warning,
+                message: l10n?.noCarAdded ??
+                    'لم تقم بإضافة سيارة بعد. أضف سيارة من الملف الشخصي أولاً.',
+                actionLabel: l10n?.manageCars ?? 'إدارة السيارات',
+                onAction: onManageCars,
+              )
+            : _SelectedVehicleTile(
+                vehicle: selectedVehicle,
+                isArabic: isArabic,
+                flat: embedded,
+                accentColor: accentColor,
+                onTap: () => _showVehicleSheet(context, isArabic),
+              );
+
+    if (embedded) return body;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,37 +96,14 @@ class CarSelectorWidget extends StatelessWidget {
                 ),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.orangePrimary,
+                foregroundColor: accentColor,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        if (loadFailed)
-          _NoticeCard(
-            icon: Icons.cloud_off_rounded,
-            color: AppColors.error,
-            message: l10n?.vehicleCatalogLoadFailed ??
-                'تعذّر تحميل كتالوج السيارات، تحقق من الاتصال وحاول مرة أخرى',
-            actionLabel: l10n?.retry ?? 'إعادة المحاولة',
-            onAction: onRetry,
-          )
-        else if (vehicles.isEmpty)
-          _NoticeCard(
-            icon: Icons.info_outline,
-            color: AppColors.warning,
-            message: l10n?.noCarAdded ??
-                'لم تقم بإضافة سيارة بعد. أضف سيارة من الملف الشخصي أولاً.',
-            actionLabel: l10n?.manageCars ?? 'إدارة السيارات',
-            onAction: onManageCars,
-          )
-        else
-          _SelectedVehicleTile(
-            vehicle: selectedVehicle,
-            isArabic: isArabic,
-            onTap: () => _showVehicleSheet(context, isArabic),
-          ),
+        body,
       ],
     );
   }
@@ -138,12 +152,12 @@ class CarSelectorWidget extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.orangePrimary.withValues(alpha: 0.08)
+                                ? accentColor.withValues(alpha: 0.08)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isSelected
-                                  ? AppColors.orangePrimary.withValues(alpha: 0.5)
+                                  ? accentColor.withValues(alpha: 0.5)
                                   : (isDark
                                       ? AppColors.darkBorder
                                       : AppColors.lightBorder),
@@ -154,9 +168,9 @@ class CarSelectorWidget extends StatelessWidget {
                               if (summary.brand != null)
                                 BrandLogo(brand: summary.brand!, size: 40)
                               else
-                                const Icon(
+                                Icon(
                                   Icons.directions_car_rounded,
-                                  color: AppColors.orangePrimary,
+                                  color: accentColor,
                                 ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -191,9 +205,9 @@ class CarSelectorWidget extends StatelessWidget {
                                 ),
                               ),
                               if (isSelected)
-                                const Icon(
+                                Icon(
                                   Icons.check_circle_rounded,
-                                  color: AppColors.orangePrimary,
+                                  color: accentColor,
                                   size: 20,
                                 ),
                             ],
@@ -218,17 +232,88 @@ class _SelectedVehicleTile extends StatelessWidget {
     required this.vehicle,
     required this.isArabic,
     required this.onTap,
+    this.flat = false,
+    this.accentColor = AppColors.orangePrimary,
   });
 
   final VehicleSummary? vehicle;
   final bool isArabic;
   final VoidCallback onTap;
+  final bool flat;
+  final Color accentColor;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     final selected = vehicle;
+
+    final content = Row(
+      children: [
+        if (selected?.brand != null)
+          BrandLogo(brand: selected!.brand!, size: 44)
+        else
+          Icon(
+            Icons.directions_car_rounded,
+            color: accentColor,
+            size: 26,
+          ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                selected?.title(isArabic) ?? (l10n?.selectCar ?? 'اختر السيارة'),
+                style: TextStyle(
+                  fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: selected == null
+                      ? (isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary)
+                      : (isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary),
+                ),
+              ),
+              if (selected?.subtitle(isArabic) != null)
+                Text(
+                  selected!.subtitle(isArabic)!,
+                  style: TextStyle(
+                    fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                    fontSize: 12,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Icon(
+          isArabic
+              ? Icons.keyboard_arrow_left_rounded
+              : Icons.keyboard_arrow_right_rounded,
+          color: accentColor,
+        ),
+      ],
+    );
+
+    if (flat) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+            child: content,
+          ),
+        ),
+      );
+    }
 
     return Material(
       color: Colors.transparent,
@@ -244,59 +329,7 @@ class _SelectedVehicleTile extends StatelessWidget {
               color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
             ),
           ),
-          child: Row(
-            children: [
-              if (selected?.brand != null)
-                BrandLogo(brand: selected!.brand!, size: 44)
-              else
-                const Icon(
-                  Icons.directions_car_rounded,
-                  color: AppColors.orangePrimary,
-                  size: 26,
-                ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      selected?.title(isArabic) ??
-                          (l10n?.selectCar ?? 'اختر السيارة'),
-                      style: TextStyle(
-                        fontFamily: isArabic ? 'Cairo' : 'Poppins',
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: selected == null
-                            ? (isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary)
-                            : (isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.lightTextPrimary),
-                      ),
-                    ),
-                    if (selected?.subtitle(isArabic) != null)
-                      Text(
-                        selected!.subtitle(isArabic)!,
-                        style: TextStyle(
-                          fontFamily: isArabic ? 'Cairo' : 'Poppins',
-                          fontSize: 12,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Icon(
-                isArabic
-                    ? Icons.keyboard_arrow_left_rounded
-                    : Icons.keyboard_arrow_right_rounded,
-                color: AppColors.orangePrimary,
-              ),
-            ],
-          ),
+          child: content,
         ),
       ),
     );

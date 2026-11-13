@@ -54,6 +54,55 @@ const simpleCases: Array<[string, string, string, string, string]> = [
   ],
   ["new_message", "رسالة جديدة", "وصلتك رسالة جديدة", "New message", "You received a new message"],
   [
+    "price_change_expired",
+    "انتهت مهلة تعديل السعر",
+    "انتهت مهلة الرد على طلب تعديل السعر — يمكن للمزوّد الإكمال بالسعر الأصلي أو الانسحاب.",
+    "Price change expired",
+    "The response window for the price change expired — the provider can continue at the original price or withdraw.",
+  ],
+  [
+    "order_withdrawn_after_inspection",
+    "اعتذر المزوّد عن الطلب",
+    "انسحب المزوّد بعد الكشف على المشكلة. يمكنك اختيار مزوّد آخر لإكمال الطلب.",
+    "Provider withdrew",
+    "The provider withdrew after inspecting the problem. You can choose another provider to complete the order.",
+  ],
+  [
+    "sos_request",
+    "نداء نجدة فوري",
+    "عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.",
+    "Instant rescue call",
+    "A nearby owner needs a tow truck now. Accept or decline immediately.",
+  ],
+  [
+    "sos_accepted",
+    "مزوّد في طريقك",
+    "تم قبول طلب النجدة، سيتصل بك المزوّد.",
+    "A provider is on the way",
+    "Your rescue request was accepted. The provider will call you.",
+  ],
+  [
+    "sos_failed",
+    "لا يوجد مزوّد متاح",
+    "لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.",
+    "No provider available",
+    "No provider answered the rescue call. Try one of the suggested tow numbers.",
+  ],
+  [
+    "sos_cancelled",
+    "أُلغي طلب النجدة",
+    "ألغى العميل طلب النجدة.",
+    "Rescue request cancelled",
+    "The owner cancelled the rescue request.",
+  ],
+  [
+    "sos_provider_withdrew",
+    "انسحب المزوّد",
+    "اعتذر المزوّد عن طلب النجدة. جرّب مزوّداً آخر أو اتصل بالأرقام المقترحة.",
+    "Provider withdrew",
+    "The provider withdrew from the rescue request. Try another provider or call one of the suggested numbers.",
+  ],
+  [
     "some_unknown_type",
     "إشعار جديد",
     "يوجد تحديث جديد لتطبيق محور",
@@ -217,6 +266,52 @@ test("rating_received with and without value (including 0)", () => {
   assert.deepEqual(buildTitleBody("rating_received", {}, "en"), {
     title: "New rating",
     body: "You received a new rating",
+  });
+});
+
+test("price revision types render the amounts in both languages", () => {
+  assert.deepEqual(
+    buildTitleBody("price_change_request", { old_price: 200, new_price: 350 }, "ar"),
+    {
+      title: "طلب تعديل السعر",
+      body: "المزوّد طلب تعديل السعر من 200 ج.م إلى 350 ج.م. راجع السبب وقرّر خلال 10 دقائق.",
+    },
+  );
+  assert.deepEqual(
+    buildTitleBody("price_change_request", { old_price: 200, new_price: 350 }, "en"),
+    {
+      title: "Price change request",
+      body:
+        "The provider asked to change the price from 200 EGP to 350 EGP. Review the reason and decide within 10 minutes.",
+    },
+  );
+
+  assert.deepEqual(buildTitleBody("price_change_approved", { new_price: 350 }, "ar"), {
+    title: "تمت الموافقة على تعديل السعر",
+    body: "وافق العميل على السعر الجديد 350 ج.م — أكمل التنفيذ",
+  });
+  assert.deepEqual(buildTitleBody("price_change_approved", { new_price: 350 }, "en"), {
+    title: "Price change approved",
+    body: "The customer approved the new price of 350 EGP — continue the job",
+  });
+
+  assert.deepEqual(buildTitleBody("price_change_rejected", { new_price: 350 }, "ar"), {
+    title: "تم رفض تعديل السعر",
+    body: "رفض العميل السعر الجديد 350 ج.م. اختر: أكمل بالسعر الأصلي أو انسحب.",
+  });
+  assert.deepEqual(buildTitleBody("price_change_rejected", { new_price: 350 }, "en"), {
+    title: "Price change rejected",
+    body:
+      "The customer rejected the new price of 350 EGP. Choose: continue at the original price or withdraw.",
+  });
+
+  assert.deepEqual(buildTitleBody("price_change_continued", { price: 200 }, "ar"), {
+    title: "المزوّد سيكمل العمل",
+    body: "أبلغ المزوّد أنه سيكمل بالسعر الأصلي 200 ج.م",
+  });
+  assert.deepEqual(buildTitleBody("price_change_continued", { price: 200 }, "en"), {
+    title: "Provider will continue",
+    body: "The provider confirmed they will continue at the original price of 200 EGP",
   });
 });
 

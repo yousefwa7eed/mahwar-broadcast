@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mahwar/l10n/app_localizations.dart';
+import '../../core/auth/profile_cubit.dart';
+import '../../core/auth/role_gate.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../core/settings/app_settings_state.dart';
@@ -509,6 +511,136 @@ class PrivacyScreen extends StatelessWidget {
       ],
       accentColor: const Color(0xFF1E1E1E),
       headerIcon: Icons.shield_rounded,
+    );
+  }
+}
+
+// ──────────────────────────────────────────
+//  Usage Standards Screen (role-aware)
+// ──────────────────────────────────────────
+
+/// المعايير اللي بيحاسب عليها الأدمن عند تأكيد شكوى. المحتوى بيتغير حسب
+/// `profiles.role` — مالك سيارة له التزاماته، ومقدّم الخدمة له التزاماته.
+class StandardsScreen extends StatelessWidget {
+  const StandardsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = context.watch<ProfileCubit>().state;
+    final role = state is ProfileLoaded
+        ? AppRole.tryParse(state.profile.role)
+        : null;
+    final isProvider = role == AppRole.provider;
+
+    final sections = isProvider
+        ? [
+            _LegalSection(
+              number: '1',
+              title: l10n?.standardsProviderRule1Title ?? 'سعر صادق',
+              content: l10n?.standardsProviderRule1Body ??
+                  'اذكر في عرض السعر كل التكاليف المتوقعة. تغيير السعر عند الوصول بعد التأكيد مخالفة.',
+            ),
+            _LegalSection(
+              number: '2',
+              title: l10n?.standardsProviderRule2Title ?? 'حضور في الميعاد',
+              content: l10n?.standardsProviderRule2Body ??
+                  'اقبل الطلبات اللي تقدر توصلها في الميعاد اللي كتبته. الرفض بعد القبول أو عدم الحضور يضر العميل.',
+            ),
+            _LegalSection(
+              number: '3',
+              title: l10n?.standardsProviderRule3Title ?? 'موقعك محدّث',
+              content: l10n?.standardsProviderRule3Body ??
+                  'سيب التطبيق مفتوحًا وخدمة الموقع شغالة وأنت متصل، عشان الطلبات توصلك بدقة.',
+            ),
+            _LegalSection(
+              number: '4',
+              title: l10n?.standardsProviderRule4Title ?? 'مطابقة العرض للخدمة',
+              content: l10n?.standardsProviderRule4Body ??
+                  'الصور والملاحظات لازم تعكس الحالة الحقيقية للمشكلة والخدمة اللي هتقدمها.',
+            ),
+            _LegalSection(
+              number: '5',
+              title: l10n?.standardsProviderRule5Title ?? 'احترام العميل',
+              content: l10n?.standardsProviderRule5Body ??
+                  'ممنوع السب أو التهديد أو الإلحاح خارج نطاق الطلب.',
+            ),
+            _LegalSection(
+              number: '6',
+              title: l10n?.standardsProviderRule6Title ?? 'خصوصية بيانات العميل',
+              content: l10n?.standardsProviderRule6Body ??
+                  'رقم العميل وبياناته تُستخدم لتنفيذ الطلب فقط، وممنوع حفظها أو مشاركتها أو مراسلته بعد انتهاء الطلب.',
+            ),
+            _LegalSection(
+              number: '7',
+              title: l10n?.standardsProviderRule7Title ??
+                  'توثيق الخدمة داخل الطلب',
+              content: l10n?.standardsProviderRule7Body ??
+                  'نفّذ الخدمة داخل الطلب المسجّل في محور. إلغاء الطلب وتحويله لاتفاق خارج المنصة يمنع حماية الطرفين.',
+            ),
+            _LegalSection(
+              number: '8',
+              title: l10n?.standardsReviewTitle ?? 'المراجعة والإجراءات',
+              content: l10n?.standardsReviewNote ??
+                  'إدارة محور تراجع كل بلاغ بنفسها قبل أي إجراء، والتحذير لا يُرسل إلا بعد تأكيد البلاغ.',
+            ),
+          ]
+        : [
+            _LegalSection(
+              number: '1',
+              title: l10n?.standardsOwnerRule1Title ?? 'وصف صادق للمشكلة',
+              content: l10n?.standardsOwnerRule1Body ??
+                  'اكتب وصفًا حقيقيًا للمشكلة والموقع. البلاغات الكاذبة تضر المزوّدين وتعرّض حسابك للتحذير.',
+            ),
+            _LegalSection(
+              number: '2',
+              title: l10n?.standardsOwnerRule2Title ?? 'التزام بالميعاد',
+              content: l10n?.standardsOwnerRule2Body ??
+                  'خلّي هاتفك متاحًا للرد على المزوّد، ولو مش هتقدر تستقبله ألغِ الطلب قبل تأكيد السعر.',
+            ),
+            _LegalSection(
+              number: '3',
+              title: l10n?.standardsOwnerRule3Title ?? 'حدود الطلبات النشطة',
+              content: l10n?.standardsOwnerRule3Body ??
+                  'التزم بحدود الطلبات النشطة. الطلبات الزائدة في نفس الوقت بتمنع مزوّدين حقيقيين من خدمة غيرك.',
+            ),
+            _LegalSection(
+              number: '4',
+              title: l10n?.standardsOwnerRule4Title ??
+                  'الالتزام بالسعر المتفق عليه',
+              content: l10n?.standardsOwnerRule4Body ??
+                  'بعد ما توافق على عرض السعر، السعر ملزم. مطالبة المزوّد بسعر أقل عند الوصول مخالفة.',
+            ),
+            _LegalSection(
+              number: '5',
+              title: l10n?.standardsOwnerRule5Title ?? 'الدفع المباشر',
+              content: l10n?.standardsOwnerRule5Body ??
+                  'الدفع بيتم بينك وبين المزوّد بعد إتمام الخدمة. التطبيق لا يتحصل رسومًا منك.',
+            ),
+            _LegalSection(
+              number: '6',
+              title: l10n?.standardsOwnerRule6Title ?? 'تعامل محترم',
+              content: l10n?.standardsOwnerRule6Body ??
+                  'الاختلاف في السعر أو وقت الوصول يُحل بالحوار. السب أو التهديد أو الإيذاء ممنوع تمامًا.',
+            ),
+            _LegalSection(
+              number: '7',
+              title: l10n?.standardsReviewTitle ?? 'المراجعة والإجراءات',
+              content: l10n?.standardsReviewNote ??
+                  'إدارة محور تراجع كل بلاغ بنفسها قبل أي إجراء، والتحذير لا يُرسل إلا بعد تأكيد البلاغ.',
+            ),
+          ];
+
+    return _LegalScreen(
+      title: l10n?.standardsTitle ?? 'معايير الاستخدام',
+      intro: isProvider
+          ? (l10n?.standardsProviderIntro ??
+                'أنت مقدّم خدمة على محور، والعميل بيعتمد عليك في موقف صعب. المعايير دي التزاماتك الأساسية، ومخالفتها ممكن تؤدي لتحذير ثم حظر مؤقت أو دائم.')
+          : (l10n?.standardsOwnerIntro ??
+                'أنت مالك سيارة بتستخدم محور لطلب مساعدة على الطريق. المعايير دي التزاماتك الأساسية، ومخالفتها ممكن تؤدي لتحذير ثم حظر مؤقت أو دائم.'),
+      sections: sections,
+      accentColor: AppColors.orangePrimary,
+      headerIcon: Icons.rule_rounded,
     );
   }
 }

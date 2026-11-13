@@ -78,6 +78,34 @@ void main() {
       'You received a new message',
     ],
     [
+      'price_change_expired',
+      'انتهت مهلة تعديل السعر',
+      'انتهت مهلة الرد على طلب تعديل السعر — يمكن للمزوّد الإكمال بالسعر الأصلي أو الانسحاب.',
+      'Price change expired',
+      'The response window for the price change expired — the provider can continue at the original price or withdraw.',
+    ],
+    [
+      'order_withdrawn_after_inspection',
+      'اعتذر المزوّد عن الطلب',
+      'انسحب المزوّد بعد الكشف على المشكلة. يمكنك اختيار مزوّد آخر لإكمال الطلب.',
+      'Provider withdrew',
+      'The provider withdrew after inspecting the problem. You can choose another provider to complete the order.',
+    ],
+    [
+      'order_location_required',
+      'طلبك يحتاج موقعك',
+      'الطلب مؤكد ولم يصلنا موقعك — افتح التطبيق وفعّل خدمة الموقع لإكمال الطلب.',
+      'Your order needs your location',
+      'The order is confirmed but we have no location from you — open the app and turn on location to complete it.',
+    ],
+    [
+      'order_cancel_pending',
+      'العميل على وشك إلغاء الطلب',
+      'لم يصلنا تحديث لموقعك منذ 15 دقيقة. افتح التطبيق الآن قبل أن يلغي العميل الطلب.',
+      'The customer is about to cancel',
+      'We have not received a location update from you for 15 minutes. Open the app now before the customer cancels.',
+    ],
+    [
       'some_unknown_type',
       'إشعار جديد',
       'يوجد تحديث جديد لتطبيق محور',
@@ -187,6 +215,52 @@ void main() {
     final none = notif('rating_received', metadata: const {});
     expect(none.localizedBody(ar), 'حصلت على تقييم جديد');
     expect(none.localizedBody(en), 'You received a new rating');
+  });
+
+  test('تعديل السعر: الطلب/الموافقة/الرفض/الإكمال بالمبالغ، باللغتين', () {
+    final request = notif('price_change_request', metadata: const {
+      'old_price': 200,
+      'new_price': 350,
+    });
+    expect(request.localizedTitle(ar), 'طلب تعديل السعر');
+    expect(
+      request.localizedBody(ar),
+      'المزوّد طلب تعديل السعر من 200 ج.م إلى 350 ج.م. راجع السبب وقرّر خلال 10 دقائق.',
+    );
+    expect(request.localizedTitle(en), 'Price change request');
+    expect(
+      request.localizedBody(en),
+      'The provider asked to change the price from 200 EGP to 350 EGP. '
+      'Review the reason and decide within 10 minutes.',
+    );
+
+    final approved = notif('price_change_approved', metadata: const {'new_price': 350});
+    expect(approved.localizedTitle(ar), 'تمت الموافقة على تعديل السعر');
+    expect(approved.localizedBody(ar), 'وافق العميل على السعر الجديد 350 ج.م — أكمل التنفيذ');
+    expect(
+      approved.localizedBody(en),
+      'The customer approved the new price of 350 EGP — continue the job',
+    );
+
+    final rejected = notif('price_change_rejected', metadata: const {'new_price': 350});
+    expect(rejected.localizedTitle(ar), 'تم رفض تعديل السعر');
+    expect(
+      rejected.localizedBody(ar),
+      'رفض العميل السعر الجديد 350 ج.م. اختر: أكمل بالسعر الأصلي أو انسحب.',
+    );
+    expect(
+      rejected.localizedBody(en),
+      'The customer rejected the new price of 350 EGP. '
+      'Choose: continue at the original price or withdraw.',
+    );
+
+    final continued = notif('price_change_continued', metadata: const {'price': 200});
+    expect(continued.localizedTitle(ar), 'المزوّد سيكمل العمل');
+    expect(continued.localizedBody(ar), 'أبلغ المزوّد أنه سيكمل بالسعر الأصلي 200 ج.م');
+    expect(
+      continued.localizedBody(en),
+      'The provider confirmed they will continue at the original price of 200 EGP',
+    );
   });
 
   test('broadcast: العربية من title/body والإنجليزية تفضّل *_en', () {

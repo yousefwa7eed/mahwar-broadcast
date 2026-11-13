@@ -10,21 +10,35 @@ import '../../../core/auth/home_route.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/errors/rpc_error_translator.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/order_event.dart';
+import '../../../core/models/price_revision.dart';
 import '../../../core/models/provider_details.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/server_clock.dart';
 import '../../../core/services/sound_effects_service.dart';
 import '../../../core/utils/distance.dart';
+import '../../../core/utils/provider_silence.dart';
+import '../../../core/utils/supabase_time.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/navigate_to_customer_card.dart';
 import '../../../core/widgets/offline_view.dart';
+import '../../../core/widgets/order_report_sheet.dart';
 import '../../../l10n/app_localizations.dart';
+import '../price_revision/price_revision_params.dart';
+import '../price_revision/widgets/owner_price_revision_card.dart';
 import 'provider_alert_prompt_store.dart';
 import 'provider_alert_service.dart';
 import 'provider_alert_status.dart';
+import 'widgets/order_activity_card.dart';
 import 'widgets/order_status_indicator.dart';
+import 'widgets/order_timeline_card.dart';
+import 'widgets/provider_live_eta_card.dart';
 import 'widgets/provider_offer_card.dart';
 import 'widgets/provider_offline_alert_card.dart';
+import 'widgets/selected_provider_card.dart';
+import 'widgets/sos_tracking_panel.dart';
 import 'widgets/transaction_summary_card.dart';
+import '../../core/services/app_messenger.dart';
 
 class RequestTrackingScreen extends StatefulWidget {
   final String orderId;
@@ -51,6 +65,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   String? _providerPhone;
   String? _providerAvatarId;
   String? _providerAvatarUrl;
+  bool? _providerIsOnline;
   double? _providerLat;
   double? _providerLng;
 
@@ -62,7 +77,26 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   bool _isLoadingRating = false;
   bool _isActing = false;
 
+  /// لحظة إقرار العميل بكلام المزوّد في هذه الجلسة — تُسدّ فجوةً حتى يعود
+  /// الصف المحدَّث من الخادم بـ owner_offer_consent_at.
+  DateTime? _offerAckAt;
+
   RealtimeChannel? _channel;
+
+  /// سجل تعديل السعر لهذا الطلب (إن وُجد) — مراجعة واحدة كحد أقصى.
+  PriceRevision? _revision;
+
+  /// أحداث الطلب المسجّلة على الخادم (أُرسل، اطّلع، قدّم عرضاً…) — تُقرأ
+  /// إن كان جدول order_events متاحاً، وإلا تبقى البطاقة على بيانات الطلب.
+  List<OrderEvent> _events = const [];
+
+  /// قرار العميل على تعديل السعر لا يكتب في صف orders عند الرفض، فلا يصل
+  /// حدث Realtime؛ نعيد سؤال الخادم كل 15 ثانية طالما مراجعة معلّقة.
+  Timer? _revisionPoller;
+
+  /// نداء النجدة لا يحتمل Realtime متأخراً أو حدثاً فائتاً (انسحاب مزوّد بعد
+  /// القبول مثلاً): شبكة أمان تعيد جلب الصف كل 3 ثوانٍ ما دام النداء جارياً.
+  Timer? _sosPoller;
 
   /// اقتراح تنبيه المزوّد الغائب: يُفحص مرة واحدة بعد 30 ثانية من إنشاء
   /// الطلب (قرار المنتج)، ويُعرض مرة واحدة لكل طلب على هذا الجهاز.
@@ -72,12 +106,72 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   bool _alertSending = false;
   bool _alertSent = false;
 
+  /// آخر نقطة موقع وصلت من المزوّد على هذا الطلب (null = لم تصل أي نقطة).
+  /// مرجع حساب «صمت المزوّد»: 8 دقائق تحذير، 15 دقيقة تُتيح للعميل الإلغاء.
+  DateTime? _providerLastLocationAt;
+  Timer? _silencePoller;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadOrder();
     _subscribeToOrderChanges();
+    _revisionPoller = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted) return;
+      if (_order?.status != OrderStatus.confirmed) return;
+      // إنشاء المراجعة لا يكتب في صف orders، فلا يصل حدث Realtime؛ نستطلع
+      // أيضاً ونحن بلا مراجعة لاكتشافها. نتوقف بعد حسمها نهائياً.
+      final rev = _revision;
+      if (rev != null && !rev.isPending && !rev.awaitsProviderDecision) {
+        return;
+      }
+      unawaited(_loadRevision());
+    });
+    _sosPoller = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted) return;
+      final order = _order;
+      if (order == null || !order.isSos) return;
+      if (order.status != OrderStatus.pending &&
+          order.status != OrderStatus.confirmed) {
+        return;
+      }
+      unawaited(_refreshSosOrder());
+    });
+    // صمت المزوّد: قراءة خفيفة لآخر نقطة موقع كل 30 ثانية أثناء التأكيد —
+    // مصدر التحذير (8 دقائق) وحق الإلغاء (15 دقيقة).
+    _silencePoller = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted) return;
+      if (_order?.status != OrderStatus.confirmed) return;
+      unawaited(_refreshProviderSilence());
+    });
+  }
+
+  /// تحديث خفيف لنداء النجدة: صف الطلب وحده (بلا RPC المزوّد) كل 3 ثوانٍ،
+  /// فيكتفي بحالة هي الأسرع ظهوراً في الشاشة.
+  Future<void> _refreshSosOrder() async {
+    final previous = _order;
+    try {
+      final response = await _client
+          .from('orders')
+          .select()
+          .eq('id', widget.orderId)
+          .single();
+      final order = Order.fromJson(response);
+      if (!mounted) return;
+      if (previous != null && previous.status != order.status) {
+        unawaited(
+          SoundEffectsService.instance.playOrderStatus(order.id, order.status),
+        );
+      }
+      if (order.status == OrderStatus.completed &&
+          previous?.status != OrderStatus.completed) {
+        await _loadRatingState();
+      }
+      if (mounted) setState(() => _order = order);
+    } catch (_) {
+      // محاولة صامتة — الإعادة بعد 3 ثوانٍ، وRealtime يغطي الحالة الفورية.
+    }
   }
 
   @override
@@ -85,6 +179,9 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
     WidgetsBinding.instance.removeObserver(this);
     _channel?.unsubscribe();
     _alertPromptTimer?.cancel();
+    _revisionPoller?.cancel();
+    _sosPoller?.cancel();
+    _silencePoller?.cancel();
     _ratingCommentController.dispose();
     super.dispose();
   }
@@ -126,11 +223,14 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
 
       final order = Order.fromJson(response);
 
+      // بيانات المزوّد وحالة التقييم لا يعتمد عليهما رسم تفاصيل الطلب:
+      // نطلقهما بالتوازي بدل سلسلة RTT قبل أول إطار. كلتاهما تُحدّث الشاشة
+      // بنفسها عند وصولها.
       if (order.providerId != null) {
-        await _loadProviderInfo(order.providerId!);
+        unawaited(_loadProviderInfo(order.providerId!));
       }
       if (order.status == OrderStatus.completed) {
-        await _loadRatingState();
+        unawaited(_loadRatingState());
       }
 
       if (mounted) {
@@ -152,6 +252,12 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
       }
 
       _maybeArmAlertPrompt();
+      unawaited(_loadRevision());
+      if (order.status == OrderStatus.confirmed) {
+        unawaited(_refreshProviderSilence());
+      }
+      unawaited(_loadEvents());
+      unawaited(_markViewedIfProvider(order));
     } catch (_) {
       final failure = await classifyLoadFailure();
       if (mounted) {
@@ -173,6 +279,14 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   /// يجيب بيانات المزوّد المرتبط بالطلب عبر RPC آمن (profiles مخفي بالـ RLS)
   bool _isOwner(Order order) =>
       _client.auth.currentUser?.id == order.carOwnerId;
+
+  /// أرسل المزوّد ما يستوجب إقراراً صريحاً من العميل (ملاحظات أو صور)؟
+  bool _offerNeedsAck(Order order) =>
+      (order.providerNotes?.trim().isNotEmpty ?? false) ||
+      (order.providerAttachments?.isNotEmpty ?? false);
+
+  bool _offerAcknowledged(Order order) =>
+      _offerAckAt != null || order.ownerOfferConsentAt != null;
 
   /// رجوع آمن: دور الخادم أولًا (لا افتراض مالك عند غياب الطلب — كان هذا
   /// يفتح رئيسية المالك داخل حساب المزوّد)، ثم عضوية الطلب كاحتياط.
@@ -218,11 +332,121 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
         _providerPhone = p.phoneNumber;
         _providerAvatarId = p.avatarId;
         _providerAvatarUrl = p.avatarUrl;
+        _providerIsOnline = p.isOnline;
         _providerLat = p.latitude;
         _providerLng = p.longitude;
+        // تُجلب بالتوازي مع الطلب، فأول إطار لا ينتظرها — نُحدّث عند وصولها.
+        if (mounted) setState(() {});
       }
     } catch (e) {
       // لو فشل جلب بيانات المزوّد، الشاشة تكمل عادي بدون توقف
+    }
+  }
+
+  /// يقرأ سجل تعديل السعر (الجدول مقفول عن العميل، والمسار الوحيد للقراءة هو
+  /// get_order_price_revision). يُقرأ للطلبات المنتهية أيضاً: المسار التاريخي
+  /// في «ملخّص المعاملة» يحتاج قرار المراجعة بعد الإتمام أو الانسحاب.
+  Future<void> _loadRevision() async {
+    try {
+      final res = await _client.rpc(
+        'get_order_price_revision',
+        params: buildGetOrderPriceRevisionParams(orderId: widget.orderId),
+      );
+      final revision = PriceRevision.fromRpcResult(res);
+      if (mounted) setState(() => _revision = revision);
+    } catch (_) {
+      // فشل القراءة لا يغيّر ما تعرضه الشاشة؛ الاستطلاع يعيد المحاولة.
+    }
+  }
+
+  /// يسجّل أن المزوّد فتح الطلب (مرة واحدة لكل جلسة شاشة). الحدث لا يُعرض
+  /// للعميل أثناء الانتظار — يظهر في «آخر الأحداث» بعد رد المزوّد فقط.
+  /// RPC قد لا يكون منشوراً بعد على الخادم: الفشل صامت بلا أثر.
+  bool _viewMarked = false;
+  Future<void> _markViewedIfProvider(Order order) async {
+    if (_viewMarked) return;
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null || order.providerId != uid) return;
+    if (order.status != OrderStatus.pending &&
+        order.status != OrderStatus.priced) {
+      return;
+    }
+    _viewMarked = true;
+    try {
+      await _client.rpc('mark_order_viewed', params: {'p_order_id': order.id});
+    } catch (_) {
+      // الخادم لم يوفّر الدالة بعد — لا شيء يتغيّر في الواجهة.
+    }
+  }
+
+  /// يقرأ أحداث الطلب المؤكدة (من/إلى المزوّد) ليعرض في بطاقة «آخر الأحداث»
+  /// ما وقع ومتى. الجدول قد لا يكون موجوداً بعد — الفشل هنا صامت تماماً
+  /// والبطاقة تعمل ببيانات الطلب وحدها.
+  Future<void> _loadEvents() async {
+    try {
+      final rows = await _client
+          .from('order_events')
+          .select('event, created_at')
+          .eq('order_id', widget.orderId)
+          .order('created_at', ascending: true);
+      final events = (rows as List)
+          .map((row) => OrderEvent.fromJson(Map<String, dynamic>.from(row as Map)))
+          .toList(growable: false);
+      if (mounted) setState(() => _events = events);
+    } catch (_) {
+      // لا شيء — بطاقة الأحداث تسقط إلى البيانات المتاحة في صف الطلب.
+    }
+  }
+
+  /// قرار العميل: الموافقة تحدّث سعر الطلب، والرفض يترك الطلب للمزوّد ليقرر
+  /// بين الإكمال بالسعر الأصلي والانسحاب.
+  Future<void> _respondRevision({required bool approve}) async {
+    final revision = _revision;
+    if (revision == null || _isActing) return;
+    final l10n = AppLocalizations.of(context);
+
+    if (!approve) {
+      final confirmed = await showConfirmDialog(
+        context,
+        title: l10n?.priceRevisionReject ?? 'رفض السعر الجديد',
+        message:
+            l10n?.priceRevisionRejectedHint ??
+            'رفضت السعر الجديد — المزوّد يختار بين الإكمال بالسعر الأصلي أو الانسحاب.',
+        confirmLabel: l10n?.priceRevisionReject ?? 'رفض السعر الجديد',
+        confirmColor: AppColors.error,
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() => _isActing = true);
+    try {
+      await _client.rpc(
+        'owner_respond_price_change',
+        params: buildOwnerRespondPriceChangeParams(
+          revisionId: revision.id,
+          approve: approve,
+        ),
+      );
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        approve
+                ? (l10n?.priceRevisionApprovedHint ??
+                    'وافقت على السعر الجديد، والطلب مستمر.')
+                : (l10n?.priceRevisionRejectedHint ??
+                    'رفضت السعر الجديد — المزوّد يختار بين الإكمال بالسعر الأصلي أو الانسحاب.'),
+        background: approve ? AppColors.success : AppColors.warning,
+      );
+      await Future.wait([_loadOrder(), _loadRevision()]);
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    } finally {
+      if (mounted) setState(() => _isActing = false);
     }
   }
 
@@ -293,6 +517,9 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
               setState(() => _order = updatedOrder);
               _maybeArmAlertPrompt();
             }
+            // الموافقة على تعديل السعر تحدّث offered_price فتصل هنا؛ الرفض لا
+            // يمسّ الطلب — والاستطلاع الدوري يغطيه.
+            unawaited(_loadRevision());
           },
         )
         .subscribe();
@@ -305,6 +532,9 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
     if (_alertTimerArmed || !mounted) return;
     final order = _order;
     if (order == null || !_isOwner(order)) return;
+    // نداء النجدة يوزّعه الخادم بنفسه على المزوّد المتاح — تنبيه «المزوّد
+    // غائب» مسار مختلف تماماً ولا يخصّه.
+    if (order.isSos) return;
     if (order.status != OrderStatus.pending) return;
     if ((order.providerId ?? '').isEmpty) return;
 
@@ -404,27 +634,54 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
               'تعذّر إرسال التنبيه، حاول مرة أخرى.',
       };
       if (message != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: AppColors.error),
+        AppMessenger.showToast(
+          context,
+          message,
+          background: AppColors.error,
         );
       }
     } catch (_) {
       if (!mounted) return;
       setState(() => _alertSending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.providerAlertSmsFailed ??
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.providerAlertSmsFailed ??
                 'تعذّر إرسال التنبيه، حاول مرة أخرى.',
-          ),
-          backgroundColor: AppColors.error,
-        ),
+        background: AppColors.error,
       );
     }
   }
 
   Future<void> _acceptPrice() async {
     final l10n = AppLocalizations.of(context);
+
+    // الموافقة ملزمة ولا تراجع من التطبيق — تنبيه صريح قبل الكتابة، مع
+    // إقرار بما أرسله المزوّد من ملاحظات/صور إن وُجدت.
+    final order = _order;
+    final ackLines = <String>[
+      if ((order?.providerNotes ?? '').trim().isNotEmpty)
+        l10n?.providerOfferAckNotes ?? 'المزوّد أرسل ملاحظات مكتوبة.',
+      if ((order?.providerAttachments ?? const [])
+          .where((url) => url.trim().isNotEmpty)
+          .isNotEmpty)
+        l10n?.providerOfferAckPhotos ?? 'أرسل المزوّد صورًا توضيحية مع ردّه.',
+    ];
+    final baseMessage =
+        l10n?.acceptOfferConfirmBody ??
+        'بالموافقة يصبح العرض ملزماً للطرفين، ولا يمكن التراجع عن الطلب من التطبيق. إن تغيّر رأيك كلّم المزوّد مباشرة.';
+    final message = ackLines.isEmpty
+        ? baseMessage
+        : '$baseMessage\n\n${ackLines.join('\n')}\n'
+              '${l10n?.providerOfferAckLine ?? 'بالموافقة أنت توافق على ما أرسله المزوّد من ملاحظات وصور.'}';
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.acceptOfferConfirmTitle ?? 'تأكيد عرض السعر؟',
+      message: message,
+      confirmLabel: l10n?.acceptOfferConfirmLabel ?? 'نعم، أقبل العرض',
+      confirmColor: AppColors.success,
+    );
+    if (confirmed != true || !mounted) return;
 
     setState(() => _isActing = true);
 
@@ -443,23 +700,55 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
 
       if (mounted) {
         setState(() => _isActing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n?.orderConfirmed ?? 'تم تأكيد الطلب بنجاح!'),
-            backgroundColor: AppColors.success,
-          ),
+        AppMessenger.showToast(
+          context,
+          l10n?.acceptOfferBindingHint ??
+              'تم تأكيد العرض — للتراجع كلّم المزوّد مباشرة.',
+          background: AppColors.success,
         );
+        // حدّث الحالة فوراً بدل انتظار Realtime — يخفي زري القبول/الرفض
+        // ويحوّل البطاقة إلى بطاقة تواصل في نفس اللحظة.
+        unawaited(_loadOrder());
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isActing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
+        );
+      }
+    }
+  }
+
+  /// إقرار العميل الصريح بكلام المزوّد — زر مستقل يُسجَّل على الخادم بوقته
+  /// قبل السماح بقبول السعر.
+  Future<void> _acknowledgeOffer() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _isActing = true);
+    try {
+      await _client.rpc(
+        'owner_acknowledge_provider_offer',
+        params: {'p_order_id': widget.orderId},
+      );
+      if (!mounted) return;
+      setState(() {
+        _offerAckAt = DateTime.now();
+        _isActing = false;
+      });
+      AppMessenger.showToast(
+        context,
+        l10n?.ownerAckOfferDone ?? 'تم تسجيل موافقتك على كلام المزوّد',
+        background: AppColors.success,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isActing = false);
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
         );
       }
     }
@@ -467,6 +756,17 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
 
   Future<void> _rejectPrice() async {
     final l10n = AppLocalizations.of(context);
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.rejectOfferConfirmTitle ?? 'رفض عرض السعر؟',
+      message:
+          l10n?.rejectOfferConfirmBody ??
+          'سيتم رفض عرض المزوّد وإنهاء هذا الطلب.',
+      confirmLabel: l10n?.rejectOfferConfirmLabel ?? 'نعم، رفض العرض',
+      confirmColor: AppColors.error,
+    );
+    if (confirmed != true || !mounted) return;
 
     setState(() => _isActing = true);
 
@@ -485,25 +785,120 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
 
       if (mounted) {
         setState(() => _isActing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n?.priceRejected ?? 'تم رفض عرض السعر'),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          l10n?.priceRejected ?? 'تم رفض عرض السعر',
+          background: AppColors.error,
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isActing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
         );
       }
+    }
+  }
+
+  /// آخر نقطة موقع من المزوّد. فشل القراءة (الجدول غير موجود بعد) يُقرأ
+  /// كـ«لا نقطة» — وهو ما تعنيه فعلًا: لا إشارة حياة من المزوّد.
+  Future<void> _refreshProviderSilence() async {
+    final order = _order;
+    if (order == null || order.status != OrderStatus.confirmed) return;
+    DateTime? lastAt;
+    try {
+      final row = await _client
+          .from('order_provider_locations')
+          .select('updated_at')
+          .eq('order_id', order.id)
+          .maybeSingle();
+      if (row != null) {
+        lastAt = parseSupabaseTimestamp(row['updated_at']);
+      }
+    } catch (_) {
+      // لا إشارة — نكمل بآخر قيمة معروفة.
+    }
+    if (!mounted) return;
+    if (lastAt != _providerLastLocationAt) {
+      setState(() => _providerLastLocationAt = lastAt);
+    }
+  }
+
+  /// هل صمت المزوّد طويلًا بما يكفي ليحق للعميل الإلغاء دون انتظار؟
+  /// يُحسب لحظياً في البناء (والمستطلع يعيد البناء كل 30 ثانية).
+  bool _canCancelStalled(Order order) {
+    if (!_isOwner(order) || order.status != OrderStatus.confirmed) return false;
+    return ProviderSilence.allowsOwnerCancel(
+      lastLocationAt: _providerLastLocationAt,
+      confirmedAt: order.updatedAt,
+    );
+  }
+
+  /// إلغاء طلب مؤكَّد تعطّل مزوّده (15 دقيقة بلا أي إشارة موقع). الخادم
+  /// يتحقق من نفس الشرط ويرفض بـ PROVIDER_NOT_STALLED إن عاد المزوّد للعمل.
+  Future<void> _cancelStalledOrder() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          AppLocalizations.of(context)?.ownerCancelStalledTitle ??
+              'إلغاء الطلب لعدم استجابة المزوّد؟',
+        ),
+        content: Text(
+          AppLocalizations.of(context)?.ownerCancelStalledBody ??
+              'لم يصلنا أي تحديث لموقع المزوّد منذ 15 دقيقة. بإلغاء الطلب '
+                  'يُحرَّر أحد طلبيك النشطين ويُخطَر المزوّد.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(AppLocalizations.of(context)?.goBack ?? 'تراجع'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              AppLocalizations.of(context)?.ownerCancelStalled ??
+                  'إلغاء الطلب — المزوّد لا يستجيب',
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isActing = true);
+    try {
+      await _client.rpc(
+        'owner_cancel_confirmed_order',
+        params: {'p_order_id': widget.orderId},
+      );
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          widget.orderId,
+          OrderStatus.cancelled,
+        ),
+      );
+      if (!mounted) return;
+      await _loadOrder();
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        l10n?.orderCancelled ?? 'تم إلغاء الطلب',
+        background: AppColors.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    } finally {
+      if (mounted) setState(() => _isActing = false);
     }
   }
 
@@ -550,41 +945,77 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
       );
       if (mounted) {
         setState(() => _isActing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.orderCancelled ?? 'تم إلغاء الطلب',
-            ),
-            backgroundColor: AppColors.success,
-          ),
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.orderCancelled ?? 'تم إلغاء الطلب',
+          background: AppColors.success,
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isActing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
         );
       }
+    }
+  }
+
+  /// إلغاء نداء نجدة من صفحة التتبع — عبر `sos_cancel` وحدها: تُغلق نافذة
+  /// التوزيع الحالية وتُخطر المزوّد بقرار المالك، بخلاف إلغاء الطلب العادي.
+  Future<void> _cancelSosCall() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.sosCancelTitle ?? 'إلغاء نداء النجدة؟',
+      message: l10n?.sosCancelBody ?? 'سيتوقف البحث عن مزوّد الآن.',
+      confirmLabel: l10n?.sosCancelYes ?? 'نعم، ألغِ',
+      cancelLabel: l10n?.sosCancelKeep ?? 'استمرار البحث',
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isActing = true);
+    try {
+      await _client.rpc(
+        'sos_cancel',
+        params: {'p_order_id': widget.orderId},
+      );
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          widget.orderId,
+          OrderStatus.cancelled,
+        ),
+      );
+      if (!mounted) return;
+      await _loadOrder();
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        l10n?.orderCancelled ?? 'تم إلغاء الطلب',
+        background: AppColors.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    } finally {
+      if (mounted) setState(() => _isActing = false);
     }
   }
 
   Future<void> _callProvider() async {
     final phone = _providerPhone;
     if (phone == null || phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.providerPhoneUnavailable ??
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.providerPhoneUnavailable ??
                 'رقم المزوّد غير متاح',
-          ),
-          backgroundColor: AppColors.error,
-        ),
+        background: AppColors.error,
       );
       return;
     }
@@ -597,14 +1028,11 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
 
   Future<void> _submitRating() async {
     if (_rating == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.selectRatingPrompt ??
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.selectRatingPrompt ??
                 'يرجى اختيار تقييم من 1 إلى 5',
-          ),
-          backgroundColor: AppColors.error,
-        ),
+        background: AppColors.error,
       );
       return;
     }
@@ -630,26 +1058,20 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
           _isSubmittingRating = false;
           _isRated = true;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.ratingSubmittedThanks ??
+        AppMessenger.showToast(
+          context,
+          AppLocalizations.of(context)?.ratingSubmittedThanks ??
                   'شكراً لك! تم إرسال تقييمك',
-            ),
-            backgroundColor: AppColors.success,
-          ),
+          background: AppColors.success,
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmittingRating = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
         );
       }
     }
@@ -658,6 +1080,8 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // نداء النجدة نافذة متابعة مستقلة: عنوان أزرق ونصوص خاصة به.
+    final isSos = _order?.isSos ?? false;
 
     return Scaffold(
       backgroundColor: isDark
@@ -676,7 +1100,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
           onPressed: _handleBack,
         ),
         title: Text(
-          AppLocalizations.of(context)?.trackOrder ?? 'تتبع الطلب',
+          isSos
+              ? (AppLocalizations.of(context)?.sosTrackingTitle ??
+                    'متابعة نداء النجدة')
+              : (AppLocalizations.of(context)?.trackOrder ?? 'تتبع الطلب'),
           style: TextStyle(
             fontFamily: 'Zain',
             fontSize: 22,
@@ -689,8 +1116,12 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
         centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.orangePrimary),
+          ? Center(
+              child: CircularProgressIndicator(
+                color: isSos
+                    ? AppColors.sosBlue
+                    : AppColors.orangePrimary,
+              ),
             )
           : _error != null
           ? _failure == LoadFailure.offline
@@ -706,33 +1137,84 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   Widget _buildContent(BuildContext context, bool isDark) {
     final order = _order!;
     final l10n = AppLocalizations.of(context);
+    final isSos = order.isSos;
+    // نداء النجدة أزرق دائماً؛ الطلب العادي يأخذ لون مجاله (ونش/إطارات/…)
+    // حتى تتوحّد لغة الألوان بين الشبكة والبطاقات وشاشة التتبع.
+    final accent = isSos
+        ? AppColors.sosBlue
+        : AppColors.serviceAccent(order.serviceTypeId);
     final offerDistanceMeters = optionalDistanceMeters(
       order.latitude,
       order.longitude,
       _providerLat,
       _providerLng,
     );
+    // انسحاب المزوّد (بعد رفض السعر الجديد) يعيد العميل مباشرة إلى اختيار
+    // مزوّد آخر بدل البدء من الصفر عبر الرئيسية.
+    final canPickAnotherProvider =
+        order.status == OrderStatus.rejectedByProvider && _isOwner(order);
+    // طلب مُسند لمزوّد بعينه = أُرسل وينتظر ردّه، لا «بحث عن مزوّد».
+    final sentToProvider = (order.providerId ?? '').isNotEmpty;
 
     return RefreshIndicator(
       onRefresh: _refreshFromServer,
-      color: AppColors.orangePrimary,
+      color: accent,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
-            // Status Indicator - حالة حقيقية من قاعدة البيانات
-            OrderStatusIndicator(status: order.status),
-            // عدّاد الإلغاء التلقائي (قرار العميل: 5 دقائق)
-            if (order.status == OrderStatus.pending &&
+            // نداء النجدة له لوحته الخاصة (حالة مباشرة + ثلاث خطوات) بدل
+            // بطاقة الحالة العامة التي تتكلم عن أسعار وعروض.
+            if (isSos)
+              SosTrackingPanel(
+                order: order,
+                providerName: _providerName ?? '',
+                workshopName: _workshopName ?? '',
+                avatarId: _providerAvatarId,
+                avatarUrl: _providerAvatarUrl,
+                // رقم المزوّد لا يُعرض قبل القبول — نفس عقد شاشة النجدة.
+                onCall: order.status == OrderStatus.confirmed &&
+                        (_providerPhone ?? '').isNotEmpty
+                    ? _callProvider
+                    : null,
+              )
+            else
+              OrderStatusIndicator(
+                status: order.status,
+                sentToProvider:
+                    order.status == OrderStatus.pending && sentToProvider,
+                accent: accent,
+              ),
+            // المزوّد المختار — أُرسل الطلب له وننتظر ردّه.
+            if (!isSos &&
+                order.status == OrderStatus.pending &&
+                sentToProvider) ...[
+              const SizedBox(height: 12),
+              SelectedProviderCard(
+                providerName: _providerName ?? '',
+                workshopName: _workshopName ?? '',
+                avatarId: _providerAvatarId,
+                avatarUrl: _providerAvatarUrl,
+                isOnline: _providerIsOnline,
+                onCall: (_providerPhone ?? '').isNotEmpty ? _callProvider : null,
+              ),
+            ],
+            // مهلة رد المزوّد (5 دقائق) — شريط تقدّم + العدّ التنازلي.
+            if (!isSos &&
+                order.status == OrderStatus.pending &&
                 order.autoCancel &&
                 order.respondDeadline != null) ...[
               const SizedBox(height: 12),
-              _AutoCancelCountdown(deadline: order.respondDeadline!),
+              _AutoCancelCountdown(
+                deadline: order.respondDeadline!,
+                startedAt: order.createdAt,
+              ),
             ],
             // اقتراح تنبيه المزوّد الغائب — للمالك فقط، وبعد فحص الحالة على
             // الخادم (مزوّد مسجّل خروج داخل نافذة الساعتين + الحصة).
-            if (_isOwner(order) &&
+            if (!isSos &&
+                _isOwner(order) &&
                 order.status == OrderStatus.pending &&
                 _alertStatus != null) ...[
               const SizedBox(height: 12),
@@ -744,6 +1226,12 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 onSend: _alertSending ? null : _sendProviderAlert,
                 onDismiss: () => setState(() => _alertStatus = null),
               ),
+            ],
+            // «اللي بيحصل»: أحداث مؤكدة بتوقيتها — لا حضور لحظي للمزوّد
+            // أثناء الانتظار (البطاقة نفسها تحجب حدث الاطّلاع حتى الرد).
+            if (!isSos && !order.isFinalized) ...[
+              const SizedBox(height: 12),
+              OrderActivityCard(order: order, events: _events, accent: accent),
             ],
             const SizedBox(height: 24),
 
@@ -759,8 +1247,21 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 estimatedMinutes: order.etaMinutes ?? 0,
                 providerNotes: order.providerNotes,
                 attachments: order.providerAttachments ?? const [],
+                accent: accent,
+                acknowledged:
+                    _offerNeedsAck(order) && _offerAcknowledged(order),
+                onAcknowledge: _isOwner(order) &&
+                        !_isActing &&
+                        _offerNeedsAck(order) &&
+                        !_offerAcknowledged(order)
+                    ? _acknowledgeOffer
+                    : null,
                 // أزرار القبول/الرفض للمالك فقط — المزوّد المشاهد لا يملك الحالة.
-                onAccept: _isOwner(order) && !_isActing ? _acceptPrice : null,
+                onAccept: _isOwner(order) &&
+                        !_isActing &&
+                        (!_offerNeedsAck(order) || _offerAcknowledged(order))
+                    ? _acceptPrice
+                    : null,
                 onReject: _isOwner(order) && !_isActing ? _rejectPrice : null,
                 avatarId: _providerAvatarId,
                 avatarUrl: _providerAvatarUrl,
@@ -778,10 +1279,49 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 estimatedMinutes: order.etaMinutes ?? 0,
                 providerNotes: order.providerNotes,
                 attachments: order.providerAttachments ?? const [],
+                accent: accent,
                 onCall: _callProvider,
                 avatarId: _providerAvatarId,
                 avatarUrl: _providerAvatarUrl,
               ),
+
+            // المسافة اللحظية بين العميل والمزوّد + الوصول المتوقع حسب سرعته
+            // الفعلية — للعميل فقط أثناء تنقّل المزوّد نحوه.
+            if (order.status == OrderStatus.confirmed && _isOwner(order)) ...[
+              const SizedBox(height: 12),
+              ProviderLiveEtaCard(
+                orderId: order.id,
+                destinationLat: order.latitude,
+                destinationLng: order.longitude,
+                accent: accent,
+                confirmedAt: order.updatedAt,
+                onCall: _callProvider,
+              ),
+              // بعد 15 دقيقة صمت كامل يصبح الإلغاء متاحاً — الخادم يفرض
+              // الشرط نفسه ويرفض الإلغاء إن عاد المزوّد للعمل.
+              if (_canCancelStalled(order)) ...[
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: _isActing ? null : _cancelStalledOrder,
+                  icon: const Icon(
+                    Icons.person_off_rounded,
+                    size: 17,
+                    color: AppColors.error,
+                  ),
+                  label: Text(
+                    l10n?.ownerCancelStalled ?? 'إلغاء الطلب — المزوّد لا يستجيب',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                  ),
+                ),
+              ],
+            ],
 
             // المزوّد وحده يحتاج التحرّك نحو العميل بعد تأكيد السعر — نقترح
             // عليه فتح الاتجاهات مباشرة بدل البحث عن العنوان يدويًا.
@@ -793,9 +1333,35 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
               ),
             ],
 
+            // تعديل السعر بعد الكشف: بطاقة قرار للعميل ما دامت المراجعة
+            // معلّقة، ثم نص الحالة بعد الحسم. المزوّد لا يقرر هنا.
+            if (_revision != null &&
+                order.status == OrderStatus.confirmed) ...[
+              const SizedBox(height: 16),
+              OwnerPriceRevisionCard(
+                revision: _revision!,
+                currency: order.currency,
+                isActing: _isActing,
+                onApprove: _isOwner(order) && _revision!.isPending
+                    ? () => _respondRevision(approve: true)
+                    : null,
+                onReject: _isOwner(order) && _revision!.isPending
+                    ? () => _respondRevision(approve: false)
+                    : null,
+              ),
+            ],
+
+            // مسار الطلب الجاري — بأحداثه الحيّة بما فيها تعديل السعر بعد
+            // الكشف. الطلبات المنتهية تعرض المسار داخل ملخّص المعاملة.
+            if (!isSos && !order.isFinalized) ...[
+              const SizedBox(height: 16),
+              OrderTimelineCard(order: order, revision: _revision, accent: accent),
+            ],
+
             // ملخّص المعاملة للطلبات المنتهية: تاريخ المعاملة، اسم المزوّد،
-            // مسار الأحداث (اكتمال أو فشل مع توضيح الجهة الرافضة).
-            if (order.isFinalized) ...[
+            // مسار الأحداث (اكتمال أو فشل مع توضيح الجهة الرافضة)، بما فيها
+            // قرار تعديل السعر بعد الكشف إن جرى.
+            if (!isSos && order.isFinalized) ...[
               const SizedBox(height: 24),
               TransactionSummaryCard(
                 order: order,
@@ -803,6 +1369,31 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 workshopName: _workshopName ?? '',
                 avatarId: _providerAvatarId,
                 avatarUrl: _providerAvatarUrl,
+                revision: _revision,
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _isActing
+                      ? null
+                      : () => showOrderReportSheet(
+                          context,
+                          orderId: order.id,
+                        ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                  ),
+                  icon: const Icon(Icons.flag_outlined, size: 17),
+                  label: Text(
+                    l10n?.reportOrderAction ??
+                        'الإبلاغ عن مشكلة في هذا الطلب',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
             ],
 
@@ -813,12 +1404,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
               if (_isOwner(order)) ...[
                 const SizedBox(height: 24),
                 _isLoadingRating
-                    ? const Center(
+                    ? Center(
                         child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: CircularProgressIndicator(
-                            color: AppColors.orangePrimary,
-                          ),
+                          padding: const EdgeInsets.all(16),
+                          child: CircularProgressIndicator(color: accent),
                         ),
                       )
                     : _isRated
@@ -834,7 +1423,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                     _isOwner(order) ? '/home/owner' : '/home/provider',
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.orangePrimary,
+                    backgroundColor: accent,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -852,59 +1441,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
               ),
             ],
 
+            // بعد الإرسال: العودة للرئيسية هي المسار المباشر لمتابعة الطلب من
+            // بطاقة الطلب النشط، والإلغاء يبقى متاحاً لكن كإجراء ثانوي.
             if (order.status == OrderStatus.pending) ...[
-              const SizedBox(height: 40),
-              Text(
-                l10n?.searchingProvider ??
-                    'جاري إرسال الطلب إلى المزوّد المختار...',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 16,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-              ),
-              if (_client.auth.currentUser?.id == order.carOwnerId) ...[
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: OutlinedButton(
-                    onPressed: _isActing ? null : _cancelOrder,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: _isActing
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.error,
-                            ),
-                          )
-                        : Text(
-                            l10n?.cancelOrder ?? 'إلغاء الطلب',
-                            style: const TextStyle(
-                              fontFamily: 'Zain',
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-            ],
-
-            if (order.status == OrderStatus.rejectedByOwner ||
-                order.status == OrderStatus.rejectedByProvider ||
-                order.status == OrderStatus.cancelled) ...[
-              const SizedBox(height: 40),
+              const SizedBox(height: 28),
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -913,18 +1453,139 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                     _isOwner(order) ? '/home/owner' : '/home/provider',
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.orangePrimary,
+                    backgroundColor: accent,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   child: Text(
                     l10n?.backToHome ?? 'العودة للرئيسية',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontFamily: 'Zain',
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              if (_isOwner(order)) ...[
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: _isActing
+                      ? null
+                      : (isSos ? _cancelSosCall : _cancelOrder),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                  ),
+                  child: _isActing
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.error,
+                          ),
+                        )
+                      : Text(
+                          isSos
+                              ? (l10n?.sosCancelRequest ?? 'إلغاء الطلب')
+                              : (l10n?.cancelOrder ?? 'إلغاء الطلب'),
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ],
+            ],
+
+            if (order.status == OrderStatus.rejectedByOwner ||
+                order.status == OrderStatus.rejectedByProvider ||
+                order.status == OrderStatus.cancelled) ...[
+              const SizedBox(height: 40),
+              // نداء النجدة المنتهي: الإجراء الطبيعي نداء جديد من الشاشة
+              // المخصّصة، لا العودة لقائمة اختيار مزوّد عادية.
+              if (isSos && order.status == OrderStatus.rejectedByProvider) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () => context.push('/sos'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(
+                      l10n?.sosTrackingNewCall ?? 'أرسل نداء نجدة جديد',
+                      style: const TextStyle(
+                        fontFamily: 'Zain',
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (canPickAnotherProvider && !isSos) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () => context.push(
+                      '/request/providers?serviceId=${order.serviceTypeId}'
+                      '&lat=${order.latitude}&lng=${order.longitude}',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(
+                      l10n?.chooseAnotherProvider ?? 'اختر مزوّداً آخر',
+                      style: const TextStyle(
+                        fontFamily: 'Zain',
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton(
+                  onPressed: () => context.go(
+                    _isOwner(order) ? '/home/owner' : '/home/provider',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor:
+                        canPickAnotherProvider && !isSos ? null : accent,
+                    foregroundColor:
+                        canPickAnotherProvider && !isSos ? accent : Colors.white,
+                    side: canPickAnotherProvider && !isSos
+                        ? BorderSide(color: accent)
+                        : BorderSide.none,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    l10n?.backToHome ?? 'العودة للرئيسية',
+                    style: const TextStyle(
+                      fontFamily: 'Zain',
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
@@ -984,6 +1645,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
 
   Widget _buildRatingForm(BuildContext context, bool isDark) {
     final l10n = AppLocalizations.of(context);
+    final order = _order;
+    final accent = order?.isSos == true
+        ? AppColors.sosBlue
+        : AppColors.serviceAccent(order?.serviceTypeId);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -991,7 +1656,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.orangePrimary.withValues(alpha: 0.2),
+          color: accent.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -1074,7 +1739,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
             child: ElevatedButton(
               onPressed: _isSubmittingRating ? null : _submitRating,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.orangePrimary,
+                backgroundColor: accent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -1105,7 +1770,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
 class _AutoCancelCountdown extends StatefulWidget {
   final DateTime deadline;
 
-  const _AutoCancelCountdown({required this.deadline});
+  /// لحظة بداية المهلة (إنشاء الطلب) — تُستخدم لرسم شريط تقدّم لا لرقم فقط.
+  final DateTime? startedAt;
+
+  const _AutoCancelCountdown({required this.deadline, this.startedAt});
 
   @override
   State<_AutoCancelCountdown> createState() => _AutoCancelCountdownState();
@@ -1159,36 +1827,90 @@ class _AutoCancelCountdownState extends State<_AutoCancelCountdown> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  /// نسبة الوقت المتبقي من إجمالي المهلة (1 = بدايتها، 0 = انتهت).
+  double? get _fractionLeft {
+    final start = widget.startedAt;
+    if (start == null) return null;
+    final total = widget.deadline.difference(start).inMilliseconds;
+    if (total <= 0) return null;
+    return (_remaining.inMilliseconds / total).clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final expired = _remaining.inSeconds <= 0;
     if (expired) return const SizedBox.shrink();
 
+    final fraction = _fractionLeft;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.timer_outlined, size: 18, color: AppColors.warning),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n?.autoCancelCountdown(_fmt(_remaining)) ??
-                  'سيُلغى الطلب تلقائياً خلال 5 دقائق — متبقي ${_fmt(_remaining)}',
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
+          Row(
+            children: [
+              const Icon(
+                Icons.timer_outlined,
+                size: 18,
                 color: AppColors.warning,
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n?.providerResponseWindowLabel ?? 'مهلة رد المزوّد',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.warning,
+                  ),
+                ),
+              ),
+              // الرقم وحده بخط العرض — يُقرأ في لمحة قبل انتهاء المهلة.
+              Text(
+                _fmt(_remaining),
+                style: const TextStyle(
+                  fontFamily: 'Zain',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.warning,
+                ),
+              ),
+            ],
           ),
+          if (fraction != null) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: fraction,
+                minHeight: 6,
+                color: AppColors.warning,
+                backgroundColor: AppColors.warning.withValues(alpha: 0.20),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n?.autoCancelHint ?? 'سيُلغى الطلب تلقائياً عند انتهاء المهلة',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 10.5,
+                color: AppColors.warning.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
         ],
       ),
     );

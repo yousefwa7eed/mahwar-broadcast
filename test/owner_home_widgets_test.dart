@@ -13,7 +13,14 @@ import 'package:mahwar/features/owner_home/widgets/provider_rating_dialog.dart';
 import 'package:mahwar/features/provider_home/widgets/order_live_badge.dart';
 import 'package:mahwar/features/provider_home/widgets/order_progress_stepper.dart';
 
-Order orderWith(OrderStatus status, {double? price, int elapsedMinutes = 0}) {
+Order orderWith(
+  OrderStatus status, {
+  double? price,
+  int elapsedMinutes = 0,
+  int? confirmedMinutesAgo,
+  String? notes,
+  List<String>? photos,
+}) {
   return Order.fromJson({
     'id': '00000000-0000-0000-0000-000000000001',
     'car_owner_id': '00000000-0000-0000-0000-000000000002',
@@ -27,6 +34,14 @@ Order orderWith(OrderStatus status, {double? price, int elapsedMinutes = 0}) {
     'car_make': 'Toyota',
     'car_model': 'Corolla',
     'car_year': 2020,
+    'provider_notes': notes,
+    'provider_attachments': photos,
+    'updated_at': confirmedMinutesAgo == null
+        ? null
+        : DateTime.now()
+              .toUtc()
+              .subtract(Duration(minutes: confirmedMinutesAgo))
+              .toIso8601String(),
     'created_at':
         DateTime.now().toUtc().subtract(Duration(minutes: elapsedMinutes)).toIso8601String(),
   });
@@ -76,6 +91,49 @@ void main() {
       await tester.pumpWidget(buildStepper(OrderStatus.confirmed));
 
       expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
+    });
+
+    // ألوان الواصل: أخضر لكل واصل مؤدٍّ لمرحلة منتهية، ولون الخدمة لما يؤدّي
+    // للمرحلة الجارية. الواصل العمودي مبنيّ على FractionallySizedBox بارتفاع
+    // نسبي — نقرأ لون الجزء الملآن فقط، ونستبعد الواصل الفارغ (heightFactor 0)
+    // المؤدّي لمرحلة لم تُبدأ بعد.
+    List<Color?> visibleConnectorColors(WidgetTester tester) {
+      return tester
+          .widgetList<FractionallySizedBox>(find.byType(FractionallySizedBox))
+          .where((box) => (box.heightFactor ?? 0) > 0)
+          .map(
+            (box) => ((box.child! as DecoratedBox).decoration as BoxDecoration)
+                .color,
+          )
+          .toList();
+    }
+
+    testWidgets('واصل المرحلتين المنتهيتين أخضر والواصل للجارية بلون الخدمة',
+        (tester) async {
+      await tester.pumpWidget(buildStepper(OrderStatus.confirmed));
+
+      expect(
+        visibleConnectorColors(tester),
+        [AppColors.success, AppColors.orangePrimary],
+      );
+    });
+
+    testWidgets('عند اكتمال مرحلة إضافية يتحوّل الواصل الذي قبلها للأخضر',
+        (tester) async {
+      await tester.pumpWidget(buildStepper(OrderStatus.priced));
+      expect(visibleConnectorColors(tester), [AppColors.orangePrimary]);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(buildStepper(OrderStatus.completed));
+
+      expect(
+        visibleConnectorColors(tester),
+        [
+          AppColors.success,
+          AppColors.success,
+          AppColors.orangePrimary,
+        ],
+      );
     });
   });
 
@@ -154,7 +212,7 @@ void main() {
       );
 
       expect(find.text('قبول العرض'), findsOneWidget);
-      expect(find.text('رفض العرض'), findsOneWidget);
+      expect(find.text('رفض'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -192,7 +250,7 @@ void main() {
       );
 
       expect(find.text('قبول العرض'), findsNothing);
-      expect(find.text('رفض العرض'), findsNothing);
+      expect(find.text('رفض'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -238,11 +296,128 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('رفض العرض'));
+      await tester.tap(find.text('رفض'));
       await tester.pump();
 
       expect(rejected, isTrue);
       expect(accepted, isFalse);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('ActiveOrderWidget — ملاحظات وصور المزوّد في البطاقة', () {
+    testWidgets('عرض السعر مع ملاحظات وصور يعرضهما مع سطر الإقرار', (tester) async {
+      final order = orderWith(
+        OrderStatus.priced,
+        price: 500,
+        notes: 'الكوبلن الخلفي محتاج تغيير',
+        photos: const ['https://example.com/a.jpg'],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ActiveOrderWidget(order: order),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // الملاحظات النصية بنصّها الكامل داخل البطاقة (لا صفحة التفاصيل فقط).
+      expect(find.text('ملاحظات المزوّد'), findsOneWidget);
+      expect(find.text('الكوبلن الخلفي محتاج تغيير'), findsOneWidget);
+
+      // صور المزوّد مع عنوانها، في معرض أفقي داخل البطاقة.
+      expect(find.text('صور أرسلها المزوّد'), findsOneWidget);
+      expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
+
+      // إقرار صريح قبل القبول.
+      expect(
+        find.text('بالقبول أنت توافق على ملاحظات وصور المزوّد كما أرسلها.'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.fact_check_outlined), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('بعد التأكيد تبقى الملاحظات ويختفي سطر الإقرار', (tester) async {
+      final order = orderWith(
+        OrderStatus.confirmed,
+        price: 500,
+        notes: 'الكوبلن الخلفي محتاج تغيير',
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: ActiveOrderWidget(order: order))),
+      );
+
+      expect(find.text('الكوبلن الخلفي محتاج تغيير'), findsOneWidget);
+      expect(find.text('صور أرسلها المزوّد'), findsNothing);
+      expect(find.byIcon(Icons.fact_check_outlined), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('بدون ملاحظات أو صور لا يُرسم صندوق الرد أصلاً', (tester) async {
+      final order = orderWith(OrderStatus.priced, price: 500);
+      await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: ActiveOrderWidget(order: order))),
+      );
+
+      expect(find.text('ملاحظات المزوّد'), findsNothing);
+      expect(find.text('صور أرسلها المزوّد'), findsNothing);
+      expect(find.byIcon(Icons.fact_check_outlined), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('ActiveOrderWidget — تحذير صمت المزوّد', () {
+    Widget host(Order order) => MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ActiveOrderWidget(order: order)),
+          ),
+        );
+
+    testWidgets('طلب مؤكَّد منذ 10 دقائق بلا أي نقطة موقع يعرض التحذير',
+        (tester) async {
+      await tester.pumpWidget(
+        host(orderWith(OrderStatus.confirmed, price: 500, confirmedMinutesAgo: 10)),
+      );
+
+      expect(
+        find.text('لم يصلنا أي تحديث لموقع المزوّد بعد التأكيد.'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.location_off_rounded), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('طلب مؤكَّد للتو لا يعرض تحذير الصمت', (tester) async {
+      await tester.pumpWidget(
+        host(orderWith(OrderStatus.confirmed, price: 500, confirmedMinutesAgo: 1)),
+      );
+
+      expect(
+        find.text('لم يصلنا أي تحديث لموقع المزوّد بعد التأكيد.'),
+        findsNothing,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('طلب غير مؤكَّد لا يعرض تحذير الصمت', (tester) async {
+      await tester.pumpWidget(
+        host(orderWith(OrderStatus.priced, price: 500, confirmedMinutesAgo: 30)),
+      );
+
+      expect(
+        find.text('لم يصلنا أي تحديث لموقع المزوّد بعد التأكيد.'),
+        findsNothing,
+      );
 
       await tester.pumpWidget(const SizedBox());
     });

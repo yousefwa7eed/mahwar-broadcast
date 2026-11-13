@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/material.dart' show MaterialPage;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../config/app_config.dart';
 import '../services/app_messenger.dart';
+import '../services/location_gate_service.dart';
 import '../services/screen_time_service.dart';
 import '../../core/auth/auth_cubit.dart';
 import '../../core/auth/home_route.dart';
@@ -10,6 +13,7 @@ import '../../core/auth/install_login_store.dart';
 import '../../core/auth/phone_utils.dart';
 import '../../core/auth/role_gate.dart';
 import '../../core/models/notification_model.dart';
+import '../../core/theme/app_theme.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/otp_screen.dart';
@@ -44,6 +48,9 @@ import '../../features/profile/manage_cars_screen.dart';
 import '../../features/profile/change_password_screen.dart';
 import '../../features/profile/avatar_picker_screen.dart';
 import '../../features/legal/screens.dart';
+import '../../features/location_gate/location_required_screen.dart';
+import '../../features/sos/sos_screen.dart';
+import '../../features/sos/sos_incoming_screen.dart';
 
 /// المسارات العامة التي لا تخضع لبوابة توثيق الهاتف (اختيار النوع، الدخول،
 /// التسجيل، OTP، الاستعادة، القانوني). أي مسار آخر يُعدّ محميًا.
@@ -144,6 +151,16 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
   final installRedirect = await installVerificationRedirect(cubit, state);
   if (installRedirect != null) return installRedirect;
 
+  // بوابة الموقع: بعد تسجيل الدخول لا يُستخدم التطبيق وخدمة الموقع مطفأة أو
+  // إذنها مرفوض (صفحات الدخول/القانوني مستثناة). الحالة مخزّنة من فحص دوري
+  // فلا يُنتظر فحص صلاحية داخل التوجيه.
+  if (state.matchedLocation != '/location-required' &&
+      cubit.hasSession &&
+      !isPhoneGatePublicPath(state.matchedLocation) &&
+      LocationGateService.instance.isBlocked) {
+    return '/location-required';
+  }
+
   // روابط QR تصل بصيغة `mahwar://provider?id=…`: go_router يرى المضيف
   // provider والمسار `/`، فلا يطابق أي GoRoute. نحوّلها هنا إلى الملف
   // العام، وبدون جلسة نمر على شاشة الدخول مع مسار رجوع آمن.
@@ -177,6 +194,25 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
   return roleHomeRedirectFor(path: path, role: role);
 }
 
+/// صفحة العميل الموحّدة: نفس حركة اختيار نوع المستخدم (تلاشي + انزلاق)،
+/// مطبّقة صراحةً على المسارات فلا تعتمد على انتقال الصفحة الافتراضي.
+/// على iOS/ماك نترك صفحة Material العادية لأن الثيم يعطيها انتقال كوبيرتينو
+/// الأفقي ومعه سحب الرجوع من الحافة — حركة يبدو غيابها خللًا هناك.
+Page<void> smoothPage(GoRouterState state, Widget child) {
+  if (defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS) {
+    return MaterialPage<void>(key: state.pageKey, child: child);
+  }
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: kPageTransitionDuration,
+    reverseTransitionDuration: kPageReverseTransitionDuration,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        buildSmoothPageTransition(animation: animation, child: child),
+  );
+}
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
   // يتيح لـ AppMessenger عرض التوست من أماكن بلا سياق شاشة.
@@ -198,29 +234,8 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/select-user-type',
       name: 'select-user-type',
-      // انتقال ناعم عند فتح الشاشة: شفافية + انزلاق خفيف لأعلى.
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const SelectUserTypeScreen(),
-        transitionDuration: const Duration(milliseconds: 420),
-        reverseTransitionDuration: const Duration(milliseconds: 320),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.04),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const SelectUserTypeScreen()),
     ),
     GoRoute(
       path: '/login',
@@ -290,7 +305,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/home/owner',
       name: 'home-owner',
-      builder: (context, state) => const OwnerHomeScreen(),
+      pageBuilder: (context, state) => smoothPage(state, const OwnerHomeScreen()),
     ),
     GoRoute(
       path: '/home/provider',
@@ -300,42 +315,46 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/request/create',
       name: 'request-create',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final serviceId = state.uri.queryParameters['serviceId'] ?? 'crane';
-        return ServiceRequestScreen(serviceId: serviceId);
+        return smoothPage(state, ServiceRequestScreen(serviceId: serviceId));
       },
     ),
     GoRoute(
       path: '/request/track',
       name: 'request-track',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final orderId = state.uri.queryParameters['orderId'] ?? '';
-        return RequestTrackingScreen(orderId: orderId);
+        return smoothPage(state, RequestTrackingScreen(orderId: orderId));
       },
     ),
     GoRoute(
       path: '/request/providers',
       name: 'request-providers',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final serviceId = state.uri.queryParameters['serviceId'] ?? 'crane';
         final lat =
             double.tryParse(state.uri.queryParameters['lat'] ?? '') ?? 0;
         final lng =
             double.tryParse(state.uri.queryParameters['lng'] ?? '') ?? 0;
-        return NearbyProvidersScreen(serviceId: serviceId, lat: lat, lng: lng);
+        return smoothPage(
+          state,
+          NearbyProvidersScreen(serviceId: serviceId, lat: lat, lng: lng),
+        );
       },
     ),
     GoRoute(
       path: '/request/providers-map',
       name: 'request-providers-map',
-      builder: (context, state) => const ProvidersMapScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const ProvidersMapScreen()),
     ),
     GoRoute(
       path: '/request/provider-details',
       name: 'request-provider-details',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final providerId = state.uri.queryParameters['providerId'] ?? '';
-        return ProviderDetailsScreen(providerId: providerId);
+        return smoothPage(state, ProviderDetailsScreen(providerId: providerId));
       },
     ),
     GoRoute(
@@ -355,9 +374,32 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: '/sos',
+      name: 'sos',
+      pageBuilder: (context, state) {
+        // بلا orderId تبدأ الشاشة نداءً جديداً؛ ومعه تُستأنف متابعة نداء قائم.
+        final orderId = state.uri.queryParameters['orderId'];
+        return smoothPage(
+          state,
+          SosScreen(
+            orderId: (orderId == null || orderId.isEmpty) ? null : orderId,
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/sos/incoming',
+      name: 'sos-incoming',
+      builder: (context, state) {
+        final orderId = state.uri.queryParameters['orderId'] ?? '';
+        return SosIncomingScreen(orderId: orderId);
+      },
+    ),
+    GoRoute(
       path: '/orders/owner',
       name: 'orders-owner',
-      builder: (context, state) => const OrdersHistoryScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const OrdersHistoryScreen()),
     ),
     GoRoute(
       path: '/orders/provider',
@@ -375,45 +417,53 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/notifications',
       name: 'notifications',
-      builder: (context, state) => const NotificationsScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const NotificationsScreen()),
     ),
     GoRoute(
       path: '/notification/detail',
       name: 'notification-detail',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         // المسار المفضّل: notificationId في الـ URL — الشاشة تجلب الصفّ بنفسها
         // مقيّدًا بـ user_id (فتُغلق ثغرة فتح إشعار حساب آخر على نفس الجهاز).
         // extra يبقى مدعومًا للنداءات الداخلية القديمة.
         final notification = state.extra;
         if (notification is NotificationModel) {
-          return NotificationDetailScreen(notification: notification);
+          return smoothPage(
+            state,
+            NotificationDetailScreen(notification: notification),
+          );
         }
         final id = state.uri.queryParameters['notificationId'];
         if (id != null && id.isNotEmpty) {
-          return NotificationDetailScreen(notificationId: id);
+          return smoothPage(state, NotificationDetailScreen(notificationId: id));
         }
-        return const NotificationsScreen();
+        return smoothPage(state, const NotificationsScreen());
       },
     ),
     GoRoute(
       path: '/profile',
       name: 'profile',
-      builder: (context, state) => const ProfileScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const ProfileScreen()),
     ),
     GoRoute(
       path: '/profile/edit',
       name: 'profile-edit',
-      builder: (context, state) => const EditPersonalInfoScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const EditPersonalInfoScreen()),
     ),
     GoRoute(
       path: '/profile/cars',
       name: 'profile-cars',
-      builder: (context, state) => const ManageCarsScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const ManageCarsScreen()),
     ),
     GoRoute(
       path: '/profile/change-password',
       name: 'change-password',
-      builder: (context, state) => const ChangePasswordScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const ChangePasswordScreen()),
     ),
     GoRoute(
       path: '/provider/workshop',
@@ -423,9 +473,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/provider/profile',
       name: 'provider-public-profile',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final providerId = state.uri.queryParameters['providerId'] ?? '';
-        return ProviderPublicProfileScreen(providerId: providerId);
+        return smoothPage(
+          state,
+          ProviderPublicProfileScreen(providerId: providerId),
+        );
       },
     ),
     GoRoute(
@@ -455,20 +508,32 @@ final GoRouter appRouter = GoRouter(
           AppRole.tryParse(state.uri.queryParameters['role']) == null
           ? '/profile'
           : null,
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final role = AppRole.tryParse(state.uri.queryParameters['role'])!;
-        return AvatarPickerScreen(role: role.dbValue);
+        return smoothPage(state, AvatarPickerScreen(role: role.dbValue));
       },
+    ),
+    GoRoute(
+      path: '/location-required',
+      name: 'location-required',
+      builder: (context, state) => const LocationRequiredScreen(),
     ),
     GoRoute(
       path: '/terms',
       name: 'terms',
-      builder: (context, state) => const TermsScreen(),
+      pageBuilder: (context, state) => smoothPage(state, const TermsScreen()),
     ),
     GoRoute(
       path: '/privacy',
       name: 'privacy',
-      builder: (context, state) => const PrivacyScreen(),
+      pageBuilder: (context, state) =>
+          smoothPage(state, const PrivacyScreen()),
+    ),
+    GoRoute(
+      path: '/standards',
+      name: 'standards',
+      pageBuilder: (context, state) =>
+          smoothPage(state, const StandardsScreen()),
     ),
   ],
 );
