@@ -371,6 +371,15 @@ authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 
+# ── Edge Functions ──────────────────────────────────────────────────────────
+# weekly-activity-report — التحقق من الهوية جوه الدالة نفسها (جلسة أدمن aal2
+# من اللوحة أو مفتاح الخدمة من الـ cron)، فتحقق الـ gateway لازم يكون مقفول؛
+# بدونه الطلب القادم من cron (من غير JWT) هيرفض قبل ما يوصل للكود.
+# هذا القسم يُطبَّق فقط عند النشر بالـ CLI — أما النشر من اللوحة فالفَلَاج
+# بيتظبط من إعدادات الدالة نفسها.
+[functions.weekly-activity-report]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

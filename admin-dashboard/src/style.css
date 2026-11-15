@@ -297,6 +297,9 @@ tbody tr:hover { background: var(--accent-soft); }
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
 }
 
+.bullets { margin: 0; padding-inline-start: 20px; font-size: 13.5px; }
+.bullets li { margin-bottom: 6px; }
+
 /* ============ misc ============ */
 .qr svg { background: #fff; border-radius: 8px; }
 .enroll-steps { display: flex; flex-direction: column; gap: 10px; }
