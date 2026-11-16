@@ -7645,6 +7645,102 @@ abstract class AppLocalizations {
   /// **'تعذّر تحميل التحذيرات.'**
   String get warningsLoadFailed;
 
+  /// No description provided for @blockProviderAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر هذا المزوّد'**
+  String get blockProviderAction;
+
+  /// No description provided for @blockProviderConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر المزوّد؟'**
+  String get blockProviderConfirmTitle;
+
+  /// No description provided for @blockProviderConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لن يظهر لك هذا المزوّد في القوائم والخريطة، ولن تستطيع إرسال طلب له. تقدر تلغي الحظر في أي وقت من الإعدادات.'**
+  String get blockProviderConfirmBody;
+
+  /// No description provided for @blockAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر'**
+  String get blockAction;
+
+  /// No description provided for @blockProviderDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حظر المزوّد'**
+  String get blockProviderDone;
+
+  /// No description provided for @blockProviderFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر حظر المزوّد. حاول مرة أخرى.'**
+  String get blockProviderFailed;
+
+  /// No description provided for @errCannotBlockSelf.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكنك حظر نفسك.'**
+  String get errCannotBlockSelf;
+
+  /// No description provided for @blockedProvidersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحظورون'**
+  String get blockedProvidersTitle;
+
+  /// No description provided for @blockedProvidersEmptyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش حد محظور'**
+  String get blockedProvidersEmptyTitle;
+
+  /// No description provided for @blockedProvidersEmptyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو حظرت مزوّدًا هيختفي من القوائم والخريطة، وتقدر تلغي الحظر من هنا في أي وقت.'**
+  String get blockedProvidersEmptyBody;
+
+  /// No description provided for @blockedProvidersLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل قائمة المحظورين.'**
+  String get blockedProvidersLoadFailed;
+
+  /// No description provided for @unblockAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء الحظر'**
+  String get unblockAction;
+
+  /// No description provided for @unblockConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء حظر المزوّد؟'**
+  String get unblockConfirmTitle;
+
+  /// No description provided for @unblockConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيظهر لك تاني في القوائم والخريطة.'**
+  String get unblockConfirmBody;
+
+  /// No description provided for @unblockDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إلغاء الحظر'**
+  String get unblockDone;
+
+  /// No description provided for @unblockFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر إلغاء الحظر. حاول مرة أخرى.'**
+  String get unblockFailed;
+
   /// No description provided for @notificationImageUnavailable.
   ///
   /// In ar, this message translates to:

@@ -81,6 +81,8 @@ class RpcErrorTranslator {
     'RATING_NOT_FOUND',
     'RATING_NOT_PENDING',
     'INVALID_RATING_DECISION',
+    // حظر المزوّدين
+    'CANNOT_BLOCK_SELF',
   };
 
   /// ترجمة أي خطأ Supabase معكوس من دالة RPC إلى رسالة واضحة حسب [l10n].
@@ -292,6 +294,8 @@ class RpcErrorTranslator {
       case 'INVALID_RATING_DECISION':
         return l10n?.rpcErrorInvalidRatingDecision ??
             'قرار المراجعة غير صحيح.';
+      case 'CANNOT_BLOCK_SELF':
+        return l10n?.errCannotBlockSelf ?? 'لا يمكنك حظر نفسك.';
       default:
         return null;
     }

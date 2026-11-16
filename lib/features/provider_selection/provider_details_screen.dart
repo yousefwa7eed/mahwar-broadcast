@@ -11,6 +11,7 @@ import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/services/image_compression_service.dart';
 import '../../core/services/sound_effects_service.dart';
+import '../../core/widgets/confirm_dialog.dart';
 import '../../features/service_request/service_request_draft.dart';
 import '../../l10n/app_localizations.dart';
 import 'order_rpc_params.dart';
@@ -35,6 +36,7 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
   Map<String, String> _serviceNames = {};
   bool _isLoading = true;
   bool _isSending = false;
+  bool _isBlocking = false;
   String? _error;
 
   @override
@@ -234,6 +236,47 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
     }
   }
 
+  /// الحظر يُنفَّذ على الخادم: `block_user` يُسقط المزوّد من `get_nearest_providers`
+  /// و`get_map_providers` ويرفض `create_order_for_provider` لهذا المالك.
+  Future<void> _blockProvider() async {
+    if (_isBlocking) return;
+    final l10n = AppLocalizations.of(context);
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.blockProviderConfirmTitle ?? 'حظر المزوّد؟',
+      message:
+          l10n?.blockProviderConfirmBody ??
+          'لن يظهر لك هذا المزوّد في القوائم والخريطة، ولن تستطيع إرسال طلب له. تقدر تلغي الحظر في أي وقت من الإعدادات.',
+      confirmLabel: l10n?.blockAction ?? 'حظر',
+      confirmColor: AppColors.error,
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _isBlocking = true);
+    try {
+      await _client.rpc(
+        'block_user',
+        params: {'p_target': widget.providerId},
+      );
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        l10n?.blockProviderDone ?? 'تم حظر المزوّد',
+      );
+      // النتيجة true تُخبر شاشة القائمة بأن تعيد التحميل فورًا.
+      context.pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isBlocking = false);
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -417,6 +460,37 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
                 side: const BorderSide(color: AppColors.success),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // الحظر آخر خيار وبشكل ثانوي: يُخفي المزوّد من القوائم والخريطة
+          // على الخادم، ويُلغى من الإعدادات ← المحظورون.
+          Center(
+            child: TextButton.icon(
+              onPressed: _isBlocking ? null : _blockProvider,
+              icon: _isBlocking
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.error,
+                      ),
+                    )
+                  : Icon(
+                      Icons.block_rounded,
+                      size: 18,
+                      color: secondary.withValues(alpha: 0.8),
+                    ),
+              label: Text(
+                l10n?.blockProviderAction ?? 'حظر هذا المزوّد',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: secondary,
                 ),
               ),
             ),

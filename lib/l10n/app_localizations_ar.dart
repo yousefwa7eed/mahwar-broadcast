@@ -4232,6 +4232,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String get warningsLoadFailed => 'تعذّر تحميل التحذيرات.';
 
   @override
+  String get blockProviderAction => 'حظر هذا المزوّد';
+
+  @override
+  String get blockProviderConfirmTitle => 'حظر المزوّد؟';
+
+  @override
+  String get blockProviderConfirmBody =>
+      'لن يظهر لك هذا المزوّد في القوائم والخريطة، ولن تستطيع إرسال طلب له. تقدر تلغي الحظر في أي وقت من الإعدادات.';
+
+  @override
+  String get blockAction => 'حظر';
+
+  @override
+  String get blockProviderDone => 'تم حظر المزوّد';
+
+  @override
+  String get blockProviderFailed => 'تعذّر حظر المزوّد. حاول مرة أخرى.';
+
+  @override
+  String get errCannotBlockSelf => 'لا يمكنك حظر نفسك.';
+
+  @override
+  String get blockedProvidersTitle => 'المحظورون';
+
+  @override
+  String get blockedProvidersEmptyTitle => 'مفيش حد محظور';
+
+  @override
+  String get blockedProvidersEmptyBody =>
+      'لو حظرت مزوّدًا هيختفي من القوائم والخريطة، وتقدر تلغي الحظر من هنا في أي وقت.';
+
+  @override
+  String get blockedProvidersLoadFailed => 'تعذّر تحميل قائمة المحظورين.';
+
+  @override
+  String get unblockAction => 'إلغاء الحظر';
+
+  @override
+  String get unblockConfirmTitle => 'إلغاء حظر المزوّد؟';
+
+  @override
+  String get unblockConfirmBody => 'هيظهر لك تاني في القوائم والخريطة.';
+
+  @override
+  String get unblockDone => 'تم إلغاء الحظر';
+
+  @override
+  String get unblockFailed => 'تعذّر إلغاء الحظر. حاول مرة أخرى.';
+
+  @override
   String get notificationImageUnavailable => 'تعذر تحميل الصورة';
 
   @override

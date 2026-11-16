@@ -666,9 +666,12 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen>
       duration: const Duration(milliseconds: 200),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push(
-          '/request/provider-details?providerId=${p.providerId}',
-        ),
+        onTap: () async {
+          final blocked = await context.push<bool>(
+            '/request/provider-details?providerId=${p.providerId}',
+          );
+          if (blocked == true) await _loadProviders(showLoading: false);
+        },
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

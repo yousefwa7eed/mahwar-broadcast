@@ -1154,11 +1154,14 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                   Expanded(
                     flex: 3,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.of(sheetContext).pop();
-                        context.push(
+                        final blocked = await context.push<bool>(
                           '/request/provider-details?providerId=${p.providerId}',
                         );
+                        if (blocked == true && mounted) {
+                          await _load(silent: true);
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.orangePrimary,

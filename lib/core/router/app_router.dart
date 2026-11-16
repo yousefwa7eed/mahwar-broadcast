@@ -48,6 +48,7 @@ import '../../features/profile/working_hours_screen.dart';
 import '../../features/profile/manage_cars_screen.dart';
 import '../../features/profile/change_password_screen.dart';
 import '../../features/profile/avatar_picker_screen.dart';
+import '../../features/profile/blocked_providers_screen.dart';
 import '../../features/legal/screens.dart';
 import '../../features/legal/terms_acceptance_screen.dart';
 import '../../features/location_gate/location_required_screen.dart';
@@ -583,6 +584,12 @@ final GoRouter appRouter = GoRouter(
       name: 'standards',
       pageBuilder: (context, state) =>
           smoothPage(state, const StandardsScreen()),
+    ),
+    GoRoute(
+      path: '/blocked-providers',
+      name: 'blocked-providers',
+      pageBuilder: (context, state) =>
+          smoothPage(state, const BlockedProvidersScreen()),
     ),
   ],
 );

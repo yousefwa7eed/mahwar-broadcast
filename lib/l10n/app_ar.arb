@@ -1784,6 +1784,23 @@
   "warningsReviewHint": "راجع معايير الاستخدام والتزم بها لتجنّب حظر الحساب.",
   "warningsLoadFailed": "تعذّر تحميل التحذيرات.",
 
+  "blockProviderAction": "حظر هذا المزوّد",
+  "blockProviderConfirmTitle": "حظر المزوّد؟",
+  "blockProviderConfirmBody": "لن يظهر لك هذا المزوّد في القوائم والخريطة، ولن تستطيع إرسال طلب له. تقدر تلغي الحظر في أي وقت من الإعدادات.",
+  "blockAction": "حظر",
+  "blockProviderDone": "تم حظر المزوّد",
+  "blockProviderFailed": "تعذّر حظر المزوّد. حاول مرة أخرى.",
+  "errCannotBlockSelf": "لا يمكنك حظر نفسك.",
+  "blockedProvidersTitle": "المحظورون",
+  "blockedProvidersEmptyTitle": "مفيش حد محظور",
+  "blockedProvidersEmptyBody": "لو حظرت مزوّدًا هيختفي من القوائم والخريطة، وتقدر تلغي الحظر من هنا في أي وقت.",
+  "blockedProvidersLoadFailed": "تعذّر تحميل قائمة المحظورين.",
+  "unblockAction": "إلغاء الحظر",
+  "unblockConfirmTitle": "إلغاء حظر المزوّد؟",
+  "unblockConfirmBody": "هيظهر لك تاني في القوائم والخريطة.",
+  "unblockDone": "تم إلغاء الحظر",
+  "unblockFailed": "تعذّر إلغاء الحظر. حاول مرة أخرى.",
+
   "notificationImageUnavailable": "تعذر تحميل الصورة",
   "openLink": "فتح الرابط",
 

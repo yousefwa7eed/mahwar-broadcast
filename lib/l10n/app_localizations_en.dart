@@ -4318,6 +4318,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warningsLoadFailed => 'Could not load warnings.';
 
   @override
+  String get blockProviderAction => 'Block this provider';
+
+  @override
+  String get blockProviderConfirmTitle => 'Block this provider?';
+
+  @override
+  String get blockProviderConfirmBody =>
+      'This provider will no longer appear in your lists or on the map, and you cannot send them a request. You can unblock them from Settings at any time.';
+
+  @override
+  String get blockAction => 'Block';
+
+  @override
+  String get blockProviderDone => 'Provider blocked';
+
+  @override
+  String get blockProviderFailed => 'Could not block this provider. Try again.';
+
+  @override
+  String get errCannotBlockSelf => 'You cannot block yourself.';
+
+  @override
+  String get blockedProvidersTitle => 'Blocked providers';
+
+  @override
+  String get blockedProvidersEmptyTitle => 'No one is blocked';
+
+  @override
+  String get blockedProvidersEmptyBody =>
+      'If you block a provider they disappear from your lists and map, and you can unblock them here at any time.';
+
+  @override
+  String get blockedProvidersLoadFailed => 'Could not load the blocked list.';
+
+  @override
+  String get unblockAction => 'Unblock';
+
+  @override
+  String get unblockConfirmTitle => 'Unblock this provider?';
+
+  @override
+  String get unblockConfirmBody =>
+      'They will appear in your lists and on the map again.';
+
+  @override
+  String get unblockDone => 'Provider unblocked';
+
+  @override
+  String get unblockFailed => 'Could not unblock this provider. Try again.';
+
+  @override
   String get notificationImageUnavailable => 'Could not load the image';
 
   @override
