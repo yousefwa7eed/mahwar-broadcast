@@ -1,4 +1,5 @@
 ﻿import '../../orders/widgets/order_contact_card.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/order.dart';
@@ -7,7 +8,9 @@ import '../../../core/widgets/attachments_gallery.dart';
 import '../../../core/widgets/brand_mark.dart';
 import '../../../core/widgets/navigate_to_customer_card.dart';
 import '../../../core/widgets/order_meta_row.dart';
+import '../../../core/widgets/tracking_state_line.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../request_tracking/widgets/order_rejection_reason_card.dart';
 import 'order_live_badge.dart';
 import 'order_progress_stepper.dart';
 
@@ -381,6 +384,8 @@ class ActiveOrderCard extends StatelessWidget {
                 text: l10n?.priceChangeRejectedTitle ??
                     'رفض العميل السعر الجديد',
               ),
+              // إن كتب العميل سببًا للرفض يظهر هنا، وإلا لا يضيف شيئًا.
+              OrderRejectionReasonCard(orderId: orderId, kind: 'revision'),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -442,6 +447,36 @@ class ActiveOrderCard extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // شرط مُعلن قبل الإتمام: الاتصال والموقع هما ما يجعل الإتمام
+            // ممكناً، وبلا موقعٍ يطول الصمت يتحوّل الطلب لتحذير عند العميل.
+            _revisionNotice(
+              icon: Icons.wifi_tethering_rounded,
+              color: AppColors.orangePrimary,
+              text:
+                  l10n?.providerStayOnlineNotice ??
+                  'لازم تفضل متصل والموقع شغال — لو انقطع موقعك 7 دقايق، العميل بيتنبّه، وبعد 15 دقيقة يقدر يلغي الطلب.',
+            ),
+            // حكم الخادم على حركة المزوّد (يقترب/واقف/مبتعد) — يُحسب من مسار
+            // نقاط الموقع الفعلي، لا من نقطتين على الجهاز.
+            if (orderId.isNotEmpty) TrackingStateLine(orderId: orderId, forProvider: true),
+            // على iOS لا يكفي «أثناء الاستخدام»: من دونه يتوقف المشاركة فور
+            // خروج التطبيق للخلفية. سطر هادئ واحد، وليس بانراً دائماً.
+            if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n?.providerIosAlwaysLocationHint ??
+                    'على آيفون: من إعدادات الموقع اختار «دائماً» عشان الموقع يفضل شغال والتطبيق في الخلفية.',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11.5,
+                  height: 1.5,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
             ElevatedButton.icon(
               onPressed: onComplete,
               icon: const Icon(Icons.done_all_rounded, size: 18),

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../services/app_messenger.dart';
+import '../services/order_alarm_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'auth_cubit.dart';
 import 'auth_service.dart';
@@ -20,7 +21,7 @@ import 'role_hint_cache.dart';
 ///    غلوبال يلتقط توكنها متزامنًا) يبدأ في الخلفية فورًا وبلا انتظار، قبل
 ///    سحب الجلسة المحلية، حتى يلتقط الطلب رمز الوصول الصالح. تُعرض رسالة
 ///    نجاح الخروج فقط عند اكتمال ذلك بنجاح؛ أي فشل خلفي يُبتلع بلا رسالة
-///    خطأ (الخروج المحلي تم فعلًا). توكن الدفع يبقى مسجّلاً للحساب.
+///    خطأ (الخروج المحلي تم فعلًا).
 /// 2) التنظيف المحلي يحدث فورًا ولا ينتظر الشبكة إطلاقًا: سحب الجلسة المحلية
 ///    احتياطيًا، تفريغ [RoleHintCache]، إعادة ضبط حالة الملف عبر [resetProfile]،
 ///    وبثّ [AuthUnauthenticated] — ثم الانتقال فورًا إلى `/select-user-type`.
@@ -59,8 +60,7 @@ class LogoutCoordinator {
       // 1) الخلفية بلا انتظار — تُستدعى أولًا (قبل سحب الجلسة المحلية) حتى
       //    يلتقط إبطال الجلسة لدى الخادم رمز الوصول الصالح. رسالة الخروج
       //    تُعرض فقط عند اكتمال ناجح؛ أي فشل يُبتلع بصمت لأن الخروج المحلي
-      //    تم فعلًا. توكن الدفع لا يُمسح (يبقى الحساب قابلاً للاستقبال على
-      //    هذا الجهاز).
+      //    تم فعلًا.
       unawaited(
         _authService
             .signOutInBackground()
@@ -82,6 +82,13 @@ class LogoutCoordinator {
         await _roleHintCache.clear();
       } catch (e) {
         debugPrint('[LogoutCoordinator] RoleHintCache.clear failed: $e');
+      }
+      // منبّهات المزوّد المجدولة في نظام التشغيل لا تعرف بالخروج: نلغيها كلها
+      // حتى لا يرن جهاز الحساب السابق بعد دخول حساب آخر عليه.
+      try {
+        await OrderAlarmService.instance.reconcile(const <String>{});
+      } catch (e) {
+        debugPrint('[LogoutCoordinator] alarm reconcile failed: $e');
       }
       // نتائج فحص التفرّد/الجاهزية تخصّ الحساب الخارج — لا تُترك لجلسة تالية
       // على نفس الجهاز (كانت أحد مسارات تسريب حالة بين الحسابين).

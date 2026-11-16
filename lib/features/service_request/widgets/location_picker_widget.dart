@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -5,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/utils/map_camera_flyer.dart';
+import '../../../core/widgets/animated_location_marker.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/app_messenger.dart';
 
@@ -29,7 +32,7 @@ class LocationPickerWidget extends StatefulWidget {
 }
 
 class _LocationPickerWidgetState extends State<LocationPickerWidget>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final MapController _mapController;
   late final MapCameraFlyer _flyer;
   late LatLng _selectedLocation;
@@ -37,12 +40,19 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
   double? _accuracyMeters;
   bool _isApproximate = false;
 
+  /// متابعة دورية للموقع (كل 5 ثوانٍ) ما دام الاختيار من GPS ولم يلمس
+  /// المستخدم الخريطة. أول لمسة يدوية توقف المتابعة نهائيًا — لا يُسحب
+  /// الموقع المختار يدويًا من تحت إصبع المستخدم.
+  StreamSubscription<Position>? _watch;
+  bool _userPicked = false;
+
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
     _flyer = MapCameraFlyer(vsync: this, controller: _mapController);
     _selectedLocation = widget.initialLocation ?? const LatLng(30.0444, 31.2357);
+    WidgetsBinding.instance.addObserver(this);
 
     if (widget.autoLocate) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -53,9 +63,44 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _watch?.cancel();
     _flyer.dispose();
     _mapController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // لا نستهلك GPS والتطبيق في الخلفية؛ ونكمّل المتابعة عند العودة إن كان
+    // الاختيار ما زال تابعًا للموقع الحقيقي.
+    if (state == AppLifecycleState.paused) {
+      _watch?.cancel();
+      _watch = null;
+    } else if (state == AppLifecycleState.resumed &&
+        !_userPicked &&
+        widget.autoLocate) {
+      _startWatching();
+    }
+  }
+
+  void _startWatching() {
+    if (_watch != null) return;
+    _watch = LocationService.instance.watch().listen((position) {
+      if (!mounted || _userPicked) return;
+      final location = LatLng(position.latitude, position.longitude);
+      setState(() {
+        _selectedLocation = location;
+        _accuracyMeters = position.accuracy;
+        _isApproximate = position.accuracy > 50;
+      });
+      widget.onLocationChanged(location);
+    });
+  }
+
+  void _stopWatching() {
+    _watch?.cancel();
+    _watch = null;
   }
 
   /// يطلب صلاحية الموقع، ثم يستخدم التحديد الدقيق (refinePosition) الذي
@@ -113,6 +158,9 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
       });
       _flyer.flyTo(newLocation, zoom: 16);
       widget.onLocationChanged(newLocation);
+      // من الآن: العلامة تتابع الموقع الحقيقي كل 5 ثوانٍ حتى يلمس المستخدم
+      // الخريطة بنفسه.
+      if (!_userPicked) _startWatching();
     } catch (e) {
       _showMessage(l10n?.locationUnavailable ?? 'تعذّر تحديد الموقع الحالي');
     } finally {
@@ -173,6 +221,10 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
                     }
                   },
                   onTap: (tapPosition, latLng) {
+                    // اختيار يدوي = نهاية المتابعة الدورية: الموقع المختار
+                    // قرار المستخدم ولا يُستبدل بموقع GPS بعد الآن.
+                    _userPicked = true;
+                    _stopWatching();
                     setState(() => _selectedLocation = latLng);
                     _flyer.flyTo(latLng);
                     widget.onLocationChanged(latLng);
@@ -184,19 +236,11 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.mahwar.app',
                   ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: _selectedLocation,
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          Icons.location_pin,
-                          color: widget.accentColor,
-                          size: 40,
-                        ),
-                      ),
-                    ],
+                  AnimatedLocationMarkerLayer(
+                    point: _selectedLocation,
+                    color: widget.accentColor,
+                    icon: Icons.location_pin,
+                    size: 40,
                   ),
                 ],
               ),

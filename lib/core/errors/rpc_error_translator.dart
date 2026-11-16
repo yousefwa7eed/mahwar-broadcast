@@ -70,6 +70,17 @@ class RpcErrorTranslator {
     'REPORT_BODY_TOO_SHORT',
     'ORDER_NOT_REPORTABLE',
     'NOT_REPORT_PARTICIPANT',
+    // أسباب رفض العرض / تعديل السعر
+    'REJECT_REASON_INVALID',
+    'REJECTION_NOT_FOUND',
+    // تفاصيل تذكرة الدعم
+    'SUPPORT_TICKET_NOT_FOUND',
+    // موقع عمل المزوّد
+    'WORKPLACE_LOCATION_REQUIRED',
+    // مراجعة التقييمات في لوحة الأدمن
+    'RATING_NOT_FOUND',
+    'RATING_NOT_PENDING',
+    'INVALID_RATING_DECISION',
   };
 
   /// ترجمة أي خطأ Supabase معكوس من دالة RPC إلى رسالة واضحة حسب [l10n].
@@ -260,6 +271,27 @@ class RpcErrorTranslator {
       case 'NOT_REPORT_PARTICIPANT':
         return l10n?.rpcErrorNotReportParticipant ??
             'هذا الطلب ليس لك، لا يمكنك الإبلاغ عنه.';
+      case 'REJECT_REASON_INVALID':
+        return l10n?.rpcErrorRejectReasonInvalid ??
+            'سبب الرفض غير صالح. اختر أحد الأسباب أو ارفض بدون سبب.';
+      case 'REJECTION_NOT_FOUND':
+        return l10n?.rpcErrorRejectionNotFound ??
+            'لا يوجد رفض مسجَّل لهذا الطلب، أو ليس لك صلاحية عرض سببه.';
+      case 'SUPPORT_TICKET_NOT_FOUND':
+        return l10n?.rpcErrorSupportTicketNotFound ??
+            'التذكرة غير موجودة أو ليست لك.';
+      case 'WORKPLACE_LOCATION_REQUIRED':
+        return l10n?.rpcErrorWorkplaceLocationRequired ??
+            'حدّد موقع ورشتك على الخريطة أولًا.';
+      case 'RATING_NOT_FOUND':
+        return l10n?.rpcErrorRatingNotFound ??
+            'التقييم غير موجود أو تم حذفه.';
+      case 'RATING_NOT_PENDING':
+        return l10n?.rpcErrorRatingNotPending ??
+            'تمت مراجعة هذا التقييم بالفعل.';
+      case 'INVALID_RATING_DECISION':
+        return l10n?.rpcErrorInvalidRatingDecision ??
+            'قرار المراجعة غير صحيح.';
       default:
         return null;
     }

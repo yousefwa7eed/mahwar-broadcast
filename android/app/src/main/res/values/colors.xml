@@ -2,4 +2,6 @@
 <resources>
     <!-- مطابق لخلفية شاشة الإقلاع في Flutter (AppColors.splashBackground) -->
     <color name="launch_background">#FFFFFF</color>
+    <!-- لون صبغة أيقونة إشعارات الحالة: نفس برتقالي العلامة (AppColors.orangePrimary) -->
+    <color name="notification_accent">#FF6B00</color>
 </resources>

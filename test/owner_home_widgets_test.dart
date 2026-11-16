@@ -333,12 +333,9 @@ void main() {
       expect(find.text('صور أرسلها المزوّد'), findsOneWidget);
       expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
 
-      // إقرار صريح قبل القبول.
-      expect(
-        find.text('بالقبول أنت توافق على ملاحظات وصور المزوّد كما أرسلها.'),
-        findsOneWidget,
-      );
-      expect(find.byIcon(Icons.fact_check_outlined), findsOneWidget);
+      // إقرار صريح قبل القبول: زر «أوافق» داخل البطاقة نفسها.
+      expect(find.text('أوافق على ما ذكره المزوّد'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline_rounded), findsWidgets);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -355,7 +352,7 @@ void main() {
 
       expect(find.text('الكوبلن الخلفي محتاج تغيير'), findsOneWidget);
       expect(find.text('صور أرسلها المزوّد'), findsNothing);
-      expect(find.byIcon(Icons.fact_check_outlined), findsNothing);
+      expect(find.text('أوافق على ما ذكره المزوّد'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
     });

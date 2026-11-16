@@ -9,8 +9,10 @@ import '../../../core/auth/phone_utils.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/app_messenger.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/services/pending_workplace_store.dart';
 import '../../../core/settings/app_settings_cubit.dart';
 import '../../../core/widgets/loading_form_lock.dart';
+import '../../../core/widgets/workplace_map_picker.dart';
 import '../../../l10n/app_localizations.dart';
 import 'specialization_chips_widget.dart';
 
@@ -49,6 +51,7 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
   bool _isLocating = false;
   double? _latitude;
   double? _longitude;
+  WorkplaceLocation? _workplace;
 
   @override
   void dispose() {
@@ -163,10 +166,132 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
     }
   }
 
+  /// يفتح خريطة اختيار موقع الورشة. النتيجة تُحفظ مع الإرسال (ليس هنا) لأن
+  /// حساب المزوّد لم يُنشأ بعد.
+  Future<void> _pickWorkplace() async {
+    final result = await showWorkplaceMapPicker(
+      context,
+      initialLatitude: _workplace?.latitude,
+      initialLongitude: _workplace?.longitude,
+    );
+    if (result != null && mounted) setState(() => _workplace = result);
+  }
+
+  Widget _buildWorkplaceSection(
+    BuildContext context,
+    AppLocalizations? l10n,
+    bool isArabic,
+  ) {
+    final workplace = _workplace;
+    final selected = workplace != null;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final address = workplace?.address;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n?.providerWorkplaceTitle ??
+              (isArabic ? 'موقع الورشة' : 'Workshop location'),
+          style: TextStyle(
+            fontFamily: isArabic ? 'Cairo' : 'Poppins',
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n?.providerWorkplaceBody ?? '',
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 11.5,
+            height: 1.6,
+            color: Colors.grey,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: selected
+              ? const Color(0xFFFF6B00).withValues(alpha: 0.1)
+              : Colors.grey.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: _pickWorkplace,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.map_outlined,
+                    color: const Color(0xFFFF6B00),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selected
+                              ? (l10n?.providerWorkplaceChange ??
+                                  'تغيير موقع الورشة')
+                              : (l10n?.providerWorkplacePick ??
+                                  'حدد موقع الورشة على الخريطة'),
+                          style: TextStyle(
+                            fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (address != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11.5,
+                              height: 1.4,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    isRtl
+                        ? Icons.chevron_left_rounded
+                        : Icons.chevron_right_rounded,
+                    color: Colors.grey,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   void _submitForm() {
     if (!_formKey.currentState!.validate()) return;
 
     final l10n = AppLocalizations.of(context);
+
+    // الورشة تُعرض على خريطة الخدمات بموقعها — مزوّد الطوارئ وحده بلا موقع ثابت.
+    if (_supportScope != 'emergency' && _workplace == null) {
+      AppMessenger.showToast(
+        context,
+        l10n?.providerWorkplaceRequired ??
+            'حدد موقع ورشتك على الخريطة أولًا (مطلوب لو بتقدم خدمة من الورشة).',
+        background: AppColors.error,
+      );
+      return;
+    }
 
     if (_selectedSpecializations.isEmpty) {
       AppMessenger.showToast(
@@ -190,6 +315,19 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
     setState(() => _isLoading = true);
 
     final normalizedPhone = PhoneUtils.normalize(_phoneController.text.trim());
+
+    // التسجيل لا يملك جلسة بعد؛ نحفظ موقع الورشة محلياً وتطبّقه لوحة المزوّد
+    // عبر `set_provider_workplace` أول فتح لها بنفس الرقم. مزوّد الطوارئ وحده
+    // لا يُحفظ له شيء حتى لا يُطبَّق موقع قديم لو غيّر نطاقه لاحقاً.
+    final workplace = _workplace;
+    if (workplace != null && _supportScope != 'emergency') {
+      PendingWorkplaceStore.instance.save(
+        phone: normalizedPhone,
+        latitude: workplace.latitude,
+        longitude: workplace.longitude,
+        address: workplace.address,
+      );
+    }
 
     context.read<AuthCubit>().signUp(
       // الهاتف هو هوية الحساب؛ البريد الداخلي مشتق منه فقط.
@@ -456,14 +594,24 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
               ),
               const SizedBox(height: 20),
 
-              // Support Scope
+              // طبيعة العمل — يحددها المزوّد صراحةً لأنها تحكم مكان ظهوره.
               Text(
-                l10n?.supportScope ??
-                    (isArabic ? 'نطاق تقديم الخدمة' : 'Support Scope'),
+                l10n?.providerServiceModeTitle ??
+                    (isArabic ? 'طبيعة عملك' : 'Service Mode'),
                 style: TextStyle(
                   fontFamily: isArabic ? 'Cairo' : 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n?.providerServiceModeBody ?? '',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11.5,
+                  height: 1.6,
+                  color: Colors.grey,
                 ),
               ),
               const SizedBox(height: 8),
@@ -479,7 +627,7 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
                       child: ChoiceChip(
                         label: Center(
                           child: Text(
-                            l10n?.providerScopeRoadside ?? 'طوارئ الطريق',
+                            l10n?.providerServiceModeEmergency ?? 'طوارئ فقط',
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
@@ -500,7 +648,7 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
                       child: ChoiceChip(
                         label: Center(
                           child: Text(
-                            l10n?.providerScopeOnSite ?? 'في الورشة',
+                            l10n?.providerServiceModeOnSite ?? 'ورشة فقط',
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
@@ -521,7 +669,7 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
                       child: ChoiceChip(
                         label: Center(
                           child: Text(
-                            l10n?.supportScopeBoth ?? 'كلاهما',
+                            l10n?.providerServiceModeBoth ?? 'ورشة وطوارئ',
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
@@ -539,6 +687,10 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
                   ],
                 ),
               ),
+              if (_supportScope != 'emergency') ...[
+                const SizedBox(height: 20),
+                _buildWorkplaceSection(context, l10n, isArabic),
+              ],
               const SizedBox(height: 20),
 
               // Has Service Vehicle Switch

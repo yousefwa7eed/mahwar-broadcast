@@ -153,12 +153,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('جلسة منتهية (getUser يرمي AuthException) → خروج + تفريغ الـ hint + /select-user-type',
+  testWidgets('جلسة منتهية (getUser يرمي 401) → خروج + تفريغ الـ hint + /select-user-type',
       (tester) async {
     SharedPreferences.setMockInitialValues({hintKey: 'car_owner'});
     final fake = FakeAuthService()
       ..user = user('car_owner')
-      ..serverUserError = AuthApiException('token expired', code: 'session_expired');
+      ..serverUserError = AuthApiException(
+        'token expired',
+        statusCode: '401',
+        code: 'session_expired',
+      );
     final (app, router) = buildApp(fake);
 
     await tester.pumpWidget(app);
@@ -167,6 +171,51 @@ void main() {
     expect(currentPath(router), '/select-user-type');
     expect(fake.signOutCount, 1);
     expect(await RoleHintCache().read(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('فشل شبكة أثناء التحقق (AuthRetryableFetchException) → لا خروج، جلسة محفوظة',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({hintKey: 'car_owner'});
+    final fake = FakeAuthService()
+      ..user = user('car_owner')
+      ..serverUserError = AuthRetryableFetchException();
+    final (app, router) = buildApp(fake);
+
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+
+    expect(currentPath(router), '/splash');
+    expect(fake.signOutCount, 0);
+    expect((await RoleHintCache().read())?.dbValue, 'car_owner');
+    expect(find.byKey(const Key('owner')), findsNothing);
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+
+    // إعادة المحاولة بعد عودة الشبكة تكمل التوجيه الطبيعي.
+    fake.serverUserError = null;
+    fake.serverUser = user('car_owner');
+    fake.serverRole = 'car_owner';
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+
+    expect(currentPath(router), '/home/owner');
+    expect(fake.signOutCount, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('خطأ خادم 503 من getUser يُعامل كفشل عابر (لا خروج)',
+      (tester) async {
+    final fake = FakeAuthService()
+      ..user = user('provider')
+      ..serverUserError = AuthApiException('service unavailable', statusCode: '503');
+    final (app, router) = buildApp(fake);
+
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+
+    expect(currentPath(router), '/splash');
+    expect(fake.signOutCount, 0);
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

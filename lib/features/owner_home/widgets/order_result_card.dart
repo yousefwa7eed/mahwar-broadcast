@@ -158,51 +158,92 @@ class _OrderResultCardState extends State<OrderResultCard>
               ],
             ),
             const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: 1 - _countdown.value,
-                minHeight: 4,
-                color: color,
-                backgroundColor: color.withValues(alpha: 0.15),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n?.orderResultClosesIn('$remaining') ??
-                  'تُغلق هذه البطاقة بعد $remaining ثوانٍ',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 11,
-                color: secondary,
-              ),
-            ),
-            if (widget.onOpenDetails != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: widget.onOpenDetails,
-                  style: TextButton.styleFrom(
-                    foregroundColor: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 6,
-                    ),
-                    minimumSize: const Size(0, 36),
-                  ),
-                  icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                  label: Text(
-                    l10n?.orderResultDetails ?? 'تفاصيل الطلب',
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                    ),
+            Row(
+              children: [
+                // حلقة العدّ: الرقم في المركز يكفي عن شريط التقدّم — لحظة
+                // النتيجة أقصر من قراءة نص «بعد كم ثانية».
+                SizedBox(
+                  width: 54,
+                  height: 54,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 50,
+                        height: 50,
+                        child: CircularProgressIndicator(
+                          value: 1 - _countdown.value,
+                          strokeWidth: 4,
+                          strokeCap: StrokeCap.round,
+                          color: color,
+                          backgroundColor: color.withValues(alpha: 0.15),
+                        ),
+                      ),
+                      Text(
+                        '$remaining',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n?.orderResultClosesIn('$remaining') ??
+                            'تُغلق هذه البطاقة بعد $remaining ثوانٍ',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11,
+                          height: 1.4,
+                          color: secondary,
+                        ),
+                      ),
+                      if (widget.onOpenDetails != null) ...[
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 36,
+                          child: FilledButton.icon(
+                            onPressed: widget.onOpenDetails,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: color,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.receipt_long_rounded,
+                              size: 15,
+                            ),
+                            label: Text(
+                              l10n?.orderResultDetails ?? 'تفاصيل الطلب',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

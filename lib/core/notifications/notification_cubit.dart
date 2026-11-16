@@ -83,6 +83,14 @@ class NotificationCubit extends Cubit<NotificationsState> {
 
   RealtimeChannel? _channel;
 
+  /// إشعارات وصلت لحظياً خلال هذه الجلسة (إدراج فقط). تستهلكها الشاشات التي
+  /// تبني على حدث بعينه — تعديل السعر مثلاً — بدل فتح قناة Realtime خاصة لكل
+  /// شاشة. بثّ لا يحتفظ بأي عنصر، فلا يستهلك ذاكرة إن لم يستمع أحد.
+  final StreamController<NotificationModel> _incoming =
+      StreamController<NotificationModel>.broadcast();
+
+  Stream<NotificationModel> get incoming => _incoming.stream;
+
   String? get _userId => _client.auth.currentUser?.id;
 
   void _listenToAuth() {
@@ -306,10 +314,12 @@ class NotificationCubit extends Cubit<NotificationsState> {
 
     if (payload.eventType == PostgresChangeEvent.insert) {
       final isRead = (record['is_read'] as bool?) ?? false;
+      final model = NotificationModel.fromJson(record);
       emit(state.copyWith(
-        notifications: [NotificationModel.fromJson(record), ...state.notifications],
+        notifications: [model, ...state.notifications],
         unreadCount: isRead ? state.unreadCount : state.unreadCount + 1,
       ));
+      if (!_incoming.isClosed) _incoming.add(model);
       return;
     }
 
@@ -356,6 +366,7 @@ class NotificationCubit extends Cubit<NotificationsState> {
       sub.cancel();
     }
     unsubscribeFromNotifications();
+    _incoming.close();
     return super.close();
   }
 }

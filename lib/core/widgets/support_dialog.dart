@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -1193,9 +1194,9 @@ class _SupportDialogState extends State<SupportDialog> {
         final status = ticket['status']?.toString() ?? 'open';
         final reply = ticket['reply_body']?.toString();
         final statusColor = _statusColor(status);
-        return Container(
+        final ticketId = ticket['id']?.toString();
+        final card = Container(
           width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkCard : AppColors.lightSurface,
@@ -1241,6 +1242,14 @@ class _SupportDialogState extends State<SupportDialog> {
                       fontSize: 10,
                       color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                     ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    isArabic
+                        ? Icons.chevron_left_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 16,
+                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                   ),
                 ],
               ),
@@ -1304,6 +1313,22 @@ class _SupportDialogState extends State<SupportDialog> {
                 ),
               ],
             ],
+          ),
+        );
+        final canOpen = ticketId != null && ticketId.isNotEmpty;
+        return InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: canOpen
+              ? () {
+                  // نلتقط الـ router قبل إغلاق النافذة: سياقها يصبح غير صالح بعد pop.
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  router.push('/support/ticket?id=$ticketId');
+                }
+              : null,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: card,
           ),
         );
       }).toList(),

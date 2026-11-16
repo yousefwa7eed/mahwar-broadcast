@@ -64,6 +64,10 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen>
   /// يعني أن الحدث غير مسجَّل (طلب قديم قبل إضافة order_events).
   final Map<String, String?> _cancelActors = {};
 
+  /// سبب الإلغاء التلقائي لكل طلب ملغى: `timeout` لمهلة الانتظار،
+  /// `provider_unresponsive` لإغلاق طلب مؤكَّد هجره مزوّده.
+  final Map<String, String> _cancelReasons = {};
+
   @override
   void initState() {
     super.initState();
@@ -148,7 +152,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen>
 
   /// من ألغى الطلب فعليًا؟ صفحة واحدة لكل الطلبات الملغاة المحمَّلة، بدل
   /// استعلام لكل بطاقة. العمود `actor_id` يعطينا التمييز الوحيد الموثوق بين
-  /// الإلغاء التلقائي (cron بلا مستخدم) والإلغاء اليدوي.
+  /// الإلغاء التلقائي (cron بلا مستخدم) والإلغاء اليدوي، والعمود `reason`
+  /// يفرّق بين انتهاء مهلة الانتظار وإغلاق طلب مؤكَّد هجره مزوّده.
   Future<void> _loadCancelActors(List<Order> page) async {
     final ids = page
         .where((o) => o.status == OrderStatus.cancelled)
@@ -158,11 +163,14 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen>
     try {
       final rows = await _client
           .from('order_events')
-          .select('order_id, actor_id')
+          .select('order_id, actor_id, reason')
           .inFilter('order_id', ids)
           .eq('event', 'cancelled');
       for (final row in rows) {
-        _cancelActors[row['order_id'] as String] = row['actor_id'] as String?;
+        final id = row['order_id'] as String;
+        _cancelActors[id] = row['actor_id'] as String?;
+        final reason = row['reason'] as String?;
+        if (reason != null) _cancelReasons[id] = reason;
       }
     } catch (_) {
       // بلا بيانات الممثل نكتفي بعدم عرض سطر السبب — لا نُخمّن.
@@ -316,6 +324,10 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen>
   String? _captionFor(Order order, AppLocalizations? l10n) {
     if (order.status != OrderStatus.cancelled) return null;
     if (!_cancelActors.containsKey(order.id)) return null;
+    if (_cancelReasons[order.id] == 'provider_unresponsive') {
+      return l10n?.cancelledUnresponsiveCaption ??
+          'لم يستجب المزوّد — أُغلق تلقائياً';
+    }
     if (_cancelActors[order.id] == null) {
       return l10n?.cancelledAutoCaption ?? 'انتهت مدة الرد — أُلغي تلقائيًا';
     }

@@ -172,6 +172,23 @@ class AvatarConfig {
   static AvatarOption getDefaultAvatar(String role) {
     return getAvatarsForRole(role).first;
   }
+
+  /// تحميل مسبق لصورة الأفاتار بعد جلب الملف الشخصي: عند فتح شاشة الحساب
+  /// تكون الصورة في الـ imageCache فتظهر فوراً بدل انتظار الشبكة.
+  ///
+  /// لا نستخدم `precacheImage` لأنها تحتاج `BuildContext`؛ حلّ الـ provider
+  /// يكفي — Flutter يضع الصورة المفكوكة في `PaintingBinding.imageCache`
+  /// طالما بقي مستمع حيّ حتى اكتمال التحميل.
+  static void warmUp(String? photoUrl) {
+    if (photoUrl == null || photoUrl.isEmpty) return;
+    final stream = NetworkImage(photoUrl).resolve(ImageConfiguration.empty);
+    late ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (image, synchronousCall) => stream.removeListener(listener),
+      onError: (error, stackTrace) => stream.removeListener(listener),
+    );
+    stream.addListener(listener);
+  }
 }
 
 class AvatarOption {
@@ -192,12 +209,17 @@ class AvatarWidget extends StatelessWidget {
   final double size;
   final String? photoUrl;
 
+  /// عند تمريره يلفّ الصورة في `Hero` لتنزلق بين الشاشتين (تبويب «حسابي» ←
+  /// الملف الشخصي). لا تُمرّره لأكثر من أفاتار في نفس الشاشة.
+  final String? heroTag;
+
   const AvatarWidget({
     super.key,
     this.avatarId,
     required this.role,
     this.size = 48,
     this.photoUrl,
+    this.heroTag,
   });
 
   @override
@@ -209,21 +231,41 @@ class AvatarWidget extends StatelessWidget {
     // مربّع ناعم الحواف بدل الدائرة — يوحّد شكل صورة العميل والمزوّد.
     final radius = BorderRadius.circular(size * 0.28);
 
-    if (photoUrl != null && photoUrl!.isNotEmpty) {
-      return ClipRRect(
-        borderRadius: radius,
-        child: Image.network(
-          photoUrl!,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) =>
-              _buildGradientAvatar(displayAvatar, radius),
-        ),
-      );
-    }
+    final Widget content =
+        (photoUrl != null && photoUrl!.isNotEmpty)
+        ? ClipRRect(
+            borderRadius: radius,
+            child: Image.network(
+              photoUrl!,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              // فك الترميز بحجم العرض الفعلي بدل الصورة الأصلية الكاملة.
+              cacheWidth: (size * 3).round(),
+              gaplessPlayback: true,
+              // التدرّج يبقى معروضاً أثناء التحميل بدل فراغ أبيض.
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+                return _buildGradientAvatar(displayAvatar, radius);
+              },
+              // ظهور ناعم في أول إطار بدل «قفزة» الصورة.
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded) return child;
+                return AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  child: child,
+                );
+              },
+              errorBuilder: (context, error, stackTrace) =>
+                  _buildGradientAvatar(displayAvatar, radius),
+            ),
+          )
+        : _buildGradientAvatar(displayAvatar, radius);
 
-    return _buildGradientAvatar(displayAvatar, radius);
+    if (heroTag == null) return content;
+    return Hero(tag: heroTag!, child: content);
   }
 
   Widget _buildGradientAvatar(AvatarOption avatar, BorderRadius radius) {

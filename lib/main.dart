@@ -14,7 +14,9 @@ import 'core/auth/secure_local_storage.dart';
 import 'core/models/notification_model.dart';
 import 'core/notifications/notification_cubit.dart';
 import 'core/services/app_messenger.dart';
+import 'core/services/app_version.dart';
 import 'core/services/location_gate_service.dart';
+import 'core/services/order_alarm_service.dart';
 import 'core/services/order_prefetch_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/services/screen_time_service.dart';
@@ -23,6 +25,8 @@ import 'core/services/sound_effects_service.dart';
 import 'core/settings/app_settings_cubit.dart';
 import 'core/settings/app_settings_state.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/input_lock_scope.dart';
+import 'core/widgets/no_connection_screen.dart';
 import 'l10n/app_localizations.dart';
 
 /// Once-only migration: Supabase used to persist the session plaintext under
@@ -75,6 +79,13 @@ void main() async {
 
   // مؤثرات الطلب: تُفعّل هنا فقط فتبقى صامتة تماماً في الاختبارات.
   SoundEffectsService.instance.enable();
+
+  // منبّه صمت المزوّد المحلي: يُهيّأ مرة واحدة (قناة بأقصى أهمية). لا شيء
+  // يعمل في الخلفية — الجدولة تحدث فقط لحظة وصول نقطة موقع جديدة.
+  unawaited(OrderAlarmService.instance.init());
+
+  // الإصدار من pubspec.yaml: يُقرأ مرة واحدة ليظهر في شاشة الإقلاع والإعدادات.
+  unawaited(AppVersion.instance.load());
 
   // بوابة الموقع العامة: فحص دوري لحالة الخدمة والإذن بعد الدخول. لا تُشغَّل
   // في الاختبارات حتى تبقى الصفحات قابلة للبناء بلا قنوات منصة.
@@ -199,7 +210,9 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
                   maxScaleFactor: 1.3,
                 ),
               ),
-              child: child ?? const SizedBox.shrink(),
+              child: ConnectionGate(
+                child: InputLockScope(child: child ?? const SizedBox.shrink()),
+              ),
             );
           },
           scaffoldMessengerKey: AppMessenger.messengerKey,

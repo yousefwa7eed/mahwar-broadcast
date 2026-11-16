@@ -185,6 +185,9 @@
   "darkMode": "Dark Mode",
   "termsOfUse": "Terms of Use",
   "logout": "Logout",
+  "logoutConfirmTitle": "Log out?",
+  "logoutConfirmBody": "You'll need to sign in again with the same number next time.",
+  "logoutConfirmAction": "Log out",
   "logoutFailedMessage": "Couldn't log out. Check your connection and try again.",
   "retry": "Retry",
   "profileLoadFailed": "Couldn't load your profile",
@@ -215,7 +218,25 @@
   "faultGuidanceTip1": "Describe exactly what happens: a sound, vibration, a dashboard light...",
   "faultGuidanceTip2": "Mention when it started and whether it happened before",
   "faultGuidanceTip3": "Clear photos help the provider bring the right tools",
-  "faultDescriptionRequiredError": "Write at least 20 characters so the provider understands the problem",
+  "faultDescriptionRequiredError": "Write at least two words so the provider understands the problem",
+  "faultDescriptionPencilHint": "Write at least two words about the problem...",
+  "faultDescriptionWordsProgress": "{count} of {min} words",
+  "@faultDescriptionWordsProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "faultDescriptionWordsDone": "Great, that's enough detail",
+  "orderCreatedTitle": "Order created",
+  "orderCreatedBody": "Now pick the provider that suits you best.",
+  "reportReceivedTitle": "We received your report",
+  "reportReceivedBody": "We'll review it calmly and let you know the outcome. The other party won't be told before it's verified.",
+  "carColorSectionTitle": "Pick the car color",
   "addPhotosOptional": "Add photos (optional)",
   "howToOrderTitle": "How do you place an order?",
   "howToOrderStep1Title": "Set your location on the map",
@@ -261,6 +282,7 @@
   "cancelledTab": "Cancelled",
   "cancelledAutoCaption": "Response window expired — auto-cancelled",
   "cancelledManualCaption": "Cancelled manually",
+  "cancelledUnresponsiveCaption": "Provider unreachable — auto-closed",
   "historyLoadingMore": "Loading more…",
   "historyLoadMoreFailed": "Couldn't load more — tap to retry",
   "serviceLabel": "Service:",
@@ -292,6 +314,14 @@
   "camera": "Camera",
   "gallery": "Gallery",
   "deleteAccount": "Delete Account",
+  "appVersionLabel": "Version {version}",
+  "@appVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAccountConfirm": "Are you sure you want to permanently delete your account? This cannot be undone.",
   "cancel": "Cancel",
   "savedSuccessfully": "Saved Successfully",
@@ -586,9 +616,13 @@
   "providersMapLoadFailed": "Could not load providers on the map.",
   "providersMapRefresh": "Refresh",
   "providersMapRecenter": "Back to my location",
-  "providersMapViewProfile": "View profile",
+  "providersMapViewProfile": "Details & order",
   "providersMapDirections": "Directions",
   "providersMapFilterAll": "All",
+  "providersMapListView": "List",
+  "providersMapMapView": "Map",
+  "providersMapZoomIn": "Zoom in",
+  "providersMapZoomOut": "Zoom out",
   "mapLoadFailed": "Couldn't load map data: {error}",
   "@mapLoadFailed": {
     "placeholders": {
@@ -632,6 +666,22 @@
   "supportScopeOnSite": "At the workshop",
   "supportScopeBoth": "Both",
   "supportScopeBothDetailed": "In the workshop and on the road",
+  "providerServiceModeTitle": "How you work",
+  "providerServiceModeBody": "Roadside only means you travel to the customer with no fixed workshop. Workshop means the customer comes to you. Pick honestly so customers find you correctly.",
+  "providerServiceModeEmergency": "Roadside only",
+  "providerServiceModeOnSite": "Workshop only",
+  "providerServiceModeBoth": "Workshop and roadside",
+  "providerWorkplaceTitle": "Workshop location",
+  "providerWorkplaceBody": "This is the place shown on the services map and where customers head to.",
+  "providerWorkplaceRequired": "Pick your workshop location on the map first (required if you serve customers from a workshop).",
+  "providerWorkplacePick": "Pick the workshop location on the map",
+  "providerWorkplaceConfirm": "Confirm workshop location",
+  "providerWorkplaceChange": "Change workshop location",
+  "providerWorkplaceSaved": "Workshop location saved.",
+  "providerWorkplaceMissingTitle": "Your workshop location is missing",
+  "providerWorkplaceMissingBody": "Customers on the services map cannot see you because your workshop location is not set. Set it to appear on the map.",
+  "providerWorkplaceMissingCta": "Set your workshop location",
+  "mapEmergencyProvidersNote": "The services map shows workshops only — roadside providers appear when you request roadside help.",
   "transactionSummaryTitle": "Transaction summary",
   "transactionDateLabel": "Transaction date",
   "transactionClosedDateLabel": "Completion date",
@@ -824,8 +874,60 @@
   "notificationBodyOrderLocationRequired": "The order is confirmed but we have no location from you — open the app and turn on location to complete it.",
   "notificationTitleOrderCancelPending": "The customer is about to cancel",
   "notificationBodyOrderCancelPending": "We have not received a location update from you for 15 minutes. Open the app now before the customer cancels.",
+  "notificationTitleOrderProviderStationary": "The provider has stopped",
+  "notificationBodyOrderProviderStationary": "The provider's location has not moved for {minutes} minutes. You can call them or wait a little longer.",
+  "@notificationBodyOrderProviderStationary": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationTitleOrderProviderWandering": "The provider is not getting closer",
+  "notificationBodyOrderProviderWandering": "The provider is moving but not towards your location. Call them, or cancel the order and choose another provider.",
+  "notificationTitleOrderStationaryReminder": "The customer is waiting — still parked?",
+  "notificationBodyOrderStationaryReminder": "Your location has not moved for {minutes} minutes and the order is still active. Start moving or call the customer.",
+  "@notificationBodyOrderStationaryReminder": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationTitleOrderRouteReminder": "Check your route to the customer",
+  "notificationBodyOrderRouteReminder": "Your movement is not getting you closer to the customer. Check the route before the trip takes longer.",
+  "trackingStateApproaching": "The provider is on the way to you",
+  "trackingStateArrived": "The provider has arrived — get ready",
+  "trackingStateStationary": "The provider has been stopped for {minutes} minutes",
+  "@trackingStateStationary": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackingStateWandering": "The provider is moving but not getting closer",
+  "trackingStateProviderApproaching": "You are on the way to the customer",
+  "trackingStateProviderStationary": "Your location has not moved for {minutes} minutes — start moving",
+  "@trackingStateProviderStationary": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackingStateProviderWandering": "Your movement is not getting you closer — check your route",
+  "trackingStateProviderSilent": "Your location is not being sent — open the app and turn on location",
+  "orderAlarmTitle": "Your order needs a check",
+  "orderAlarmBody": "We have not received a location update from the provider — open Mahwar to see the latest state and decide whether to continue or cancel.",
   "providerResponseWindowLabel": "Provider response window",
   "autoCancelHint": "The request is cancelled automatically when the window ends",
+  "waitingProviderCompletion": "Waiting for the provider to finish the job",
+  "waitingProviderCompletionHint": "Track their location from the order screen",
+  "providerStayOnlineNotice": "Stay connected with location on — if your location is lost for 7 minutes the customer is alerted, and after 15 minutes they can cancel the order.",
+  "providerIosAlwaysLocationHint": "On iPhone: set Location to \"Always\" in Settings so tracking keeps working while the app is in the background.",
+  "foregroundLocationTitle": "Mahwar — order in progress",
+  "foregroundLocationBody": "Your location is shared with the other side until the order ends.",
   "orderActivityTitle": "Latest activity",
   "activitySent": "Request sent",
   "activityNotified": "Provider notified",
@@ -978,6 +1080,9 @@
   "connectionError": "Connection error, please try again.",
   "noInternetTitle": "No internet connection",
   "noInternetBody": "Check your network connection and try again",
+  "noConnectionTitle": "No connection",
+  "noConnectionBody": "Check your Wi-Fi or mobile data, then try again.",
+  "retryNow": "Try again",
   "notificationsLoadFailed": "Couldn't load notifications",
   "ordersLoadFailed": "Couldn't load orders",
   "needNationalIdFirst": "To submit a service request, you must add your valid national ID to your personal data first.",
@@ -1112,6 +1217,15 @@
   "supportStatusReplied": "Replied",
   "supportStatusClosed": "Closed",
   "supportReplyLabel": "Support team reply",
+  "supportTicketTitle": "Ticket details",
+  "supportTicketLoadFailed": "Could not load the ticket. Please try again.",
+  "supportTicketYourMessage": "Your message",
+  "supportTicketAttachment": "Attachment",
+  "supportTicketAttachmentFailed": "Could not open the attachment.",
+  "supportTicketSentAt": "Sent {date}",
+  "supportTicketRepliedAt": "Replied {date}",
+  "supportTicketAwaitingReply": "Your message reached the team — we'll reply as soon as we can.",
+  "supportTicketRetentionNotice": "Tickets are kept for 10 days after the team replies, then removed automatically.",
   "rpcErrorSupportInvalidKind": "Invalid message type.",
   "rpcErrorSupportInvalidSubject": "The subject must be between 3 and 120 characters.",
   "rpcErrorSupportInvalidBody": "The message must be between 10 and 4000 characters.",
@@ -1119,6 +1233,11 @@
   "rpcErrorSupportInvalidContact": "Check the name and phone number (11 digits starting with 01).",
   "rpcErrorSupportInvalidAttachment": "Could not verify the attached image. Upload it again and retry.",
   "rpcErrorSupportRateLimited": "You reached today's message limit. Try again later.",
+  "rpcErrorSupportTicketNotFound": "That ticket does not exist or is not yours.",
+  "rpcErrorWorkplaceLocationRequired": "Pick your workshop location on the map first.",
+  "rpcErrorRatingNotFound": "That rating does not exist or was removed.",
+  "rpcErrorRatingNotPending": "This rating has already been reviewed.",
+  "rpcErrorInvalidRatingDecision": "That review decision is not valid.",
   "rpcErrorPriceRevisionExists": "A price change request was already sent for this order and a second one is not allowed.",
   "rpcErrorPriceRevisionNotAllowed": "The price cannot be changed in the order's current state.",
   "rpcErrorPriceRevisionPending": "The order cannot be completed while a price change request is pending.",
@@ -1252,6 +1371,23 @@
   "rpcErrorReportBodyTooShort": "Please describe the problem in more detail (at least 10 characters).",
   "rpcErrorOrderNotReportable": "This order cannot be reported in its current state.",
   "rpcErrorNotReportParticipant": "This order is not yours, so you cannot report it.",
+  "rpcErrorRejectReasonInvalid": "That rejection reason is not valid. Pick one of the reasons or reject without one.",
+  "rpcErrorRejectionNotFound": "No rejection is recorded for this order, or you cannot view its reason.",
+
+  "rejectReasonTitle": "Reject the price offer?",
+  "rejectReasonLabel": "Rejection reason (optional)",
+  "rejectReasonPriceHigh": "Price is high",
+  "rejectReasonRatingsLow": "Provider has few ratings",
+  "rejectReasonDurationLong": "Duration is long",
+  "rejectReasonDistanceFar": "Distance is far",
+  "rejectReasonOther": "Other reason",
+  "rejectReasonNoteHint": "Write the reason in a line or two — it helps the provider.",
+  "rejectReasonOptionalHint": "Optional, but a reason helps the provider adjust their next offer.",
+  "rejectReasonConfirm": "Confirm rejection",
+  "rejectReasonSkip": "Reject without a reason",
+  "providerRejectionReason": "Why the owner rejected",
+
+  "splashSessionCheckFailed": "Could not verify your session because of a connection problem. Your session is kept — try again.",
 
   "reportOrderAction": "Report a problem with this order",
   "reportSheetTitle": "Report a problem",
@@ -1272,6 +1408,13 @@
   "reportCategoryOther": "Other problem",
 
   "standardsAction": "Usage standards",
+  "termsAcceptanceTitle": "Mahwar usage rules",
+  "termsAcceptanceBody": "Before you start, review the terms of use, privacy policy and usage standards. Tapping “Agree” means you have read them and will follow them.",
+  "termsAcceptancePoint1": "Treat the other party with respect — false reports have consequences.",
+  "termsAcceptancePoint2": "Give accurate details about your car and the fault — the team verifies orders and ratings.",
+  "termsAcceptancePoint3": "The team reviews reports and ratings, and your data is kept under the privacy policy.",
+  "termsAcceptanceAgree": "I agree to the rules",
+  "termsAcceptedCta": "Accepted, let's start",
   "standardsTitle": "Usage standards",
   "standardsOwnerIntro": "You use Mahwar as a car owner requesting roadside help. These are your core obligations; breaking them may lead to a warning and then a temporary or permanent block.",
   "standardsOwnerRule1Title": "Honest problem description",
@@ -1309,9 +1452,15 @@
   "warningsReviewHint": "Review the usage standards and comply to avoid a block.",
   "warningsLoadFailed": "Could not load warnings.",
 
+  "notificationImageUnavailable": "Could not load the image",
+  "openLink": "Open link",
+
   "notificationTitleAccountWarning": "Warning from the Mahwar team",
   "notificationBodyAccountWarning": "You received a warning for violating the usage standards on one of your orders. Review the standards and comply; repeated violations may lead to a block.",
   "notificationTitleReportReviewed": "Your report was reviewed",
   "notificationBodyReportReviewedConfirmed": "The team reviewed and confirmed your report and took the appropriate action. Thank you for helping keep Mahwar safe.",
-  "notificationBodyReportReviewedDismissed": "The team reviewed your report and found no violation that requires action. Thank you for reaching out."
+  "notificationBodyReportReviewedDismissed": "The team reviewed your report and found no violation that requires action. Thank you for reaching out.",
+  "notificationTitleSupportReply": "Reply to your ticket",
+  "notificationBodySupportReply": "The team replied to your ticket “{subject}”. Tap to see the reply.",
+  "notificationBodySupportReplyNoSubject": "The team replied to your ticket. Tap to see the reply."
 }

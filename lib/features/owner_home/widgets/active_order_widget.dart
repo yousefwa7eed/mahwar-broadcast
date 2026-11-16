@@ -3,6 +3,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/models/order.dart';
 import '../../../core/models/order_event.dart';
 import '../../../core/widgets/attachments_gallery.dart';
+import '../../../core/widgets/auto_cancel_countdown.dart';
+import '../../../core/widgets/offer_ack_tile.dart';
 import '../../../core/widgets/order_meta_row.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../provider_home/widgets/order_live_badge.dart';
@@ -33,6 +35,11 @@ class ActiveOrderWidget extends StatefulWidget {
   /// رفض العرض — يُنفَّذ عرضاً في الرئيسية (RPC owner_reject_price).
   final Future<void> Function()? onReject;
 
+  /// إقرار العميل بكلام المزوّد (ملاحظات/صور) — يُسجَّل على الخادم قبل
+  /// السماح بالقبول، تماماً كما في شاشة التتبع (RPC
+  /// owner_acknowledge_provider_offer). بدونه يبقى زر القبول مقفولاً.
+  final Future<void> Function()? onAcknowledge;
+
   const ActiveOrderWidget({
     super.key,
     required this.order,
@@ -41,6 +48,7 @@ class ActiveOrderWidget extends StatefulWidget {
     this.events = const [],
     this.onAccept,
     this.onReject,
+    this.onAcknowledge,
   });
 
   @override
@@ -200,6 +208,10 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
                 _buildOfferBanner(context, isDark),
                 _buildProviderResponse(context, isDark),
               ],
+              // صاحب الكرة الآن — يمنع إحساس «الطلب معلّق» بلا سبب:
+              //   pending   → بانتظار رد المزوّد (ومهلته إن كانت تلقائية)
+              //   confirmed → بانتظار المزوّد لإتمام الطلب
+              if (!isSos) _buildWaitingLine(context, isDark),
               // المسافة اللحظية ووقت وصول المزوّد — أثناء التنقل فقط، ومن
               // مصدر حيّ يكتبه المزوّد. لا يرسم شيئاً قبل أول تحديث.
               if (order.status == OrderStatus.confirmed) ...[
@@ -259,6 +271,8 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
               // أزرار القبول/الرفض في أسفل البطاقة تماماً (بنفس نمط زر
               // «إتمام الطلب» عند المزوّد) — تظهر فور وصول عرض السعر بدون
               // دخول شاشة التتبع، وتختفي بعد القرار عبر التحديث الحي.
+              // القبول مقفول حتى يُقرّ العميل بما أرسله المزوّد (نفس عقد
+              // شاشة التتبع والـRPC: OFFER_NOT_ACKNOWLEDGED).
               if (order.status == OrderStatus.priced) ...[
                 const SizedBox(height: 14),
                 Row(
@@ -266,7 +280,9 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
                     Expanded(
                       flex: 3,
                       child: ElevatedButton(
-                        onPressed: _isActing ? null : () => _run(widget.onAccept),
+                        onPressed: _isActing || !_ackSatisfied
+                            ? null
+                            : () => _run(widget.onAccept),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.success,
                           foregroundColor: Colors.white,
@@ -318,6 +334,99 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
     );
   }
 
+  /// هل أرسل المزوّد ما يستوجب إقراراً صريحاً (ملاحظات أو صور)؟
+  bool get _offerNeedsAck =>
+      (order.providerNotes?.trim().isNotEmpty ?? false) ||
+      (order.providerAttachments ?? const []).any(
+        (url) => url.trim().isNotEmpty,
+      );
+
+  bool get _offerAcknowledged => order.ownerOfferConsentAt != null;
+
+  /// القبول مسموح فقط بعد الإقرار — أو حين لا يوجد ما يُقرّ به أصلاً.
+  bool get _ackSatisfied => !_offerNeedsAck || _offerAcknowledged;
+
+  /// سطر «مين صاحب الكرة الآن»: يوضّح أن الطلب ليس معلّقاً بلا سبب، ويضع
+  /// حدّاً زمنياً واضحاً حين تكون المهلة تلقائية. القرار عند العميل (priced)
+  /// لا يظهر هنا — البانر والأزرار يقولان ذلك بنفسهما.
+  Widget _buildWaitingLine(BuildContext context, bool isDark) {
+    final l10n = AppLocalizations.of(context);
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    if (order.status == OrderStatus.pending) {
+      final deadline = order.respondDeadline;
+      if (order.autoCancel && deadline != null) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: AutoCancelCountdown(
+            deadline: deadline,
+            startedAt: order.createdAt,
+          ),
+        );
+      }
+      // النص موجود أصلاً في بطاقة «آخر الأحداث» — نضيف فقط الحدّ الزمني.
+      return const SizedBox.shrink();
+    }
+
+    if (order.status == OrderStatus.confirmed) {
+      return _waitingRow(
+        secondary,
+        l10n?.waitingProviderCompletion ?? 'بانتظار المزوّد لإتمام الطلب',
+        hint:
+            l10n?.waitingProviderCompletionHint ??
+            'تتابع موقعه ووصوله من شاشة الطلب',
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _waitingRow(Color secondary, String title, {String? hint}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.hourglass_top_rounded, size: 15, color: secondary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: secondary,
+                  ),
+                ),
+                if (hint != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    hint,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11,
+                      height: 1.35,
+                      color: secondary.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// ملاحظات وصور المزوّد كما وصلت مع عرض السعر — تظهر في البطاقة نفسها
   /// وليست حبيسة شاشة التفاصيل، بتباين واضح وخلفية مرتفعة عن البطاقة.
   /// ومعها سطر إقرار صريح: القبول يعني الموافقة على ما أرسله المزوّد.
@@ -334,8 +443,6 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
         : AppColors.serviceAccent(order.serviceTypeId);
     final primary =
         isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final secondary =
-        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
     return Container(
       width: double.infinity,
@@ -404,31 +511,14 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
             const SizedBox(height: 6),
             AttachmentsGallery(urls: photos, height: 88),
           ],
+          // إقرار صريح بكلام المزوّد: زر يضغطه العميل بنفسه ويُسجَّل على
+          // الخادم، وزر القبول لا يُفتح قبله. نفس عنصر شاشة التتبع.
           if (order.status == OrderStatus.priced) ...[
             const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.fact_check_outlined,
-                  size: 14,
-                  color: AppColors.success,
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    l10n?.providerOfferConsentHint ??
-                        'بالقبول أنت توافق على ملاحظات وصور المزوّد كما أرسلها.',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 11.5,
-                      height: 1.4,
-                      fontWeight: FontWeight.w600,
-                      color: secondary,
-                    ),
-                  ),
-                ),
-              ],
+            OfferAckTile(
+              acknowledged: _offerAcknowledged,
+              isDark: isDark,
+              onTap: _isActing ? null : () => _run(widget.onAcknowledge),
             ),
           ],
         ],

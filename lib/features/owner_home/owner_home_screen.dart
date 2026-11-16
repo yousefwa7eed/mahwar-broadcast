@@ -12,15 +12,20 @@ import '../../core/auth/role_gate.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/avatar_config.dart';
 import '../../core/errors/rpc_error_translator.dart';
+import '../../core/models/notification_model.dart';
 import '../../core/models/order.dart';
 import '../../core/models/order_event.dart';
 import '../../core/notifications/notification_cubit.dart';
 import '../../core/services/connectivity_service.dart';
+import '../../core/services/input_lock.dart';
 import '../../core/services/location_service.dart';
+import '../../core/services/order_alarm_service.dart';
 import '../../core/services/order_prefetch_service.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_version_label.dart';
+import '../../core/widgets/avatar_edit_badge.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/delete_account_dialog.dart';
 import '../../core/widgets/grouped_card.dart';
@@ -31,6 +36,8 @@ import '../../core/widgets/profile_name_text.dart';
 import '../../core/widgets/skeletons.dart';
 import '../../core/widgets/support_dialog.dart';
 import '../../l10n/app_localizations.dart';
+import '../request_tracking/offer_rejection_params.dart';
+import '../request_tracking/widgets/reject_offer_sheet.dart';
 import 'widgets/home_header.dart';
 import 'widgets/sos_emergency_banner.dart';
 import 'widgets/services_grid.dart';
@@ -38,6 +45,7 @@ import 'widgets/active_order_widget.dart';
 import 'widgets/how_it_works_card.dart';
 import 'widgets/nearby_map_card.dart';
 import 'widgets/order_result_card.dart';
+import 'widgets/pending_price_revision_card.dart';
 import 'widgets/provider_rating_dialog.dart';
 import 'widgets/support_help_card.dart';
 import '../notifications/notification_actions.dart';
@@ -85,6 +93,11 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
 
   /// يزيد عند كل عودة لتبويب الرئيسية فتعيد بطاقة الخريطة كشف الموقع ثانيتين.
   int _mapRevealTick = 0;
+
+  /// يزيد عند وصول إشعار تعديل سعر (أو عودة من الخلفية) فتُعاد قراءة
+  /// المراجعة في بطاقة تعديل السعر فوراً (بند 28).
+  int _revisionNoticeTick = 0;
+  StreamSubscription<NotificationModel>? _revisionNotifs;
 
   /// الحالة الأخيرة التي رُأيت عليها كل طلب هذا الجلسة — تُستخدم لاكتشاف
   /// انتقال الطلب إلى «مكتمل» فقط عند حدوثه فعلياً (مع بدء أول تحميل
@@ -141,7 +154,20 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
       final cubit = context.read<NotificationCubit>();
       cubit.loadNotifications();
       cubit.subscribeToNotifications();
+      _revisionNotifs ??= cubit.incoming.listen(_onRevisionNotification);
     });
+  }
+
+  /// إشعار تعديل السعر يصل لحظياً من قناة الجلسة؛ الطلب المؤكد قد يكون
+  /// موجوداً في القائمة بالفعل، وقد يصل صفّه بعد قليل — نعيد الجلب معاً.
+  void _onRevisionNotification(NotificationModel notification) {
+    if (!mounted) return;
+    if (notification.type != 'price_change_request' &&
+        notification.type != 'price_change_expired') {
+      return;
+    }
+    setState(() => _revisionNoticeTick++);
+    unawaited(_loadRecentOrders());
   }
 
   @override
@@ -149,6 +175,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     WidgetsBinding.instance.removeObserver(this);
     _ordersReloadDebounce?.cancel();
     _ordersChannel?.unsubscribe();
+    _revisionNotifs?.cancel();
     _tabCurve.dispose();
     _tabController.dispose();
     super.dispose();
@@ -175,6 +202,8 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     if (state != AppLifecycleState.resumed || !mounted) return;
     _resubscribeToOrderChanges();
     _loadRecentOrders();
+    // قرار وقع أثناء التعليق لا يُعاد بثّه — نعيد قراءة المراجعة فوراً.
+    setState(() => _revisionNoticeTick++);
     final cubit = context.read<NotificationCubit>();
     cubit.loadNotifications();
     cubit.subscribeToNotifications();
@@ -255,6 +284,17 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
       OwnerLocationSharer.instance.syncWithOrders(orders, userId: userId);
 
       _processOrderStatusTransitions(orders);
+
+      // منبّه الصمت المحلي لا يبقى معلّقًا لطلب انتهى أثناء غياب التطبيق: أي
+      // منبّه لا يقابل طلبًا مؤكَّدًا في هذه القائمة يُلغى فورًا.
+      unawaited(
+        OrderAlarmService.instance.reconcile(
+          orders
+              .where((order) => order.status == OrderStatus.confirmed)
+              .map((order) => order.id)
+              .toSet(),
+        ),
+      );
 
       if (mounted) {
         setState(() {
@@ -402,6 +442,35 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     });
   }
 
+  /// إقرار العميل بكلام المزوّد من البطاقة نفسها — يُسجَّل على الخادم بوقته
+  /// (write-once) ويفتح زر القبول. نفس الـRPC الذي تستخدمه شاشة التتبع.
+  Future<void> _acknowledgeOffer(Order order) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'owner_acknowledge_provider_offer',
+          params: {'p_order_id': order.id},
+        ),
+      );
+      await _loadRecentOrders();
+      if (mounted) {
+        AppMessenger.showToast(
+          context,
+          l10n?.ownerAckOfferDone ?? 'تم تسجيل موافقتك على كلام المزوّد',
+          background: AppColors.success,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    }
+  }
+
   /// قبول عرض السعر مباشرة من البطاقة في البيت (RPC آمن يتحقق من هوية
   /// المالك). القبول نهائي من التطبيق — نؤكّده أولاً ونذكّر أن التراجع
   /// يكون بالتواصل مع المزوّد نفسه، مع إقرار صريح بملاحظات/صور المزوّد.
@@ -434,7 +503,10 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     if (confirmed != true || !mounted) return;
 
     try {
-      await _client.rpc('owner_accept_price', params: {'p_order_id': orderId});
+      await InputLock.instance.run(
+        () =>
+            _client.rpc('owner_accept_price', params: {'p_order_id': orderId}),
+      );
 
       unawaited(
         SoundEffectsService.instance.playOrderStatus(
@@ -471,19 +543,21 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   Future<void> _rejectOffer(String orderId) async {
     final l10n = AppLocalizations.of(context);
 
-    final confirmed = await showConfirmDialog(
+    // الورقة هي نفسها تأكيد الرفض: السبب اختياري و«رفض بدون سبب» يمضي فورًا.
+    final selection = await showRejectOfferSheet(
       context,
       title: l10n?.rejectOfferConfirmTitle ?? 'رفض عرض السعر؟',
-      message:
+      body:
           l10n?.rejectOfferConfirmBody ??
           'سيتم رفض عرض المزوّد وإنهاء هذا الطلب.',
-      confirmLabel: l10n?.rejectOfferConfirmLabel ?? 'نعم، رفض العرض',
-      confirmColor: AppColors.error,
     );
-    if (confirmed != true || !mounted) return;
+    if (selection == null || !mounted) return;
 
     try {
-      await _client.rpc('owner_reject_price', params: {'p_order_id': orderId});
+      await InputLock.instance.run(
+        () =>
+            _client.rpc('owner_reject_price', params: {'p_order_id': orderId}),
+      );
 
       unawaited(
         SoundEffectsService.instance.playOrderStatus(
@@ -491,6 +565,8 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
           OrderStatus.rejectedByOwner,
         ),
       );
+
+      if (selection.hasReason) unawaited(_recordRejection(orderId, selection));
 
       // نفس سبب القبول: لا نترك البطاقة على «قيد القرار» بانتظار Realtime.
       await _loadRecentOrders();
@@ -510,6 +586,26 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
           background: AppColors.error,
         );
       }
+    }
+  }
+
+  /// سبب الرفض اختياري ويُسجَّل بعد نجاح الرفض — فشله صامت ولا يُفشل الإجراء.
+  Future<void> _recordRejection(
+    String orderId,
+    RejectOfferSelection selection,
+  ) async {
+    try {
+      await Supabase.instance.client.rpc(
+        'record_offer_rejection',
+        params: buildRecordOfferRejectionParams(
+          orderId: orderId,
+          kind: 'offer',
+          reasonCode: selection.reasonCode,
+          note: selection.note,
+        ),
+      );
+    } catch (_) {
+      // لا شيء — الرفض وقع بالفعل.
     }
   }
 
@@ -633,6 +729,17 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                 context.push('/sos');
               },
             ),
+            // تعديل السعر بعد الكشف: بطاقة القرار تظهر في الرئيسية فور وصول
+            // الإشعار — تُخفي نفسها إن لم تكن هناك مراجعة معلّقة.
+            for (final order in activeOrders.where(
+              (o) => o.status == OrderStatus.confirmed,
+            ))
+              PendingPriceRevisionCard(
+                key: ValueKey('revision-${order.id}'),
+                orderId: order.id,
+                currency: order.currency,
+                refreshTick: _revisionNoticeTick,
+              ),
             // بطاقات نتيجة المعاملة بعد الحالة النهائية — يبقى كل منها ٥
             // ثوانٍ بعدّ تنازلي بدل الاختفاء الفوري، وفيه رابط تفاصيل الطلب.
             for (final result in _resultOrders) ...[
@@ -664,6 +771,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                 ),
                 onAccept: () => _acceptOffer(order),
                 onReject: () => _rejectOffer(order.id),
+                onAcknowledge: () => _acknowledgeOffer(order),
               ),
             ],
             const SizedBox(height: 12),
@@ -905,7 +1013,9 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
               final String? photoUrl = state is ProfileLoaded
                   ? state.profile.avatarUrl
                   : null;
-              return GestureDetector(
+              return AvatarEditBadge(
+                size: 92,
+                borderRadius: 92 * 0.28,
                 onTap: role == null
                     ? null
                     : () =>
@@ -915,6 +1025,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                   role: role?.dbValue ?? '',
                   size: 92,
                   photoUrl: photoUrl,
+                  heroTag: 'avatar-me',
                 ),
               );
             },
@@ -1013,11 +1124,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
               builder: (context, _) => OutlinedButton(
                 onPressed: LogoutCoordinator.isRunning.value
                     ? null
-                    : () => LogoutCoordinator().logout(
-                        context: context,
-                        resetProfile: () =>
-                            context.read<ProfileCubit>().reset(),
-                      ),
+                    : () => _confirmLogout(context),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.error),
                   shape: RoundedRectangleBorder(
@@ -1067,8 +1174,29 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
               ),
             ),
           ),
+          const AppVersionLabel(),
         ],
       ),
+    );
+  }
+
+  /// تسجيل الخروج لا ينفّذ بنقرة واحدة: نافذة تأكيد واحدة قبل التنفيذ، مع
+  /// توضيح أن الدخول التالي يحتاج التحقق برقم الهاتف من جديد.
+  Future<void> _confirmLogout(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.logoutConfirmTitle ?? 'تسجيل الخروج؟',
+      message:
+          l10n?.logoutConfirmBody ??
+          'هتحتاج تسجّل دخول تاني بنفس رقمك لما ترجع.',
+      confirmLabel: l10n?.logoutConfirmAction ?? 'تسجيل الخروج',
+      cancelLabel: l10n?.cancelAction ?? 'تراجع',
+    );
+    if (!confirmed || !context.mounted) return;
+    await LogoutCoordinator().logout(
+      context: context,
+      resetProfile: () => context.read<ProfileCubit>().reset(),
     );
   }
 

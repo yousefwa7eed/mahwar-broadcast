@@ -83,6 +83,8 @@ class HomeHeader extends StatelessWidget {
                     ),
                     skeletonWidth: 130,
                     skeletonHeight: 30,
+                    // الترحيب يكفي فيه أول كلمتين؛ الاسم الكامل في صفحة الملف.
+                    nameWords: 2,
                   ),
                   const SizedBox(height: 4),
                   GestureDetector(

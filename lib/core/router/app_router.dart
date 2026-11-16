@@ -12,6 +12,7 @@ import '../../core/auth/home_route.dart';
 import '../../core/auth/install_login_store.dart';
 import '../../core/auth/phone_utils.dart';
 import '../../core/auth/role_gate.dart';
+import '../../core/auth/terms_acceptance_store.dart';
 import '../../core/models/notification_model.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/auth/forgot_password_screen.dart';
@@ -48,7 +49,9 @@ import '../../features/profile/manage_cars_screen.dart';
 import '../../features/profile/change_password_screen.dart';
 import '../../features/profile/avatar_picker_screen.dart';
 import '../../features/legal/screens.dart';
+import '../../features/legal/terms_acceptance_screen.dart';
 import '../../features/location_gate/location_required_screen.dart';
+import '../../features/support/support_ticket_screen.dart';
 import '../../features/sos/sos_screen.dart';
 import '../../features/sos/sos_incoming_screen.dart';
 
@@ -138,6 +141,33 @@ Future<String?> installVerificationRedirect(
   ).toString();
 }
 
+/// بوابة إقرار قواعد الاستخدام: أول دخول لكل حساب على هذا الجهاز يمرّ
+/// بشاشة الإقرار. الإقرار محلي لكل `userId` (لا تغيير على الخادم).
+///
+/// شاشة الإقرار والصفحات القانونية مستثناة حتى لا تحدث حلقة تحويل، وكذلك
+/// المسارات العامة (الدخول/التسجيل) لأن التحويل إليها يأتي من حارس الدور.
+Future<String?> termsAcceptanceRedirect(
+  AuthCubit cubit,
+  GoRouterState state,
+) async {
+  if (!cubit.hasSession) return null;
+
+  final path = state.matchedLocation;
+  if (path == '/terms-acceptance' ||
+      path == '/terms' ||
+      path == '/privacy' ||
+      path == '/standards') {
+    return null;
+  }
+  if (isPhoneGatePublicPath(path)) return null;
+
+  final userId = cubit.currentUserId;
+  if (userId == null) return null;
+  if (await TermsAcceptanceStore.instance.hasAccepted(userId)) return null;
+
+  return '/terms-acceptance';
+}
+
 /// البوابة الموحّدة للتوجيه: بوابة توثيق الهاتف أولًا، ثم حارس الدور على
 /// مسارات الرئيسية. حارس الدور يمنع بقاء جلسة دور داخل رئيسية الدور الآخر
 /// (تبديل حسابات على نفس الجهاز / مسار قديم مدفوع) بإعادة التوجيه إلى رئيسية
@@ -150,6 +180,9 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
 
   final installRedirect = await installVerificationRedirect(cubit, state);
   if (installRedirect != null) return installRedirect;
+
+  final termsRedirect = await termsAcceptanceRedirect(cubit, state);
+  if (termsRedirect != null) return termsRedirect;
 
   // بوابة الموقع: بعد تسجيل الدخول لا يُستخدم التطبيق وخدمة الموقع مطفأة أو
   // إذنها مرفوض (صفحات الدخول/القانوني مستثناة). الحالة مخزّنة من فحص دوري
@@ -519,9 +552,25 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const LocationRequiredScreen(),
     ),
     GoRoute(
+      path: '/support/ticket',
+      name: 'support-ticket',
+      redirect: (context, state) =>
+          (state.uri.queryParameters['id'] ?? '').isEmpty ? '/notifications' : null,
+      pageBuilder: (context, state) => smoothPage(
+        state,
+        SupportTicketScreen(ticketId: state.uri.queryParameters['id']!),
+      ),
+    ),
+    GoRoute(
       path: '/terms',
       name: 'terms',
       pageBuilder: (context, state) => smoothPage(state, const TermsScreen()),
+    ),
+    GoRoute(
+      path: '/terms-acceptance',
+      name: 'terms-acceptance',
+      pageBuilder: (context, state) =>
+          smoothPage(state, const TermsAcceptanceScreen()),
     ),
     GoRoute(
       path: '/privacy',

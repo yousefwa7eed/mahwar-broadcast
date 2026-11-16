@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../constants/avatar_config.dart';
 import 'last_account_store.dart';
 import 'phone_utils.dart';
 
@@ -161,6 +162,8 @@ class ProfileCubit extends Cubit<ProfileState> {
         avatarUrl: response['avatar_url'],
       );
       emit(ProfileLoaded(profile));
+      // تحميل مسبق لصورة الأفاتار: تظهر فوراً عند فتح شاشة الحساب.
+      AvatarConfig.warmUp(profile.avatarUrl);
       unawaited(_rememberLastAccount(profile));
     } on TimeoutException {
       // مهلة أمان: لا نبقى على شاشة هيكل شيمر بلا نهاية — نتحول لخطأ

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/order_alarm_service.dart';
 import '../../../core/utils/distance.dart';
 import '../../../core/utils/distance_format.dart';
 import '../../../core/utils/provider_silence.dart';
 import '../../../core/utils/supabase_time.dart';
+import '../../../core/widgets/tracking_state_line.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// المسافة اللحظية بين العميل والمزوّد + وقت الوصول المتوقع.
@@ -18,8 +20,10 @@ import '../../../l10n/app_localizations.dart';
 /// (مع تمهيد EMA لتقليل اهتزاز GPS)، ووقت الوصول = المتبقي ÷ السرعة.
 ///
 /// بلا صف بعد (قبل تطبيق الـmigration أو قبل أول تحديث من المزوّد) يُعرض
-/// تحذير صمت فقط بعد 8 دقائق من التأكيد — قبله لا يُرسم شيء. وبعد آخر نقطة
-/// بأكثر من 8 دقائق تتحوّل البطاقة لتحذير مع عدد الدقائق.
+/// تحذير صمت فقط بعد 7 دقائق من التأكيد — قبله لا يُرسم شيء. وبعد آخر نقطة
+/// بأكثر من 7 دقائق تتحوّل البطاقة لتحذير مع عدد الدقائق.
+///
+/// لا عدّاد إغلاق هنا: الخادم لم يعد يُغلق الطلب المؤكَّد تلقائياً.
 class ProviderLiveEtaCard extends StatefulWidget {
   final String orderId;
   final double destinationLat;
@@ -113,7 +117,13 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
           .select('latitude, longitude, updated_at')
           .eq('order_id', widget.orderId)
           .maybeSingle();
-      if (row == null || !mounted) return;
+      if (row == null || !mounted) {
+        // لا نقطة أصلًا: المنبّه يُحسب من لحظة التأكيد — المزوّد الذي لم يبدأ
+        // التحرك بعد التأكيد أسوأ حالة، لا أسلمها.
+        final confirmedAt = widget.confirmedAt;
+        if (row == null && confirmedAt != null) _armAlarm(confirmedAt);
+        return;
+      }
       _apply(
         (row['latitude'] as num).toDouble(),
         (row['longitude'] as num).toDouble(),
@@ -122,6 +132,24 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
     } catch (_) {
       // الجدول غير موجود بعد أو صف غير مقروء — الودجت يبقى مخفياً.
     }
+  }
+
+  /// يسلّح منبّه الصمت المحلي على (وقت آخر نقطة + 7 دقائق). كل نقطة جديدة
+  /// تُعيد الجدولة، فلا يرنّ إلا إذا انقطع المزوّد فعلًا — ولو كان التطبيق
+  /// مغلقًا وقتها.
+  void _armAlarm(DateTime signalAt) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    unawaited(
+      OrderAlarmService.instance.arm(
+        orderId: widget.orderId,
+        signalAt: signalAt,
+        title: l10n?.orderAlarmTitle ?? 'طلبك محتاج متابعة',
+        body:
+            l10n?.orderAlarmBody ??
+            'مفيش تحديث لموقع المزوّد — افتح محور تشوف الوضع وتقرر تكمل أو تلغي.',
+      ),
+    );
   }
 
   void _subscribe() {
@@ -186,6 +214,7 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
       _lng = lng;
       _updatedAt = stamp;
     });
+    _armAlarm(stamp);
   }
 
   bool get _isStale {
@@ -329,6 +358,8 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
               ),
             ],
           ),
+          // حكم الخادم على اتجاه حركة المزوّد (على الطريق/واقف/مش بيقرب).
+          TrackingStateLine(orderId: widget.orderId),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,

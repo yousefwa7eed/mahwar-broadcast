@@ -11,6 +11,7 @@ import '../../core/constants/app_colors.dart';
 import 'widgets/location_map_card.dart';
 import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/order.dart';
+import '../../core/services/input_lock.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/widgets/attachments_gallery.dart';
@@ -325,17 +326,21 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
         );
       }
 
-      await _client.rpc(
-        'provider_set_price',
-        params: {
-          'p_order_id': widget.orderId,
-          'p_price': price,
-          'p_notes': _notesController.text.trim().isEmpty
-              ? null
-              : _notesController.text.trim(),
-          'p_eta_minutes': eta,
-          'p_attachments': providerImageUrls.isEmpty ? null : providerImageUrls,
-        },
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'provider_set_price',
+          params: {
+            'p_order_id': widget.orderId,
+            'p_price': price,
+            'p_notes': _notesController.text.trim().isEmpty
+                ? null
+                : _notesController.text.trim(),
+            'p_eta_minutes': eta,
+            'p_attachments': providerImageUrls.isEmpty
+                ? null
+                : providerImageUrls,
+          },
+        ),
       );
 
       unawaited(
@@ -419,9 +424,11 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
     });
 
     try {
-      await _client.rpc(
-        'provider_reject_order',
-        params: {'p_order_id': widget.orderId},
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'provider_reject_order',
+          params: {'p_order_id': widget.orderId},
+        ),
       );
 
       unawaited(
@@ -996,7 +1003,44 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 32),
+          const SizedBox(height: 20),
+
+          // شرط ما بعد قبول العميل: بلا اتصال/موقع لا يمكن إتمام الطلب،
+          // والخادم يغلق الطلب تلقائياً بعد 30 دقيقة صمت. إعلانه هنا يسبق
+          // الالتزام، لا يُفاجئ المزوّد لاحقاً.
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.orangePrimary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.wifi_tethering_rounded,
+                  size: 18,
+                  color: AppColors.orangePrimary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n?.providerStayOnlineNotice ??
+                        'لازم تفضل متصل والموقع شغال — لو انقطع موقعك 7 دقايق، العميل بيتنبّه، وبعد 15 دقيقة يقدر يلغي الطلب.',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 12,
+                      height: 1.5,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
 
           // Submit Button
           SizedBox(

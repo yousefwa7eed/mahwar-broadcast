@@ -7,6 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/models/notification_model.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/utils/supabase_time.dart';
+import '../../core/widgets/notification_image.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -264,33 +265,9 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (notification.imageUrl != null && !_isRating) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.network(
-                          notification.imageUrl!,
-                          height: 200,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, progress) {
-                            if (progress == null) return child;
-                            return Container(
-                              height: 200,
-                              color: isDark
-                                  ? AppColors.darkBorder
-                                  : AppColors.lightBorder,
-                              alignment: Alignment.center,
-                              child: const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.orangePrimary,
-                                ),
-                              ),
-                            );
-                          },
-                          errorBuilder: (context, error, stack) =>
-                              const SizedBox.shrink(),
-                        ),
+                      NotificationImage(
+                        url: notification.imageUrl!,
+                        height: 200,
                       ),
                       const SizedBox(height: 20),
                     ],

@@ -4,6 +4,8 @@
 // الحلقة تظهر عمليًا كرمي GoRouter لـ "Too many redirects" بعد 100 محاولة،
 // ولذلك يكفي أن تستقر الشاشة على المسار الصحيح مع عدّاد قراءات الدور = 1.
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:mahwar/core/auth/auth_cubit.dart' hide AuthState;
+import 'package:mahwar/core/auth/terms_acceptance_store.dart';
 import 'package:mahwar/core/router/app_router.dart';
 import 'package:mahwar/features/splash_onboarding/splash_screen.dart';
 import 'package:mahwar/l10n/app_localizations.dart';
@@ -29,7 +32,14 @@ void main() {
     createdAt: 'now',
   );
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // إقرار القواعد مُسجَّل مسبقًا حتى تبقى هذه الاختبارات على حارس الدور وحده.
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      TermsAcceptanceStore.storageKey: jsonEncode({
+        'fake-user-id': TermsAcceptanceStore.currentVersion,
+      }),
+    }),
+  );
 
   /// يبني GoRouter بالحارس الحقيقي [appRedirect] — لا نسخة مبسّطة منه.
   (Widget, GoRouter, _SplashCounter) buildApp(

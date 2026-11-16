@@ -1,8 +1,9 @@
-// اختبارات منطق «صمت المزوّد» النقي (8 دقائق تحذير / 15 دقيقة إلغاء).
+// اختبارات منطق «صمت المزوّد» النقي (7 دقائق تحذير / 15 دقيقة إلغاء).
 //
 // الأرقام هنا يجب أن تُطابق حرفيًا ما في
-// supabase/pending_migrations/provider_stall_watchdog_and_owner_cancel.sql
-// (5 / 8 / 15 دقيقة) — الاختبار يثبّتها كلها في مكان واحد.
+// supabase/migrations/*_revert_unresponsive_auto_close.sql وبقية
+// flag_stalled_provider_orders (5 / 7 / 15 دقيقة) — الاختبار يثبّتها كلها
+// في مكان واحد.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahwar/core/utils/provider_silence.dart';
@@ -12,10 +13,11 @@ void main() {
 
   DateTime before(Duration d) => now.subtract(d);
 
-  test('العتبات 5 و8 و15 دقيقة', () {
+  test('العتبات 5 و7 و15 دقيقة، ومهلة المنبّه 7', () {
     expect(ProviderSilence.firstNudge, const Duration(minutes: 5));
-    expect(ProviderSilence.ownerWarning, const Duration(minutes: 8));
+    expect(ProviderSilence.ownerWarning, const Duration(minutes: 7));
     expect(ProviderSilence.ownerCanCancel, const Duration(minutes: 15));
+    expect(ProviderSilence.localAlarm, const Duration(minutes: 7));
   });
 
   group('since', () {
@@ -55,38 +57,38 @@ void main() {
     });
   });
 
-  group('warnsOwner (8 دقائق)', () {
-    test('سبع دقائق صمت لا تحذّر', () {
+  group('warnsOwner (7 دقائق)', () {
+    test('ست دقائق صمت لا تحذّر', () {
       expect(
         ProviderSilence.warnsOwner(
-          lastLocationAt: before(const Duration(minutes: 7)),
+          lastLocationAt: before(const Duration(minutes: 6)),
           now: now,
         ),
         isFalse,
       );
     });
 
-    test('ثماني دقائق بالضبط تحذّر', () {
+    test('سبع دقائق بالضبط تحذّر', () {
       expect(
         ProviderSilence.warnsOwner(
-          lastLocationAt: before(const Duration(minutes: 8)),
+          lastLocationAt: before(const Duration(minutes: 7)),
           now: now,
         ),
         isTrue,
       );
     });
 
-    test('بلا نقطة موقع من التأكيد: 8 دقائق تحذّر و7 لا', () {
+    test('بلا نقطة موقع من التأكيد: 7 دقائق تحذّر و6 لا', () {
       expect(
         ProviderSilence.warnsOwner(
-          confirmedAt: before(const Duration(minutes: 8)),
+          confirmedAt: before(const Duration(minutes: 7)),
           now: now,
         ),
         isTrue,
       );
       expect(
         ProviderSilence.warnsOwner(
-          confirmedAt: before(const Duration(minutes: 7)),
+          confirmedAt: before(const Duration(minutes: 6)),
           now: now,
         ),
         isFalse,
@@ -136,4 +138,5 @@ void main() {
       );
     });
   });
+
 }

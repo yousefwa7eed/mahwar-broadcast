@@ -12,15 +12,19 @@ import '../../core/auth/provider_logout_service.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/avatar_config.dart';
 import '../../core/errors/rpc_error_translator.dart';
+import '../../core/models/notification_model.dart';
 import '../../core/models/order.dart';
 import '../../core/models/price_revision.dart';
 import '../../core/notifications/notification_cubit.dart';
 import '../../core/services/connectivity_service.dart';
+import '../../core/services/input_lock.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/order_prefetch_service.dart';
+import '../../core/services/pending_workplace_store.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../core/utils/distance.dart';
+import '../../core/widgets/app_version_label.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/delete_account_dialog.dart';
 import '../../core/widgets/grouped_card.dart';
@@ -32,6 +36,7 @@ import '../../core/widgets/ringing_bell_icon.dart';
 import '../../core/widgets/shimmer_box.dart';
 import '../../core/widgets/skeletons.dart';
 import '../../core/widgets/support_dialog.dart';
+import '../../core/widgets/workplace_map_picker.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/notification_actions.dart';
 import '../price_revision/price_revision_params.dart';
@@ -81,6 +86,15 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
   double _providerLat = 0;
   double _providerLng = 0;
 
+  // موقع الورشة (خريطة الخدمات) — منفصل عن نبضة الموقع الحيّ. مزوّد الطوارئ
+  // وحده قد لا يملك ورشة ثابتة، فلا يُطالب بموقع عمل.
+  String _supportScope = 'both';
+  double? _workplaceLat;
+  double? _workplaceLng;
+
+  bool get _needsWorkplace =>
+      _supportScope != 'emergency' && _workplaceLat == null;
+
   // طلبات المزوّد النشطة (لوحة التحكم): إسناد أو عرض سعر أو تأكيد —
   // تبقى ظاهرة طوال دورة حياتها النشطة ولا تختفي إلّا عند الإتمام أو الإلغاء/الرفض.
   List<Order> _activeOrders = [];
@@ -106,10 +120,9 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
   /// مقروء للعميل، فالقراءة عبر get_order_price_revision فقط.
   final Map<String, PriceRevision?> _revisions = {};
 
-  /// استطلاع خفيف لرد العميل على تعديل السعر: قراره لا يمسّ صف orders عند
-  /// الرفض، فلا يصل حدث Realtime — نعيد سؤال الخادم كل 20 ثانية طالما
-  /// يوجد طلب مؤكد معروض.
-  Timer? _revisionPoller;
+  /// رد العميل على تعديل السعر (موافقة/رفض/انتهاء مهلة) يصل كإشعار لحظي،
+  /// فنعيد قراءة المراجعات فور وصوله بدل استطلاع دوري كل 20 ثانية.
+  StreamSubscription<NotificationModel>? _revisionNotifs;
 
   /// استطلاع خفيف لقائمة الطلبات النشطة: قناة Realtime قد تسقط حدث وصول
   /// طلب جديد (شبكة/تعليق التطبيق)، فلا نترك الرئيسية بلا بطاقة حتى يعيد
@@ -167,7 +180,10 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     _subscribeToOrderChanges();
     _subscribeToProviderChanges();
     _startAvailabilityPoller();
-    _startRevisionPoller();
+    _revisionNotifs = context
+        .read<NotificationCubit>()
+        .incoming
+        .listen(_onRevisionNotification);
     _startActiveOrdersPoller();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -183,7 +199,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _availabilityPoller?.cancel();
-    _revisionPoller?.cancel();
+    _revisionNotifs?.cancel();
     _activeOrdersPoller?.cancel();
     _realtimeReloadDebounce?.cancel();
     _heartbeat.dispose();
@@ -196,14 +212,15 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
   // دورة حياة التطبيق: لا تؤثّر على التوفّر إطلاقاً — لا إخفاء عند الخلفية
   // ولا إرجاع عند العودة. التوفّر يحكمه القرار اليدوي المخزّن + الجدول فقط.
   // نبضة الموقع وحدها تتبع دورة الحياة: تتوقّف في الخلفية وتُستأنف بنبضة
-  // فورية عند العودة للمقدمة (فلا نستهلك GPS بلا داعٍ في الخلفية).
+  // فورية عند العودة للمقدمة. أما مشاركة موقع الطلب المؤكَّد فتستمر في
+  // الخلفية عبر خدمة أمامية (SharedLocationStream) — العودة فقط تُعجّلها.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
         _foreground = true;
         _heartbeat.setForeground(true);
-        ProviderOrderLocationSharer.instance.setForeground(true);
+        ProviderOrderLocationSharer.instance.refreshNow();
         if (!mounted) return;
         // Realtime لا يعيد بثّ ما فاته أثناء التعليق، لذا نعيد الاشتراك
         // والجلب عند العودة حتى لا تبقى الشاشة على حالة طلب قديمة.
@@ -226,7 +243,51 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
       case AppLifecycleState.hidden:
         _foreground = false;
         _heartbeat.setForeground(false);
-        ProviderOrderLocationSharer.instance.setForeground(false);
+    }
+  }
+
+  static const String _providerRowColumns =
+      'workshop_name, latitude, longitude, is_online, availability_override, '
+      'support_scope, workplace_lat, workplace_lng';
+
+  Future<Map<String, dynamic>?> _fetchProviderRow(String userId) async {
+    final row = await _client
+        .from('providers')
+        .select(_providerRowColumns)
+        .eq('id', userId)
+        .maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  /// يطبّق موقع الورشة المختار في صفحة التسجيل (المحفوظ محلياً) — لا يوجد
+  /// للمزوّد الجديد صف جاهز وقت التسجيل، فأول فتح للوحة بجلسة صاحبه يكتبه
+  /// عبر `set_provider_workplace` ثم يمسح التخزين المحلي.
+  Future<bool> _applyPendingWorkplaceIfAny(
+    Map<String, dynamic> provider,
+    String phone,
+  ) async {
+    final scope = (provider['support_scope'] as String?) ?? 'both';
+    if (scope == 'emergency') return false;
+    if (provider['workplace_lat'] != null) return false;
+    if (phone.isEmpty) return false;
+
+    final pending = await PendingWorkplaceStore.instance.readFor(phone);
+    if (pending == null) return false;
+
+    try {
+      await _client.rpc(
+        'set_provider_workplace',
+        params: {
+          'p_lat': pending.latitude,
+          'p_lng': pending.longitude,
+          'p_address': pending.address,
+        },
+      );
+      await PendingWorkplaceStore.instance.clear();
+      return true;
+    } catch (e) {
+      debugPrint('[ProviderHome] pending workplace apply failed: $e');
+      return false;
     }
   }
 
@@ -235,23 +296,29 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     if (userId == null) return;
 
     try {
-      final provider = await _client
-          .from('providers')
-          .select(
-            'workshop_name, latitude, longitude, is_online, availability_override',
-          )
-          .eq('id', userId)
-          .maybeSingle();
+      final loaded = await _fetchProviderRow(userId);
+      if (loaded == null) return;
+      var provider = loaded;
+
+      // كتابة موقع الورشة المعلّق تُغيّر الصف، فنعيد قراءته بعدها.
+      final phone = _client.auth.currentUser?.phone ?? '';
+      if (await _applyPendingWorkplaceIfAny(provider, phone)) {
+        provider = await _fetchProviderRow(userId) ?? provider;
+      }
 
       if (mounted) {
-        final online = provider?['is_online'] == true;
+        final online = provider['is_online'] == true;
         setState(() {
-          _workshopName = provider?['workshop_name'] ?? '';
-          _providerLat = (provider?['latitude'] as num?)?.toDouble() ?? 0;
-          _providerLng = (provider?['longitude'] as num?)?.toDouble() ?? 0;
+          _workshopName = provider['workshop_name'] ?? '';
+          _providerLat = (provider['latitude'] as num?)?.toDouble() ?? 0;
+          _providerLng = (provider['longitude'] as num?)?.toDouble() ?? 0;
           _isOnline = online;
           _availabilityOverride =
-              provider?['availability_override'] as String? ?? 'auto';
+              provider['availability_override'] as String? ?? 'auto';
+          _supportScope =
+              (provider['support_scope'] as String?) ?? 'both';
+          _workplaceLat = (provider['workplace_lat'] as num?)?.toDouble();
+          _workplaceLng = (provider['workplace_lng'] as num?)?.toDouble();
         });
         // يُزامن جدولة النبضة مع حالة التوفّر الفعلية: إن كان متاحاً نُرسل
         // نبضة فورية عند الفتح، وإن كان غير متاح لا نُرسل شيئاً.
@@ -259,6 +326,45 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
       }
     } catch (e) {
       // silent
+    }
+  }
+
+  /// يفتح منتقي موقع الورشة ثم يحفظه على الخادم ويعكس النتيجة فوراً.
+  Future<void> _pickWorkplace() async {
+    final l10n = AppLocalizations.of(context);
+    final result = await showWorkplaceMapPicker(
+      context,
+      initialLatitude: _workplaceLat,
+      initialLongitude: _workplaceLng,
+    );
+    if (result == null || !mounted) return;
+
+    try {
+      await _client.rpc(
+        'set_provider_workplace',
+        params: {
+          'p_lat': result.latitude,
+          'p_lng': result.longitude,
+          'p_address': result.address,
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _workplaceLat = result.latitude;
+        _workplaceLng = result.longitude;
+      });
+      AppMessenger.showToast(
+        context,
+        l10n?.providerWorkplaceSaved ?? 'تم حفظ موقع الورشة.',
+        background: AppColors.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
     }
   }
 
@@ -427,16 +533,21 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     if (mounted) setState(() {});
   }
 
-  void _startRevisionPoller() {
-    _revisionPoller?.cancel();
-    _revisionPoller = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (!mounted) return;
-      final confirmed = _activeOrders
-          .where((o) => o.status == OrderStatus.confirmed)
-          .toList();
-      if (confirmed.isEmpty) return;
-      unawaited(_loadRevisions(confirmed));
-    });
+  /// نتيجة قرار العميل على تعديل السعر تصل كإشعار (`approved` / `rejected` /
+  /// `expired`) — نعيد قراءة المراجعة فوراً للطلبات المؤكدة المعروضة.
+  void _onRevisionNotification(NotificationModel notification) {
+    if (!mounted) return;
+    switch (notification.type) {
+      case 'price_change_request':
+      case 'price_change_approved':
+      case 'price_change_rejected':
+      case 'price_change_expired':
+        final confirmed = _activeOrders
+            .where((o) => o.status == OrderStatus.confirmed)
+            .toList();
+        if (confirmed.isEmpty) return;
+        unawaited(_loadRevisions(confirmed));
+    }
   }
 
   /// يفتح نافذة طلب تعديل السعر بعد الكشف (مراجعة واحدة فقط لكل طلب).
@@ -926,9 +1037,11 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     if (confirmed != true || !mounted) return;
 
     try {
-      await _client.rpc(
-        'provider_reject_order',
-        params: {'p_order_id': orderId},
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'provider_reject_order',
+          params: {'p_order_id': orderId},
+        ),
       );
 
       unawaited(
@@ -982,9 +1095,11 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     if (confirmed != true || !mounted) return;
 
     try {
-      await _client.rpc(
-        'provider_complete_order',
-        params: {'p_order_id': orderId},
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'provider_complete_order',
+          params: {'p_order_id': orderId},
+        ),
       );
 
       unawaited(
@@ -1036,6 +1151,90 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
         ),
       ),
       bottomNavigationBar: _buildBottomNav(context, isDark, l10n),
+    );
+  }
+
+  /// بطاقة دعوة لتحديد موقع الورشة — تظهر لمزوّد الورشة/الاثنين فقط ما دام
+  /// الموقع غير محدد، لأن خريطة الخدمات لا تعرضه قبل ذلك.
+  Widget _buildWorkplaceInviteCard(AppLocalizations? l10n, bool isDark) {
+    final primary = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.lightTextPrimary;
+    final secondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return Material(
+      color: isDark ? AppColors.darkCard : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: _pickWorkplace,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.orangePrimary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.store_mall_directory_outlined,
+                  color: AppColors.orangePrimary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n?.providerWorkplaceMissingTitle ??
+                          'موقع ورشتك غير محدد',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n?.providerWorkplaceMissingBody ??
+                          'عميل خريطة الخدمات مش شايفك لأن موقع ورشتك مش محدد. حدده عشان تظهر على الخريطة.',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11.5,
+                        height: 1.5,
+                        color: secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n?.providerWorkplaceMissingCta ??
+                          'حدد موقع ورشتك',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.orangePrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                color: secondary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1178,6 +1377,12 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
           const SizedBox(height: 20),
 
           AvailabilityToggle(isOnline: _isOnline, onToggle: _toggleOnline),
+
+          // مزوّد ورشة بلا موقع عمل: لا يظهر على خريطة الخدمات حتى يحدده.
+          if (_needsWorkplace) ...[
+            const SizedBox(height: 14),
+            _buildWorkplaceInviteCard(l10n, isDark),
+          ],
           const SizedBox(height: 24),
 
           Row(
@@ -1887,6 +2092,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
               ),
             ),
           ),
+          const AppVersionLabel(),
         ],
       ),
     );

@@ -63,6 +63,11 @@ abstract class AuthService {
 
   Future<void> signOut();
 
+  /// يطلب تحديثًا صريحًا لتوكن الجلسة الحالية. يُستخدم عند حدث
+  /// `tokenRefreshFailed` لمحاولة واحدة بدل ترك الجلسة تنتهي — فشل الشبكة
+  /// العابر لا يجوز أن يعني تسجيل خروج.
+  Future<void> refreshSession();
+
   /// يسحب الجلسة من الجهاز محليًا فقط (بدون إبطال لدى الخادم) — احتياطي
   /// يُستخدم عند فشل [signOut] الشبكي/مهلة الـ best-effort حتى لا يبقى
   /// الجهاز مسجّل دخول أبدًا.
@@ -77,8 +82,8 @@ abstract class AuthService {
   /// الخروج): يُبطل الجلسة الحالية وحدها لدى الخادم عبر `signOut(scope: local)`
   /// — **لا يمسّ جلسات الأجهزة الأخرى** (قرار المنتج: خروج جهاز لا يوقف نشاط
   /// مزوّد مسجّل دخوله على جهاز ثانٍ). يلتقط توكن الجلسة متزامنًا قبل مسحها
-  /// محليًا، ثم يفصل مواضيع FCM عن الجهاز. **لا يحذف توكن الدفع** — يبقى
-  /// صفّ الحساب في `device_tokens` ليستمر وصول إشعاراته على هذا الجهاز.
+  /// محليًا، ثم يفصل مواضيع FCM عن الجهاز. صفّ الدفع يُنظَّف خادميًا عند تسجيل
+  /// دخول الحساب التالي على نفس الجهاز (لا هنا) حتى لا يُقطع دفع حساب مشترك.
   Future<void> signOutInBackground();
 
   /// يحوّل identifier (إيميل أو رقم هاتف محلي) إلى الإيميل الحقيقي المرتبط
@@ -206,6 +211,15 @@ class SupabaseAuthService extends AuthService {
 
   @override
   Future<User?> getServerUser() async {
+    final session = _client.auth.currentSession;
+    if (session == null) return null;
+    // توكن الوصول عمره ساعة، وgetUser لا يجدّده: طلبٌ بتوكن منتهٍ بعد ساعات
+    // في الخلفية يُرفض من الخادم فيُقرأ كـ«جلسة منتهية» ويُطرد المستخدم ظلمًا
+    // رغم صلاحية refresh token. نجدّد أولًا، وفشل الشبكة يمرّ للأعلى كخطأ
+    // قابل لإعادة المحاولة (لا خروج).
+    if (session.isExpired) {
+      await _client.auth.refreshSession();
+    }
     final res = await _client.auth.getUser();
     return res.user;
   }
@@ -348,6 +362,11 @@ class SupabaseAuthService extends AuthService {
   }
 
   @override
+  Future<void> refreshSession() async {
+    await _client.auth.refreshSession();
+  }
+
+  @override
   Future<void> signOutFromRejection() async {
     final userId = _client.auth.currentUser?.id;
     await _detachDeviceTopics();
@@ -359,11 +378,10 @@ class SupabaseAuthService extends AuthService {
 
   /// يفصل الجهاز عن مواضيع FCM العامة (car_owners/providers) بأفضل جهد.
   ///
-  /// **لا يمسّ توكن الدفع**: صفّ (الحساب، الجهاز) في `device_tokens` يبقى بعد
-  /// الخروج — قرار منتج: الحساب يستمر في استقبال إشعاراته على جهازه (هاتف
-  /// ورشة مشترك عليه عدة حسابات)، ولا يحذف التوكن إلا الخادم حين يعلن FCM
-  /// موته (UNREGISTERED). و`deleteToken()` ممنوع هنا تحديدًا لأنه يُبطل توكن
-  /// التثبيت كله فيقطع الدفع عن بقية حسابات نفس الجهاز.
+  /// لا يحذف توكن الدفع (`deleteToken()` ممنوع هنا: يُبطل توكن التثبيت كله
+  /// لا صفّ هذا الحساب). تنظيف صفوف الحسابات الأخرى لنفس الجهاز يقع خادميًا
+  /// داخل `register_device_token` عند تسجيل دخول الحساب التالي، فلا يبقى
+  /// صفّ لحساب خارج يستقبل إشعاراته على هذا الجهاز بعد تبديله.
   Future<void> _detachDeviceTopics() async {
     try {
       await FirebaseMessaging.instance.unsubscribeFromTopic('car_owners');

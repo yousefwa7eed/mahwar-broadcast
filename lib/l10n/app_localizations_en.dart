@@ -555,6 +555,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logout => 'Logout';
 
   @override
+  String get logoutConfirmTitle => 'Log out?';
+
+  @override
+  String get logoutConfirmBody =>
+      'You\'ll need to sign in again with the same number next time.';
+
+  @override
+  String get logoutConfirmAction => 'Log out';
+
+  @override
   String get logoutFailedMessage =>
       'Couldn\'t log out. Check your connection and try again.';
 
@@ -652,7 +662,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faultDescriptionRequiredError =>
-      'Write at least 20 characters so the provider understands the problem';
+      'Write at least two words so the provider understands the problem';
+
+  @override
+  String get faultDescriptionPencilHint =>
+      'Write at least two words about the problem...';
+
+  @override
+  String faultDescriptionWordsProgress(int count, int min) {
+    return '$count of $min words';
+  }
+
+  @override
+  String get faultDescriptionWordsDone => 'Great, that\'s enough detail';
+
+  @override
+  String get orderCreatedTitle => 'Order created';
+
+  @override
+  String get orderCreatedBody => 'Now pick the provider that suits you best.';
+
+  @override
+  String get reportReceivedTitle => 'We received your report';
+
+  @override
+  String get reportReceivedBody =>
+      'We\'ll review it calmly and let you know the outcome. The other party won\'t be told before it\'s verified.';
+
+  @override
+  String get carColorSectionTitle => 'Pick the car color';
 
   @override
   String get addPhotosOptional => 'Add photos (optional)';
@@ -800,6 +838,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelledManualCaption => 'Cancelled manually';
 
   @override
+  String get cancelledUnresponsiveCaption =>
+      'Provider unreachable — auto-closed';
+
+  @override
   String get historyLoadingMore => 'Loading more…';
 
   @override
@@ -891,6 +933,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Delete Account';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Version $version';
+  }
 
   @override
   String get deleteAccountConfirm =>
@@ -1785,13 +1832,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providersMapRecenter => 'Back to my location';
 
   @override
-  String get providersMapViewProfile => 'View profile';
+  String get providersMapViewProfile => 'Details & order';
 
   @override
   String get providersMapDirections => 'Directions';
 
   @override
   String get providersMapFilterAll => 'All';
+
+  @override
+  String get providersMapListView => 'List';
+
+  @override
+  String get providersMapMapView => 'Map';
+
+  @override
+  String get providersMapZoomIn => 'Zoom in';
+
+  @override
+  String get providersMapZoomOut => 'Zoom out';
 
   @override
   String mapLoadFailed(String error) {
@@ -1870,6 +1929,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportScopeBothDetailed => 'In the workshop and on the road';
+
+  @override
+  String get providerServiceModeTitle => 'How you work';
+
+  @override
+  String get providerServiceModeBody =>
+      'Roadside only means you travel to the customer with no fixed workshop. Workshop means the customer comes to you. Pick honestly so customers find you correctly.';
+
+  @override
+  String get providerServiceModeEmergency => 'Roadside only';
+
+  @override
+  String get providerServiceModeOnSite => 'Workshop only';
+
+  @override
+  String get providerServiceModeBoth => 'Workshop and roadside';
+
+  @override
+  String get providerWorkplaceTitle => 'Workshop location';
+
+  @override
+  String get providerWorkplaceBody =>
+      'This is the place shown on the services map and where customers head to.';
+
+  @override
+  String get providerWorkplaceRequired =>
+      'Pick your workshop location on the map first (required if you serve customers from a workshop).';
+
+  @override
+  String get providerWorkplacePick => 'Pick the workshop location on the map';
+
+  @override
+  String get providerWorkplaceConfirm => 'Confirm workshop location';
+
+  @override
+  String get providerWorkplaceChange => 'Change workshop location';
+
+  @override
+  String get providerWorkplaceSaved => 'Workshop location saved.';
+
+  @override
+  String get providerWorkplaceMissingTitle =>
+      'Your workshop location is missing';
+
+  @override
+  String get providerWorkplaceMissingBody =>
+      'Customers on the services map cannot see you because your workshop location is not set. Set it to appear on the map.';
+
+  @override
+  String get providerWorkplaceMissingCta => 'Set your workshop location';
+
+  @override
+  String get mapEmergencyProvidersNote =>
+      'The services map shows workshops only — roadside providers appear when you request roadside help.';
 
   @override
   String get transactionSummaryTitle => 'Transaction summary';
@@ -2439,11 +2552,107 @@ class AppLocalizationsEn extends AppLocalizations {
       'We have not received a location update from you for 15 minutes. Open the app now before the customer cancels.';
 
   @override
+  String get notificationTitleOrderProviderStationary =>
+      'The provider has stopped';
+
+  @override
+  String notificationBodyOrderProviderStationary(int minutes) {
+    return 'The provider\'s location has not moved for $minutes minutes. You can call them or wait a little longer.';
+  }
+
+  @override
+  String get notificationTitleOrderProviderWandering =>
+      'The provider is not getting closer';
+
+  @override
+  String get notificationBodyOrderProviderWandering =>
+      'The provider is moving but not towards your location. Call them, or cancel the order and choose another provider.';
+
+  @override
+  String get notificationTitleOrderStationaryReminder =>
+      'The customer is waiting — still parked?';
+
+  @override
+  String notificationBodyOrderStationaryReminder(int minutes) {
+    return 'Your location has not moved for $minutes minutes and the order is still active. Start moving or call the customer.';
+  }
+
+  @override
+  String get notificationTitleOrderRouteReminder =>
+      'Check your route to the customer';
+
+  @override
+  String get notificationBodyOrderRouteReminder =>
+      'Your movement is not getting you closer to the customer. Check the route before the trip takes longer.';
+
+  @override
+  String get trackingStateApproaching => 'The provider is on the way to you';
+
+  @override
+  String get trackingStateArrived => 'The provider has arrived — get ready';
+
+  @override
+  String trackingStateStationary(int minutes) {
+    return 'The provider has been stopped for $minutes minutes';
+  }
+
+  @override
+  String get trackingStateWandering =>
+      'The provider is moving but not getting closer';
+
+  @override
+  String get trackingStateProviderApproaching =>
+      'You are on the way to the customer';
+
+  @override
+  String trackingStateProviderStationary(int minutes) {
+    return 'Your location has not moved for $minutes minutes — start moving';
+  }
+
+  @override
+  String get trackingStateProviderWandering =>
+      'Your movement is not getting you closer — check your route';
+
+  @override
+  String get trackingStateProviderSilent =>
+      'Your location is not being sent — open the app and turn on location';
+
+  @override
+  String get orderAlarmTitle => 'Your order needs a check';
+
+  @override
+  String get orderAlarmBody =>
+      'We have not received a location update from the provider — open Mahwar to see the latest state and decide whether to continue or cancel.';
+
+  @override
   String get providerResponseWindowLabel => 'Provider response window';
 
   @override
   String get autoCancelHint =>
       'The request is cancelled automatically when the window ends';
+
+  @override
+  String get waitingProviderCompletion =>
+      'Waiting for the provider to finish the job';
+
+  @override
+  String get waitingProviderCompletionHint =>
+      'Track their location from the order screen';
+
+  @override
+  String get providerStayOnlineNotice =>
+      'Stay connected with location on — if your location is lost for 7 minutes the customer is alerted, and after 15 minutes they can cancel the order.';
+
+  @override
+  String get providerIosAlwaysLocationHint =>
+      'On iPhone: set Location to \"Always\" in Settings so tracking keeps working while the app is in the background.';
+
+  @override
+  String get foregroundLocationTitle => 'Mahwar — order in progress';
+
+  @override
+  String get foregroundLocationBody =>
+      'Your location is shared with the other side until the order ends.';
 
   @override
   String get orderActivityTitle => 'Latest activity';
@@ -2934,6 +3143,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noInternetBody => 'Check your network connection and try again';
 
   @override
+  String get noConnectionTitle => 'No connection';
+
+  @override
+  String get noConnectionBody =>
+      'Check your Wi-Fi or mobile data, then try again.';
+
+  @override
+  String get retryNow => 'Try again';
+
+  @override
   String get notificationsLoadFailed => 'Couldn\'t load notifications';
 
   @override
@@ -3312,6 +3531,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supportReplyLabel => 'Support team reply';
 
   @override
+  String get supportTicketTitle => 'Ticket details';
+
+  @override
+  String get supportTicketLoadFailed =>
+      'Could not load the ticket. Please try again.';
+
+  @override
+  String get supportTicketYourMessage => 'Your message';
+
+  @override
+  String get supportTicketAttachment => 'Attachment';
+
+  @override
+  String get supportTicketAttachmentFailed => 'Could not open the attachment.';
+
+  @override
+  String supportTicketSentAt(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String supportTicketRepliedAt(String date) {
+    return 'Replied $date';
+  }
+
+  @override
+  String get supportTicketAwaitingReply =>
+      'Your message reached the team — we\'ll reply as soon as we can.';
+
+  @override
+  String get supportTicketRetentionNotice =>
+      'Tickets are kept for 10 days after the team replies, then removed automatically.';
+
+  @override
   String get rpcErrorSupportInvalidKind => 'Invalid message type.';
 
   @override
@@ -3337,6 +3590,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rpcErrorSupportRateLimited =>
       'You reached today\'s message limit. Try again later.';
+
+  @override
+  String get rpcErrorSupportTicketNotFound =>
+      'That ticket does not exist or is not yours.';
+
+  @override
+  String get rpcErrorWorkplaceLocationRequired =>
+      'Pick your workshop location on the map first.';
+
+  @override
+  String get rpcErrorRatingNotFound =>
+      'That rating does not exist or was removed.';
+
+  @override
+  String get rpcErrorRatingNotPending =>
+      'This rating has already been reviewed.';
+
+  @override
+  String get rpcErrorInvalidRatingDecision =>
+      'That review decision is not valid.';
 
   @override
   String get rpcErrorPriceRevisionExists =>
@@ -3790,6 +4063,56 @@ class AppLocalizationsEn extends AppLocalizations {
       'This order is not yours, so you cannot report it.';
 
   @override
+  String get rpcErrorRejectReasonInvalid =>
+      'That rejection reason is not valid. Pick one of the reasons or reject without one.';
+
+  @override
+  String get rpcErrorRejectionNotFound =>
+      'No rejection is recorded for this order, or you cannot view its reason.';
+
+  @override
+  String get rejectReasonTitle => 'Reject the price offer?';
+
+  @override
+  String get rejectReasonLabel => 'Rejection reason (optional)';
+
+  @override
+  String get rejectReasonPriceHigh => 'Price is high';
+
+  @override
+  String get rejectReasonRatingsLow => 'Provider has few ratings';
+
+  @override
+  String get rejectReasonDurationLong => 'Duration is long';
+
+  @override
+  String get rejectReasonDistanceFar => 'Distance is far';
+
+  @override
+  String get rejectReasonOther => 'Other reason';
+
+  @override
+  String get rejectReasonNoteHint =>
+      'Write the reason in a line or two — it helps the provider.';
+
+  @override
+  String get rejectReasonOptionalHint =>
+      'Optional, but a reason helps the provider adjust their next offer.';
+
+  @override
+  String get rejectReasonConfirm => 'Confirm rejection';
+
+  @override
+  String get rejectReasonSkip => 'Reject without a reason';
+
+  @override
+  String get providerRejectionReason => 'Why the owner rejected';
+
+  @override
+  String get splashSessionCheckFailed =>
+      'Could not verify your session because of a connection problem. Your session is kept — try again.';
+
+  @override
   String get reportOrderAction => 'Report a problem with this order';
 
   @override
@@ -3846,6 +4169,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get standardsAction => 'Usage standards';
+
+  @override
+  String get termsAcceptanceTitle => 'Mahwar usage rules';
+
+  @override
+  String get termsAcceptanceBody =>
+      'Before you start, review the terms of use, privacy policy and usage standards. Tapping “Agree” means you have read them and will follow them.';
+
+  @override
+  String get termsAcceptancePoint1 =>
+      'Treat the other party with respect — false reports have consequences.';
+
+  @override
+  String get termsAcceptancePoint2 =>
+      'Give accurate details about your car and the fault — the team verifies orders and ratings.';
+
+  @override
+  String get termsAcceptancePoint3 =>
+      'The team reviews reports and ratings, and your data is kept under the privacy policy.';
+
+  @override
+  String get termsAcceptanceAgree => 'I agree to the rules';
+
+  @override
+  String get termsAcceptedCta => 'Accepted, let\'s start';
 
   @override
   String get standardsTitle => 'Usage standards';
@@ -3970,6 +4318,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warningsLoadFailed => 'Could not load warnings.';
 
   @override
+  String get notificationImageUnavailable => 'Could not load the image';
+
+  @override
+  String get openLink => 'Open link';
+
+  @override
   String get notificationTitleAccountWarning => 'Warning from the Mahwar team';
 
   @override
@@ -3986,4 +4340,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationBodyReportReviewedDismissed =>
       'The team reviewed your report and found no violation that requires action. Thank you for reaching out.';
+
+  @override
+  String get notificationTitleSupportReply => 'Reply to your ticket';
+
+  @override
+  String notificationBodySupportReply(String subject) {
+    return 'The team replied to your ticket “$subject”. Tap to see the reply.';
+  }
+
+  @override
+  String get notificationBodySupportReplyNoSubject =>
+      'The team replied to your ticket. Tap to see the reply.';
 }

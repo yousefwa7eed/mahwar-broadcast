@@ -56,14 +56,19 @@ class _ProgressHeader extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (step + 1) / total,
-              minHeight: 5,
-              backgroundColor: isDark
-                  ? AppColors.darkBorder
-                  : AppColors.lightBorder,
-              color: AppColors.orangePrimary,
+            borderRadius: BorderRadius.circular(3),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: (step + 1) / total),
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOut,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 3,
+                backgroundColor: isDark
+                    ? AppColors.darkBorder
+                    : AppColors.lightBorder,
+                color: AppColors.orangePrimary,
+              ),
             ),
           ),
         ],

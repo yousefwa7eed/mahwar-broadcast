@@ -61,7 +61,8 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('تأكيد'));
+    // زر التأكيد صار «تسجيل الخروج» بدل «تأكيد» (بند 30: نافذة موحّدة).
+    await tester.tap(find.widgetWithText(TextButton, 'تسجيل الخروج'));
     await tester.pumpAndSettle();
 
     expect(fake.markLoggedOutCalls, 1);
@@ -92,7 +93,7 @@ void main() {
     expect(result, isFalse);
   });
 
-  testWidgets('ليست آخر جلسة: خروج مباشر بلا حوار ولا تسجيل', (tester) async {
+  testWidgets('ليست آخر جلسة: تأكيد عادي بلا تحذير ساعتين', (tester) async {
     final fake = _FakeProviderLogoutService(lastSession: false);
     bool? result;
 
@@ -108,12 +109,25 @@ void main() {
     await tester.tap(find.text('logout'));
     await tester.pumpAndSettle();
 
-    expect(find.text('تأكيد'), findsNothing);
+    expect(
+      find.text('نشاطك هيتوقف بعد ساعتين، سجّل دخول تاني عشان يرجع نشاطك'),
+      findsNothing,
+    );
+    expect(
+      find.text('هتحتاج تسجّل دخول تاني بنفس رقمك لما ترجع.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'تسجيل الخروج'));
+    await tester.pumpAndSettle();
+
     expect(fake.markLoggedOutCalls, 0);
     expect(result, isTrue);
   });
 
-  testWidgets('فشل الفحص الشبكي لا يمنع الخروج ولا يُظهر تحذيرًا', (tester) async {
+  testWidgets('فشل الفحص الشبكي لا يمنع الخروج ويُظهر تأكيداً عادياً', (
+    tester,
+  ) async {
     final fake = _FakeProviderLogoutService(lastSession: true)
       ..throwOnPreview = true;
     bool? result;
@@ -130,7 +144,14 @@ void main() {
     await tester.tap(find.text('logout'));
     await tester.pumpAndSettle();
 
-    expect(find.text('تأكيد'), findsNothing);
+    expect(
+      find.text('نشاطك هيتوقف بعد ساعتين، سجّل دخول تاني عشان يرجع نشاطك'),
+      findsNothing,
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'تسجيل الخروج'));
+    await tester.pumpAndSettle();
+
     expect(fake.markLoggedOutCalls, 0);
     expect(result, isTrue);
   });

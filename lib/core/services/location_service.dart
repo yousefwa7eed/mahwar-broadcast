@@ -154,6 +154,42 @@ class LocationService {
     return completer.future;
   }
 
+  /// تيّار تحديث دوري للموقع كل [every] — للشاشات التي تعرض موقع المستخدم
+  /// متجددًا أثناء بقائها مفتوحة. لا تصدر نقطتين متزامنتين: نبضة تُفوَّت إن
+  /// كان التحديد السابق لم ينتهِ. توقّف المؤقّت بإلغاء الاشتراك.
+  Stream<Position> watch({Duration every = const Duration(seconds: 5)}) {
+    late final StreamController<Position> controller;
+    Timer? timer;
+    var busy = false;
+
+    Future<void> tick() async {
+      if (busy || controller.isClosed) return;
+      busy = true;
+      try {
+        final position = await getCurrentPosition(forceRefresh: true);
+        if (position != null && !controller.isClosed) {
+          controller.add(position);
+        }
+      } catch (_) {
+        // نبضة فاشلة لا توقف التيّار؛ النبضة التالية تحاول مجددًا.
+      } finally {
+        busy = false;
+      }
+    }
+
+    controller = StreamController<Position>(
+      onListen: () {
+        tick();
+        timer = Timer.periodic(every, (_) => tick());
+      },
+      onCancel: () {
+        timer?.cancel();
+        timer = null;
+      },
+    );
+    return controller.stream;
+  }
+
   /// يعيد ضبط القيم المخزّنة مؤقتاً (يُستخدم لو تغيّر الموقع بشكل جوهري).
   void resetCache() {
     _lastPosition = null;

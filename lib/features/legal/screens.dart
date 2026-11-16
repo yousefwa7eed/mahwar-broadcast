@@ -58,7 +58,13 @@ class _LegalScreen extends StatelessWidget {
                 ),
                 flexibleSpace: FlexibleSpaceBar(
                   centerTitle: false,
-                  titlePadding: const EdgeInsets.only(left: 56, bottom: 14, right: 16),
+                  // اتجاهي: في العربية يبدأ النص من اليمين ويترك 56 لزر
+                  // الرجوع، وفي الإنجليزية ينعكس تلقائياً.
+                  titlePadding: const EdgeInsetsDirectional.only(
+                    start: 56,
+                    end: 16,
+                    bottom: 14,
+                  ),
                   title: Text(
                     title,
                     style: TextStyle(
@@ -80,7 +86,11 @@ class _LegalScreen extends StatelessWidget {
                       ),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 40, left: 24, right: 24),
+                      padding: const EdgeInsetsDirectional.only(
+                        top: 40,
+                        start: 24,
+                        end: 24,
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
@@ -131,13 +141,19 @@ class _LegalScreen extends StatelessWidget {
                           children: [
                             Icon(Icons.calendar_today_rounded, size: 14, color: accentColor),
                             const SizedBox(width: 6),
-                            Text(
-                              l10n?.legalLastUpdated ?? 'آخر تحديث: أغسطس 2025',
-                              style: TextStyle(
-                                fontFamily: isArabic ? 'Cairo' : 'Poppins',
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: accentColor,
+                            // Flexible: النص الإنجليزي أطول من العربي على
+                            // الشاشات الضيقة، والشارة كانت تفيض بالكامل.
+                            Flexible(
+                              child: Text(
+                                l10n?.legalLastUpdated ?? 'آخر تحديث: أغسطس 2025',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: accentColor,
+                                ),
                               ),
                             ),
                           ],
@@ -207,13 +223,15 @@ class _LegalScreen extends StatelessWidget {
                               children: [
                                 Icon(Icons.contact_support_rounded, color: accentColor, size: 20),
                                 const SizedBox(width: 8),
-                                Text(
-                                  l10n?.legalContactTitle ?? 'للتواصل معنا',
-                                  style: TextStyle(
-                                    fontFamily: isArabic ? 'Zain' : 'Poppins',
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: accentColor,
+                                Expanded(
+                                  child: Text(
+                                    l10n?.legalContactTitle ?? 'للتواصل معنا',
+                                    style: TextStyle(
+                                      fontFamily: isArabic ? 'Zain' : 'Poppins',
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: accentColor,
+                                    ),
                                   ),
                                 ),
                               ],

@@ -6,6 +6,7 @@ import '../../core/models/provider_model.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/provider_location_write.dart';
 import '../../core/utils/distance.dart';
+import '../../core/widgets/workplace_map_picker.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/services/app_messenger.dart';
 
@@ -32,6 +33,9 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
   bool _hasServiceVehicle = false;
   double _latitude = 0;
   double _longitude = 0;
+
+  /// موقع الورشة الظاهر على خريطة الخدمات — منفصل عن إحداثيات GPS الحيّة.
+  WorkplaceLocation? _workplace;
 
   // بيانات حداثة الموقع المخزّن — تُحمّل من قاعدة البيانات للحكم هل
   // تحديثات هذا التحديد تستحق الكتابة فوق المخزّن.
@@ -63,7 +67,7 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
       final response = await _client
           .from('providers')
           .select(
-            'workshop_name, address, latitude, longitude, location_updated_at, location_accuracy, support_scope, has_vehicle, vehicle_specs',
+            'workshop_name, address, latitude, longitude, location_updated_at, location_accuracy, support_scope, has_vehicle, vehicle_specs, workplace_lat, workplace_lng, workplace_address',
           )
           .eq('id', userId)
           .maybeSingle();
@@ -74,6 +78,15 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
         _vehicleSpecsController.text = response['vehicle_specs'] ?? '';
         _latitude = (response['latitude'] as num?)?.toDouble() ?? 0;
         _longitude = (response['longitude'] as num?)?.toDouble() ?? 0;
+        final workplaceLat = (response['workplace_lat'] as num?)?.toDouble();
+        final workplaceLng = (response['workplace_lng'] as num?)?.toDouble();
+        if (workplaceLat != null && workplaceLng != null) {
+          _workplace = WorkplaceLocation(
+            latitude: workplaceLat,
+            longitude: workplaceLng,
+            address: response['workplace_address'] as String?,
+          );
+        }
         _locationUpdatedAt = DateTime.tryParse(
           response['location_updated_at'] as String? ?? '',
         )?.toUtc();
@@ -145,11 +158,35 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
     }
   }
 
+  /// يفتح خريطة اختيار موقع الورشة (خريطة الخدمات) ويحفظ النتيجة محلياً حتى
+  /// يُطبّقها الحفظ عبر `set_provider_workplace`.
+  Future<void> _pickWorkplace() async {
+    final result = await showWorkplaceMapPicker(
+      context,
+      initialLatitude:
+          _workplace?.latitude ?? (_latitude != 0 ? _latitude : null),
+      initialLongitude:
+          _workplace?.longitude ?? (_longitude != 0 ? _longitude : null),
+    );
+    if (result != null && mounted) setState(() => _workplace = result);
+  }
+
   Future<void> _saveWorkshop() async {
     if (!_formKey.currentState!.validate()) return;
 
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
+
+    // الورشة/الاثنان يظهران على خريطة الخدمات بموقع الورشة، وهو إلزامي لهما.
+    if (_supportScope != SupportScope.emergency && _workplace == null) {
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.providerWorkplaceRequired ??
+            'حدد موقع ورشتك على الخريطة أولًا (مطلوب لو بتقدم خدمة من الورشة).',
+        background: AppColors.error,
+      );
+      return;
+    }
 
     setState(() => _isSaving = true);
 
@@ -178,6 +215,19 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
             'vehicle_specs': vehicleSpecs,
           })
           .eq('id', userId);
+
+      // الموقع المختار يُكتب بصراحة عبر RPC المخصص (لا يتبع نبضة GPS).
+      final workplace = _workplace;
+      if (_supportScope != SupportScope.emergency && workplace != null) {
+        await _client.rpc(
+          'set_provider_workplace',
+          params: {
+            'p_lat': workplace.latitude,
+            'p_lng': workplace.longitude,
+            'p_address': workplace.address,
+          },
+        );
+      }
 
       if (mounted) {
         AppMessenger.showToast(
@@ -355,6 +405,37 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                     ),
                     const SizedBox(height: 20),
 
+                    // موقع الورشة على خريطة الخدمات — لغير مزوّدي الطوارئ فقط.
+                    if (_supportScope != SupportScope.emergency) ...[
+                      Text(
+                        l10n?.providerWorkplaceTitle ??
+                            (isArabic ? 'موقع الورشة' : 'Workshop location'),
+                        style: TextStyle(
+                          fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n?.providerWorkplaceBody ?? '',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.5,
+                          height: 1.6,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildWorkplaceTile(isDark, isArabic, l10n),
+                      const SizedBox(height: 20),
+                    ],
+
                     // هل لديك سيارة خدمة؟
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -468,6 +549,84 @@ class _EditWorkshopScreenState extends State<EditWorkshopScreen> {
                 ),
               ),
             ),
+    );
+  }
+
+  Widget _buildWorkplaceTile(
+    bool isDark,
+    bool isArabic,
+    AppLocalizations? l10n,
+  ) {
+    final workplace = _workplace;
+    final selected = workplace != null;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final secondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+
+    return Material(
+      color: selected
+          ? AppColors.orangePrimary.withValues(alpha: 0.1)
+          : (isDark
+                ? AppColors.darkCard
+                : Colors.grey.withValues(alpha: 0.08)),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: _pickWorkplace,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.map_outlined,
+                color: AppColors.orangePrimary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      selected
+                          ? (l10n?.providerWorkplaceChange ??
+                              'تغيير موقع الورشة')
+                          : (l10n?.providerWorkplacePick ??
+                              'حدد موقع الورشة على الخريطة'),
+                      style: TextStyle(
+                        fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
+                      ),
+                    ),
+                    if (selected && (workplace.address ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        workplace.address!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.5,
+                          height: 1.4,
+                          color: secondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(
+                isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                color: secondary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

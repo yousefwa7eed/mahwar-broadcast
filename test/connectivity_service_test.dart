@@ -1,6 +1,9 @@
 // اختبارات فحص الاتصال الذي يحدد نوع رسالة الفشل: «لا يوجد اتصال» أم خطأ
 // تحميل عام. لا تلمس الشبكة الحقيقية — يُستبدل الفحص بدالة وهمية.
 
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mahwar/core/services/connectivity_service.dart';
@@ -55,6 +58,68 @@ void main() {
       };
       await service.isOnline();
 
+      expect(calls, 2);
+    });
+  });
+
+  group('ConnectivityService.changes', () {
+    test('أول قيمة هي الحالة الحالية ثم تتبع تغيّر واجهة الشبكة', () async {
+      final interface = StreamController<List<ConnectivityResult>>();
+      addTearDown(() => unawaited(interface.close()));
+
+      var online = true;
+      service.probeOverride = () async => online;
+      service.interfaceStreamOverride = () => interface.stream;
+
+      final events = <bool>[];
+      final sub = service.changes().listen(events.add);
+      addTearDown(sub.cancel);
+
+      await pumpEventQueue();
+      expect(events, [true]);
+
+      online = false;
+      interface.add([ConnectivityResult.none]);
+      await pumpEventQueue();
+      expect(events, [true, false]);
+
+      online = true;
+      interface.add([ConnectivityResult.wifi]);
+      await pumpEventQueue();
+      expect(events, [true, false, true]);
+    });
+
+    test('resetForTesting يمسح حامل التدفّق فيُبنى من جديد', () async {
+      final interface = StreamController<List<ConnectivityResult>>();
+      addTearDown(() => unawaited(interface.close()));
+
+      service.probeOverride = () async => true;
+      service.interfaceStreamOverride = () => interface.stream;
+
+      final first = service.changes();
+      service.resetForTesting();
+      service.probeOverride = () async => true;
+      service.interfaceStreamOverride = () => interface.stream;
+      final second = service.changes();
+
+      expect(identical(first, second), isFalse);
+    });
+  });
+
+  group('ConnectivityService.recheck', () {
+    test('يتجاوز النتيجة المخزّنة ويفحص من جديد', () async {
+      var calls = 0;
+      var online = true;
+      service.probeOverride = () async {
+        calls++;
+        return online;
+      };
+
+      expect(await service.isOnline(), isTrue);
+      online = false;
+      expect(await service.isOnline(), isTrue, reason: 'المخزّنة ما زالت سارية');
+
+      expect(await service.recheck(), isFalse);
       expect(calls, 2);
     });
   });

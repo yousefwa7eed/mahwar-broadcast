@@ -19,9 +19,10 @@ import 'device_identity.dart';
 ///  - مزامنة قائمة الإشعارات (الجرس) بعد استلام أي إشعار — المصدر واحد
 ///    (جدول notifications)، فـ push هو مجرد "تنبيه"، والقائمة دائماً صحيحة.
 ///
-/// التسجيل صفّ لكل (حساب، جهاز) عبر RPC `register_device_token`، والصفّ يبقى
-/// بعد الخروج — فالحساب يستمر في استقبال إشعاراته على جهازه (مثلاً هاتف ورشة
-/// واحد عليه حساب مزوّد وحساب مالك). الخادم يرسل لكل توكنات المستقبِل.
+/// التسجيل صفّ لكل (حساب، جهاز) عبر RPC `register_device_token`. عند تسجيل
+/// دخول حساب على الجهاز يحذف الخادم صفوف بقية الحسابات لنفس `device_id`، فلا
+/// يستقبل حسابٌ سابق إشعاراته على جهاز بدّل حساباته. (المزوّد الخارج يظل
+/// مغطًّى بـ SMS خلال نافذة السماح بالساعتين، وهي لا تعتمد على هذا الجدول.)
 class PushNotificationService {
   PushNotificationService._();
   static final PushNotificationService instance = PushNotificationService._();
@@ -68,8 +69,8 @@ class PushNotificationService {
   ///
   /// الخادم يضيف `user_id` للمستقبِل في بيانات الرسالة. الرسائل القديمة (قبل
   /// إضافة الحقل) تُترك للتحقق من ملكية الإشعار في قاعدة البيانات. هذا الحارس
-  /// يمنع فتح شاشات حساب سابق على جهاز بدّل حساباته — توكن الدفع يبقى مسجّلًا
-  /// للحساب عمدًا (هاتف ورشة مشترك)، فبدونه يفتح الإشعارُ شاشاتِ الحساب الخطأ.
+  /// يمنع عرض/فتح إشعار حساب آخر على جهاز بدّل حساباته — ولو كان التوكن ما
+  /// زال مسجّلًا للخادم لحظة وصول الرسالة (تبديل حساب فور خروج سابق).
   static bool pushTargetsUser(
     Map<String, dynamic> data,
     String? currentUserId,
@@ -213,6 +214,15 @@ class PushNotificationService {
   // المعالجات
   // ---------------------------------------------------------------------------
   void _onForegroundMessage(RemoteMessage message) {
+    // جهاز مشترك بين حسابين: رسالة الحساب الآخر لا تُعرض كبانر هنا إطلاقًا.
+    // قد يصل التوكن فعليًا لحساب خارج الجهاز في نافذة سماح الخروج، والحارس
+    // يمنع أن يقرأ مستخدمٌ الحالي تنبيهًا ليس له.
+    if (!pushTargetsUser(
+      message.data,
+      Supabase.instance.client.auth.currentUser?.id,
+    )) {
+      return;
+    }
     _syncAfterPush();
     final ctx = AppMessenger.messengerKey.currentContext;
     final l10n = ctx == null ? null : AppLocalizations.of(ctx);
@@ -350,6 +360,18 @@ class PushNotificationService {
     final orderId = data['order_id'] as String?;
     final type = data['type'] as String?;
     final deepLink = data['deep_link'] as String?;
+    final ticketId = data['ticket_id'] as String?;
+
+    // رد الدعم على تذكرة: شاشة التذكرة مباشرةً (ticket_id يصل من الوظيفة).
+    // الرسائل القديمة بلا ticket_id تكتفي بقائمة الإشعارات.
+    if (type == 'support_reply') {
+      if (ticketId != null && ticketId.isNotEmpty) {
+        appRouter.push('/support/ticket?id=$ticketId');
+        return;
+      }
+      appRouter.push('/notifications');
+      return;
+    }
 
     // إشعارات النجدة تفتح شاشات SOS مباشرة (لا صفحة تفاصيل الإشعار):
     // المزوّد يرى النداء الرنّان، والعميل يرى حالة نداءه.

@@ -13,7 +13,9 @@ import '../../../core/models/vehicle.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/services/sound_effects_service.dart';
 import '../../../core/services/vehicle_catalog_service.dart';
+import '../../../core/utils/text_rules.dart';
 import '../../../core/widgets/grouped_card.dart';
+import '../../../core/widgets/success_moment_overlay.dart';
 import '../../../l10n/app_localizations.dart';
 import 'widgets/location_picker_widget.dart';
 import 'widgets/car_selector_widget.dart';
@@ -63,9 +65,11 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   final _notesController = TextEditingController();
   final _notesFocusNode = FocusNode();
 
-  /// وصف العطل إجباري: أقل من هذا الطول لا يفيد المزوّد ولا يُرسَل الطلب.
-  static const int _minDescriptionLength = 20;
+  /// وصف العطل إجباري: كلمتان على الأقل تكفي ليفهم المزوّد المشكلة، ولا
+  /// نطالب بعدد أحرف يجعل العميل يكتب حشواً.
+  static const int _minDescriptionWords = 2;
   bool _notesMissing = false;
+  bool _notesValid = false;
 
   /// خيارات العميل عند إنشاء الطلب:
   /// 1) إلغاء الطلب تلقائياً بعد 5 دقائق — مفعّل افتراضياً (يستطيع العميل تعطيله).
@@ -265,9 +269,12 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
 
   void _onNotesChanged() {
     if (_restoringDraft) return;
-    if (_notesMissing &&
-        _notesController.text.trim().length >= _minDescriptionLength) {
-      setState(() => _notesMissing = false);
+    final valid = hasMinWords(_notesController.text, _minDescriptionWords);
+    if (valid != _notesValid || (_notesMissing && valid)) {
+      setState(() {
+        _notesValid = valid;
+        if (valid) _notesMissing = false;
+      });
     }
     _scheduleDraftSave();
   }
@@ -422,6 +429,7 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
           _selectedLocation = LatLng(draft.latitude!, draft.longitude!);
         }
         _notesController.text = draft.notes;
+        _notesValid = hasMinWords(draft.notes, _minDescriptionWords);
         _autoCancel = draft.autoCancel;
         final vehicle = _matchVehicle(draft);
         if (vehicle != null) _selectedVehicle = vehicle;
@@ -536,13 +544,13 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     }
 
     // الوصف إجباري: الطلب بلا وصف يجعل المزوّد يصل بلا تصوّر للمشكلة.
-    if (_notesController.text.trim().length < _minDescriptionLength) {
+    if (!hasMinWords(_notesController.text, _minDescriptionWords)) {
       setState(() => _notesMissing = true);
       _notesFocusNode.requestFocus();
       AppMessenger.showToast(
         context,
         l10n?.faultDescriptionRequiredError ??
-            'اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة',
+            'اكتب كلمتين على الأقل حتى يفهم المزوّد المشكلة',
         background: AppColors.error,
       );
       return;
@@ -584,6 +592,15 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
 
       unawaited(
         SoundEffectsService.instance.play(SoundEffect.requestSubmitted),
+      );
+      if (!mounted) return;
+
+      // لحظة نجاح قصيرة (ثانيتان) قبل فتح اختيار المزوّد: تأكيد واضح أن
+      // الطلب سُجّل، بدل انتقال فوري قد يبدو كأنه ضغط لم يحدث.
+      await SuccessMomentOverlay.show(
+        context,
+        title: l10n?.orderCreatedTitle ?? 'تم إنشاء الطلب',
+        body: l10n?.orderCreatedBody ?? 'اختر المزوّد الأنسب لك من القائمة.',
       );
       if (!mounted) return;
 
@@ -862,6 +879,21 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 4),
+          // سيارة 3D بلغة الواجهة: نسخة إنجليزية ونسخة عربية (اتجاه الرسم
+          // نفسه يتبع اللغة)، ملتصقة ببداية السطر تحت النص.
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Image.asset(
+              Localizations.localeOf(context).languageCode == 'en'
+                  ? 'assets/3d car/3d car ceow.png'
+                  : 'assets/3d car/3d car ceow2.png',
+              width: 132,
+              height: 74,
+              fit: BoxFit.contain,
+              alignment: AlignmentDirectional.centerStart,
+            ),
+          ),
         ],
       ),
     );
@@ -1121,6 +1153,14 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
         width: 1,
       ),
     );
+    // أخضر هادئ لحظة تحقق الشرط — تأكيد بصري قبل الضغط على «متابعة».
+    final validBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(
+        color: AppColors.success.withValues(alpha: 0.65),
+        width: 1.4,
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -1219,21 +1259,70 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
               color: primary,
             ),
             decoration: InputDecoration(
-              hintText: l10n?.faultHint ?? 'اكتب وصفاً مختصراً للعطل...',
+              hintText:
+                  l10n?.faultDescriptionPencilHint ??
+                  'اكتب كلمتين على الأقل عن المشكلة...',
               hintStyle: TextStyle(fontFamily: 'Cairo', color: secondary),
+              // القلم يوضّح أن هذا المكان للكتابة، ولونه يتبع حالة التحقق.
+              prefixIcon: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 12, end: 2),
+                child: Icon(
+                  Icons.edit_rounded,
+                  size: 17,
+                  color: _notesMissing
+                      ? AppColors.error
+                      : (_notesValid ? AppColors.success : secondary),
+                ),
+              ),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 0,
+                minHeight: 0,
+              ),
               filled: true,
               fillColor: fill,
               contentPadding: const EdgeInsets.all(14),
               border: border,
-              enabledBorder: border,
+              enabledBorder: _notesValid ? validBorder : border,
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(
-                  color: _notesMissing ? AppColors.error : accent,
+                  color: _notesMissing
+                      ? AppColors.error
+                      : (_notesValid ? AppColors.success : accent),
                   width: 1.5,
                 ),
               ),
             ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                _notesValid
+                    ? Icons.check_circle_rounded
+                    : Icons.short_text_rounded,
+                size: 14,
+                color: _notesValid ? AppColors.success : secondary,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  _notesValid
+                      ? (l10n?.faultDescriptionWordsDone ??
+                            'تمام، الوصف كفاية')
+                      : (l10n?.faultDescriptionWordsProgress(
+                            countWords(_notesController.text),
+                            _minDescriptionWords,
+                          ) ??
+                          '${countWords(_notesController.text)} من $_minDescriptionWords كلمات'),
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 11.5,
+                    color: _notesValid ? AppColors.success : secondary,
+                  ),
+                ),
+              ),
+            ],
           ),
           if (_notesMissing) ...[
             const SizedBox(height: 6),
@@ -1248,7 +1337,7 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
                 Expanded(
                   child: Text(
                     l10n?.faultDescriptionRequiredError ??
-                        'اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة',
+                        'اكتب كلمتين على الأقل حتى يفهم المزوّد المشكلة',
                     style: const TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 11.5,

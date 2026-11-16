@@ -185,6 +185,9 @@
   "darkMode": "الوضع الداكن",
   "termsOfUse": "شروط الاستخدام",
   "logout": "تسجيل الخروج",
+  "logoutConfirmTitle": "تسجيل الخروج؟",
+  "logoutConfirmBody": "هتحتاج تسجّل دخول تاني بنفس رقمك لما ترجع.",
+  "logoutConfirmAction": "تسجيل الخروج",
   "logoutFailedMessage": "لم نتمكن من تسجيل الخروج. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
   "retry": "إعادة المحاولة",
   "profileLoadFailed": "تعذّر تحميل بياناتك الشخصية",
@@ -215,7 +218,25 @@
   "faultGuidanceTip1": "اكتب اللي بيحصل بالظبط: صوت، اهتزاز، لمبة في التابلوه...",
   "faultGuidanceTip2": "وضّح من امتى بدأت، وهل حصلت قبل كده",
   "faultGuidanceTip3": "صور واضحة للعطل بتساعد المزوّد يجهّز العدة الصح",
-  "faultDescriptionRequiredError": "اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة",
+  "faultDescriptionRequiredError": "اكتب كلمتين على الأقل حتى يفهم المزوّد المشكلة",
+  "faultDescriptionPencilHint": "اكتب كلمتين على الأقل عن المشكلة...",
+  "faultDescriptionWordsProgress": "{count} من {min} كلمات",
+  "@faultDescriptionWordsProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "faultDescriptionWordsDone": "تمام، الوصف كفاية",
+  "orderCreatedTitle": "تم إنشاء الطلب",
+  "orderCreatedBody": "اختر المزوّد الأنسب لك من القائمة.",
+  "reportReceivedTitle": "وصلتنا شكوتك",
+  "reportReceivedBody": "هنراجعها بهدوء ونبلغك بالنتيجة، ومش هيتم إبلاغ الطرف الآخر قبل التأكد منها.",
+  "carColorSectionTitle": "اختر لون العربية",
   "addPhotosOptional": "إضافة صور (اختياري)",
   "howToOrderTitle": "إزاي تعمل طلب؟",
   "howToOrderStep1Title": "حدّد موقعك على الخريطة",
@@ -261,6 +282,7 @@
   "cancelledTab": "الملغاة",
   "cancelledAutoCaption": "انتهت مدة الرد — أُلغي تلقائيًا",
   "cancelledManualCaption": "أُلغي يدويًا",
+  "cancelledUnresponsiveCaption": "لم يستجب المزوّد — أُغلق تلقائياً",
   "historyLoadingMore": "جارٍ تحميل المزيد…",
   "historyLoadMoreFailed": "تعذّر تحميل المزيد — اضغط للمحاولة",
   "serviceLabel": "خدمة:",
@@ -292,6 +314,14 @@
   "camera": "الكاميرا",
   "gallery": "المعرض",
   "deleteAccount": "حذف الحساب",
+  "appVersionLabel": "الإصدار {version}",
+  "@appVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAccountConfirm": "هل أنت متأكد من حذف حسابك نهائياً؟ لن تتمكن من استعادته.",
   "cancel": "إلغاء",
   "savedSuccessfully": "تم الحفظ بنجاح",
@@ -758,9 +788,13 @@
   "providersMapLoadFailed": "تعذّر تحميل المزوّدين على الخريطة.",
   "providersMapRefresh": "تحديث",
   "providersMapRecenter": "العودة لموقعي",
-  "providersMapViewProfile": "عرض الملف",
+  "providersMapViewProfile": "تفاصيل وطلب",
   "providersMapDirections": "الاتجاهات",
   "providersMapFilterAll": "الكل",
+  "providersMapListView": "قائمة",
+  "providersMapMapView": "خريطة",
+  "providersMapZoomIn": "تكبير",
+  "providersMapZoomOut": "تصغير",
   "mapLoadFailed": "تعذّر تحميل بيانات الخريطة: {error}",
   "@mapLoadFailed": {
     "placeholders": {
@@ -814,6 +848,22 @@
   "supportScopeOnSite": "في الورشة",
   "supportScopeBoth": "كلاهما",
   "supportScopeBothDetailed": "بداخل الورشة وعلى الطريق",
+  "providerServiceModeTitle": "طبيعة عملك",
+  "providerServiceModeBody": "طوارئ فقط يعني إنك بتتنقل للعميل وما عندك ورشة ثابتة. ورشة يعني إن العميل بييجي لك. حدد بصراحة عشان العميل يلاقيك صح.",
+  "providerServiceModeEmergency": "طوارئ فقط",
+  "providerServiceModeOnSite": "ورشة فقط",
+  "providerServiceModeBoth": "ورشة وطوارئ",
+  "providerWorkplaceTitle": "موقع الورشة",
+  "providerWorkplaceBody": "ده المكان اللي هيظهر على خريطة الخدمات، والعميل هيتوجه له.",
+  "providerWorkplaceRequired": "حدد موقع ورشتك على الخريطة أولًا (مطلوب لو بتقدم خدمة من الورشة).",
+  "providerWorkplacePick": "حدد موقع الورشة على الخريطة",
+  "providerWorkplaceConfirm": "تأكيد موقع الورشة",
+  "providerWorkplaceChange": "تغيير موقع الورشة",
+  "providerWorkplaceSaved": "تم حفظ موقع الورشة.",
+  "providerWorkplaceMissingTitle": "موقع ورشتك غير محدد",
+  "providerWorkplaceMissingBody": "عميل خريطة الخدمات مش شايفك لأن موقع ورشتك مش محدد. حدده عشان تظهر على الخريطة.",
+  "providerWorkplaceMissingCta": "حدد موقع ورشتك",
+  "mapEmergencyProvidersNote": "خريطة الخدمات تعرض الورش فقط — مزوّدو الطوارئ يظهرون عند طلب خدمة بالطريق.",
   "transactionSummaryTitle": "ملخّص المعاملة",
   "transactionDateLabel": "تاريخ المعاملة",
   "transactionClosedDateLabel": "تاريخ الإنهاء",
@@ -1030,8 +1080,60 @@
   "notificationBodyOrderLocationRequired": "الطلب مؤكد ولم يصلنا موقعك — افتح التطبيق وفعّل خدمة الموقع لإكمال الطلب.",
   "notificationTitleOrderCancelPending": "العميل على وشك إلغاء الطلب",
   "notificationBodyOrderCancelPending": "لم يصلنا تحديث لموقعك منذ 15 دقيقة. افتح التطبيق الآن قبل أن يلغي العميل الطلب.",
+  "notificationTitleOrderProviderStationary": "المزوّد واقف في مكانه",
+  "notificationBodyOrderProviderStationary": "موقع المزوّد مش بيتحرك من {minutes} دقيقة. تقدر تتصل بيه تطمن أو تستنى شوية.",
+  "@notificationBodyOrderProviderStationary": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationTitleOrderProviderWandering": "المزوّد مش بيقرب منك",
+  "notificationBodyOrderProviderWandering": "المزوّد بيتحرك لكنه مش بيقرب من موقعك. تقدر تتصل بيه أو تلغي الطلب وتختار مزوّد تاني.",
+  "notificationTitleOrderStationaryReminder": "العميل مستني — لسه واقف في مكانك؟",
+  "notificationBodyOrderStationaryReminder": "موقعك مش بيتحرك من {minutes} دقيقة والطلب لسه شغال. حرّك العربية أو اتصل بالعميل تطمنه.",
+  "@notificationBodyOrderStationaryReminder": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationTitleOrderRouteReminder": "تأكد إنك رايح للعميل",
+  "notificationBodyOrderRouteReminder": "تحركك مش بيقرّبك من موقع العميل. راجع الاتجاه قبل ما المشوار يطول.",
+  "trackingStateApproaching": "المزوّد في طريقه إليك",
+  "trackingStateArrived": "المزوّد وصل مكانك — استعد للاستلام",
+  "trackingStateStationary": "المزوّد واقف من {minutes} دقيقة",
+  "@trackingStateStationary": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackingStateWandering": "المزوّد بيتحرك لكن مش بيقرب منك",
+  "trackingStateProviderApproaching": "في طريقك للعميل",
+  "trackingStateProviderStationary": "موقعك مش بيتحرك من {minutes} دقيقة — حرّك العربية",
+  "@trackingStateProviderStationary": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackingStateProviderWandering": "تحركك مش بيقرّبك من العميل — راجع الاتجاه",
+  "trackingStateProviderSilent": "موقعك مش بيتبعت — افتح التطبيق وفعّل الموقع",
+  "orderAlarmTitle": "طلبك محتاج متابعة",
+  "orderAlarmBody": "مفيش تحديث لموقع المزوّد — افتح محور تشوف الوضع وتقرر تكمل أو تلغي.",
   "providerResponseWindowLabel": "مهلة رد المزوّد",
   "autoCancelHint": "سيُلغى الطلب تلقائياً عند انتهاء المهلة",
+  "waitingProviderCompletion": "بانتظار المزوّد لإتمام الطلب",
+  "waitingProviderCompletionHint": "تتابع موقعه ووصوله من شاشة الطلب",
+  "providerStayOnlineNotice": "لازم تفضل متصل والموقع شغال — لو انقطع موقعك 7 دقايق، العميل بيتنبّه، وبعد 15 دقيقة يقدر يلغي الطلب.",
+  "providerIosAlwaysLocationHint": "على آيفون: من إعدادات الموقع اختار «دائماً» عشان الموقع يفضل شغال والتطبيق في الخلفية.",
+  "foregroundLocationTitle": "محور — في طلب جاري",
+  "foregroundLocationBody": "بنشارك موقعك مع الطرف الآخر لحد ما الطلب يخلص.",
   "orderActivityTitle": "آخر الأحداث",
   "activitySent": "أُرسل الطلب",
   "activityNotified": "أُرسل التنبيه للمزوّد",
@@ -1198,6 +1300,9 @@
   "connectionError": "حدث خطأ في الاتصال، حاول مرة أخرى.",
   "noInternetTitle": "لا يوجد اتصال بالإنترنت",
   "noInternetBody": "تحقّق من اتصالك بالشبكة ثم أعد المحاولة",
+  "noConnectionTitle": "لا يوجد اتصال",
+  "noConnectionBody": "اتأكد من الواي فاي أو بيانات الموبايل، وجرّب تاني.",
+  "retryNow": "أعد المحاولة",
   "notificationsLoadFailed": "تعذّر تحميل الإشعارات",
   "ordersLoadFailed": "تعذّر تحميل الطلبات",
   "needNationalIdFirst": "لإرسال طلب خدمة يجب إضافة رقمك القومي الصحيح أولاً في بياناتك الشخصية.",
@@ -1353,6 +1458,29 @@
   "supportStatusReplied": "تم الرد",
   "supportStatusClosed": "مغلقة",
   "supportReplyLabel": "رد فريق الدعم",
+  "supportTicketTitle": "تفاصيل التذكرة",
+  "supportTicketLoadFailed": "تعذّر تحميل التذكرة. حاول مرة أخرى.",
+  "supportTicketYourMessage": "رسالتك",
+  "supportTicketAttachment": "الصورة المرفقة",
+  "supportTicketAttachmentFailed": "تعذّر فتح الصورة المرفقة.",
+  "supportTicketSentAt": "أُرسلت في {date}",
+  "@supportTicketSentAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "supportTicketRepliedAt": "تم الرد في {date}",
+  "@supportTicketRepliedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "supportTicketAwaitingReply": "رسالتك وصلت لفريق الدعم، وهنرد عليك في أقرب وقت.",
+  "supportTicketRetentionNotice": "نحتفظ بالتذكرة 10 أيام بعد رد الإدارة عليها لعرض الرد، وبعدها تُحذف تلقائيًا.",
   "rpcErrorSupportInvalidKind": "نوع الرسالة غير صحيح.",
   "rpcErrorSupportInvalidSubject": "عنوان الموضوع يجب أن يكون بين 3 و120 حرفًا.",
   "rpcErrorSupportInvalidBody": "نص الرسالة يجب أن يكون بين 10 و4000 حرف.",
@@ -1360,6 +1488,11 @@
   "rpcErrorSupportInvalidContact": "تحقق من الاسم ورقم الهاتف (11 رقمًا يبدأ بـ 01).",
   "rpcErrorSupportInvalidAttachment": "تعذّر التحقق من الصورة المرفقة. أعد رفعها وحاول مجددًا.",
   "rpcErrorSupportRateLimited": "وصلت للحد الأقصى من الرسائل اليوم. حاول مرة أخرى لاحقًا.",
+  "rpcErrorSupportTicketNotFound": "التذكرة غير موجودة أو ليست لك.",
+  "rpcErrorWorkplaceLocationRequired": "حدّد موقع ورشتك على الخريطة أولًا.",
+  "rpcErrorRatingNotFound": "التقييم غير موجود أو تم حذفه.",
+  "rpcErrorRatingNotPending": "تمت مراجعة هذا التقييم بالفعل.",
+  "rpcErrorInvalidRatingDecision": "قرار المراجعة غير صحيح.",
   "rpcErrorPriceRevisionExists": "تم إرسال طلب تعديل سعر لهذا الطلب بالفعل، ولا يمكن إرسال طلب آخر.",
   "rpcErrorPriceRevisionNotAllowed": "لا يمكن تعديل السعر في حالة الطلب الحالية.",
   "rpcErrorPriceRevisionPending": "لا يمكن إكمال الطلب قبل حسم طلب تعديل السعر المعلّق.",
@@ -1570,6 +1703,23 @@
   "rpcErrorReportBodyTooShort": "اكتب تفاصيل أوضح للمشكلة (10 أحرف على الأقل).",
   "rpcErrorOrderNotReportable": "لا يمكن الإبلاغ عن هذا الطلب في حالته الحالية.",
   "rpcErrorNotReportParticipant": "هذا الطلب ليس لك، لا يمكنك الإبلاغ عنه.",
+  "rpcErrorRejectReasonInvalid": "سبب الرفض غير صالح. اختر أحد الأسباب أو ارفض بدون سبب.",
+  "rpcErrorRejectionNotFound": "لا يوجد رفض مسجَّل لهذا الطلب، أو ليس لك صلاحية عرض سببه.",
+
+  "rejectReasonTitle": "رفض عرض السعر؟",
+  "rejectReasonLabel": "سبب الرفض (اختياري)",
+  "rejectReasonPriceHigh": "السعر غالي",
+  "rejectReasonRatingsLow": "تقييمات المزوّد قليلة",
+  "rejectReasonDurationLong": "المدة طويلة",
+  "rejectReasonDistanceFar": "المسافة بعيدة",
+  "rejectReasonOther": "سبب آخر",
+  "rejectReasonNoteHint": "اكتب السبب في سطرين، بيساعد المزوّد يفهم.",
+  "rejectReasonOptionalHint": "مش إلزامي، لكن لما تكتب السبب المزوّد يعرف يظبّط عرضه بعد كده.",
+  "rejectReasonConfirm": "تأكيد الرفض",
+  "rejectReasonSkip": "رفض بدون سبب",
+  "providerRejectionReason": "سبب رفض العميل",
+
+  "splashSessionCheckFailed": "تعذّر التحقق من جلستك بسبب مشكلة في الاتصال. جلستك محفوظة — جرّب تاني.",
 
   "reportOrderAction": "الإبلاغ عن مشكلة في هذا الطلب",
   "reportSheetTitle": "الإبلاغ عن مشكلة",
@@ -1590,6 +1740,13 @@
   "reportCategoryOther": "مشكلة أخرى",
 
   "standardsAction": "معايير الاستخدام",
+  "termsAcceptanceTitle": "قواعد استخدام محور",
+  "termsAcceptanceBody": "قبل ما تبدأ، اطّلع على شروط الاستخدام وسياسة الخصوصية ومعايير الاستخدام. ضغطك على «موافق» معناه إنك قرأتها وبتلتزم بيها.",
+  "termsAcceptancePoint1": "تعامل باحترام مع الطرف الآخر، والبلاغات الكاذبة ليها إجراء.",
+  "termsAcceptancePoint2": "اكتب بيانات صحيحة عن العربية والعطل — الإدارة بتوثّق التقييمات والطلبات.",
+  "termsAcceptancePoint3": "الأدمن بيراجع الشكاوى والتقييمات، وبياناتك محفوظة حسب سياسة الخصوصية.",
+  "termsAcceptanceAgree": "موافق على القواعد",
+  "termsAcceptedCta": "تم الإقرار، يلا نبدأ",
   "standardsTitle": "معايير الاستخدام",
   "standardsOwnerIntro": "أنت مالك سيارة بتستخدم محور لطلب مساعدة على الطريق. المعايير دي التزاماتك الأساسية، ومخالفتها ممكن تؤدي لتحذير ثم حظر مؤقت أو دائم.",
   "standardsOwnerRule1Title": "وصف صادق للمشكلة",
@@ -1627,9 +1784,22 @@
   "warningsReviewHint": "راجع معايير الاستخدام والتزم بها لتجنّب حظر الحساب.",
   "warningsLoadFailed": "تعذّر تحميل التحذيرات.",
 
+  "notificationImageUnavailable": "تعذر تحميل الصورة",
+  "openLink": "فتح الرابط",
+
   "notificationTitleAccountWarning": "تحذير من إدارة محور",
   "notificationBodyAccountWarning": "تلقّيت تحذيرًا بسبب مخالفة معايير الاستخدام في أحد طلباتك. راجع معايير الاستخدام والتزم بها؛ التكرار قد يؤدي إلى حظر الحساب.",
   "notificationTitleReportReviewed": "تمت مراجعة بلاغك",
   "notificationBodyReportReviewedConfirmed": "راجعت الإدارة بلاغك وتأكدت منه، وتم اتخاذ الإجراء المناسب. شكرًا لمساعدتك في الحفاظ على محور.",
-  "notificationBodyReportReviewedDismissed": "راجعت الإدارة بلاغك ولم يتأكد وجود مخالفة تستدعي إجراءً. شكرًا لتواصلك."
+  "notificationBodyReportReviewedDismissed": "راجعت الإدارة بلاغك ولم يتأكد وجود مخالفة تستدعي إجراءً. شكرًا لتواصلك.",
+  "notificationTitleSupportReply": "رد على تذكرتك",
+  "notificationBodySupportReply": "ردّت الإدارة على تذكرتك «{subject}». اضغط لعرض الرد.",
+  "@notificationBodySupportReply": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBodySupportReplyNoSubject": "ردّت الإدارة على تذكرتك. اضغط لعرض الرد."
 }

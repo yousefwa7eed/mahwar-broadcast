@@ -21,73 +21,151 @@ class _ColorStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-      itemCount: colors.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.82,
-      ),
-      itemBuilder: (context, index) {
-        final color = colors[index];
-        final selected = color.id == selectedId;
-        final swatch = _parseColor(color.hex);
-        return InkWell(
-          onTap: () => onSelected(color),
-          borderRadius: BorderRadius.circular(14),
-          child: Column(
+    final l10n = AppLocalizations.of(context);
+
+    VehicleColor? selectedColor;
+    for (final color in colors) {
+      if (color.id == selectedId) selectedColor = color;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 20, 12),
+          child: Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: swatch,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected
-                        ? AppColors.orangePrimary
-                        : (isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder),
-                    width: selected ? 3 : 1,
+              Expanded(
+                child: Text(
+                  l10n?.carColorSectionTitle ?? 'اختر لون العربية',
+                  style: TextStyle(
+                    fontFamily: 'Zain',
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+                ),
+              ),
+              if (selectedColor != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.orangePrimary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    selectedColor.name(isArabic),
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.orangePrimary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 20),
+            itemCount: colors.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 18,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.78,
+            ),
+            itemBuilder: (context, index) {
+              final color = colors[index];
+              final selected = color.id == selectedId;
+              final swatch = _parseColor(color.hex);
+              return InkWell(
+                onTap: () => onSelected(color),
+                borderRadius: BorderRadius.circular(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildSwatch(selected, swatch, isDark),
+                    const SizedBox(height: 8),
+                    Text(
+                      color.name(isArabic),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11.5,
+                        height: 1.25,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                        color: selected
+                            ? AppColors.orangePrimary
+                            : (isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary),
+                      ),
                     ),
                   ],
                 ),
-                child: selected
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 24,
-                        color: _contrastColor(swatch),
-                      )
-                    : null,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                color.name(isArabic),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                  color: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-              ),
-            ],
+              );
+            },
           ),
-        );
-      },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSwatch(bool selected, Color swatch, bool isDark) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? AppColors.orangePrimary : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: swatch,
+          border: Border.all(
+            color: isDark
+                ? AppColors.darkBorder
+                : AppColors.lightBorder.withValues(alpha: 0.7),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Center(
+          child: AnimatedScale(
+            scale: selected ? 1 : 0,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutBack,
+            child: Icon(
+              Icons.check_rounded,
+              size: 26,
+              color: _contrastColor(swatch),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

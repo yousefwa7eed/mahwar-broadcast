@@ -6,6 +6,7 @@ import '../../../core/auth/profile_cubit.dart';
 import '../../../core/auth/role_gate.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/avatar_config.dart';
+import '../../../core/widgets/avatar_edit_badge.dart';
 import '../../../core/widgets/profile_name_text.dart';
 import '../../../core/widgets/support_dialog.dart';
 import '../../../l10n/app_localizations.dart';
@@ -66,11 +67,21 @@ class ProfileScreen extends StatelessWidget {
             Center(
               child: Column(
                 children: [
-                  AvatarWidget(
-                    avatarId: avatarId,
-                    role: role?.dbValue ?? '',
+                  AvatarEditBadge(
                     size: 96,
-                    photoUrl: photoUrl,
+                    borderRadius: 96 * 0.28,
+                    onTap: role == null
+                        ? null
+                        : () => context.push(
+                            '/profile/avatar?role=${role.dbValue}',
+                          ),
+                    child: AvatarWidget(
+                      avatarId: avatarId,
+                      role: role?.dbValue ?? '',
+                      size: 96,
+                      photoUrl: photoUrl,
+                      heroTag: 'avatar-me',
+                    ),
                   ),
                   const SizedBox(height: 14),
                   ProfileNameText(

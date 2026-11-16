@@ -473,4 +473,15 @@ class FakeAuthService extends AuthService {
     if (signOutInBackgroundGate != null) await signOutInBackgroundGate!.future;
     if (signOutInBackgroundError != null) throw signOutInBackgroundError!;
   }
+
+  int refreshSessionCount = 0;
+
+  /// إن كان مضبوطًا فإن `refreshSession` يرميه.
+  Object? refreshSessionError;
+
+  @override
+  Future<void> refreshSession() async {
+    refreshSessionCount++;
+    if (refreshSessionError != null) throw refreshSessionError!;
+  }
 }

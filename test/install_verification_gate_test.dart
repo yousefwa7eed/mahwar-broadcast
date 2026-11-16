@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:mahwar/core/auth/auth_cubit.dart' hide AuthState;
 import 'package:mahwar/core/auth/install_login_store.dart';
+import 'package:mahwar/core/auth/terms_acceptance_store.dart';
 import 'package:mahwar/core/router/app_router.dart';
 import 'package:mahwar/l10n/app_localizations.dart';
 
@@ -17,7 +20,14 @@ import 'fakes/fake_auth_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // إقرار القواعد مُسجَّل مسبقًا حتى تبقى هذه الاختبارات على بوابة النسخة وحدها.
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      TermsAcceptanceStore.storageKey: jsonEncode({
+        'fake-user-id': TermsAcceptanceStore.currentVersion,
+      }),
+    }),
+  );
 
   User user({String? phone}) => User(
     id: 'fake-user-id',

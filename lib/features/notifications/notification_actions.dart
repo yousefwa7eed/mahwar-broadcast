@@ -11,6 +11,7 @@ import '../../core/notifications/notification_cubit.dart';
 /// الطرفان بشكل متطابق. الترتيب:
 ///   deep link خارجي → يُفتح في المتصفح.
 ///   deep_link=home → الرئيسية حسب دور المستخدم.
+///   support_reply → شاشة تفاصيل التذكرة (metadata.ticket_id).
 ///   إشعار تقييم أو أي إشعار مرتبط بطلب → شاشة تفاصيل الإشعار بالمعرّف
 ///     (تعرض المحتوى كاملًا وزر «تفاصيل الطلب» الموجّه حسب دور الجلسة).
 ///   broadcast → شاشة تفاصيل الإشعار العام (العنوان والنص كاملين + وقت الإرسال).
@@ -43,6 +44,13 @@ Future<void> openNotificationFromList(
     // صالح لا نتنقل (بدل افتراض car_owner بصمت).
     final homeRoute = homeRouteForRole(role);
     if (homeRoute != null) context.go(homeRoute);
+    return;
+  }
+
+  // رد الدعم على تذكرة → شاشة تفاصيل التذكرة (العلاقة بالتذكرة لا بالطلب).
+  final ticketId = notification.supportTicketId;
+  if (notification.type == 'support_reply' && ticketId != null) {
+    context.push('/support/ticket?id=$ticketId');
     return;
   }
 

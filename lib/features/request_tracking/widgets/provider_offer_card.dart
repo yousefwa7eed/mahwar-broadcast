@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/avatar_config.dart';
 import '../../../core/utils/distance_format.dart';
 import '../../../core/widgets/attachments_gallery.dart';
+import '../../../core/widgets/offer_ack_tile.dart';
 import '../../../l10n/app_localizations.dart';
 
 class ProviderOfferCard extends StatelessWidget {
@@ -214,7 +215,7 @@ class ProviderOfferCard extends StatelessWidget {
           // الخادم بوقته. يظهر فقط حين أرسل المزوّد ما يُقرّ به (ملاحظات/صور)،
           // ويُقفل زر القبول حتى يتم الإقرار.
           if (onAcknowledge != null || acknowledged) ...[
-            _AcknowledgeTile(
+            OfferAckTile(
               acknowledged: acknowledged,
               isDark: isDark,
               onTap: onAcknowledge,
@@ -379,78 +380,3 @@ class ProviderOfferCard extends StatelessWidget {
   }
 }
 
-/// صف الإقرار الصريح بكلام المزوّد: زر واحد هادئ يتحول لعلامة تحقق بعد
-/// التسجيل، ولا يُشترط إلا حين أرسل المزوّد فعلاً ما يُقرّ به.
-class _AcknowledgeTile extends StatelessWidget {
-  const _AcknowledgeTile({
-    required this.acknowledged,
-    required this.isDark,
-    this.onTap,
-  });
-
-  final bool acknowledged;
-  final bool isDark;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final muted = isDark
-        ? AppColors.darkTextSecondary
-        : AppColors.lightTextSecondary;
-
-    return Material(
-      color: acknowledged
-          ? AppColors.success.withValues(alpha: 0.10)
-          : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: acknowledged ? null : onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: acknowledged
-                  ? AppColors.success.withValues(alpha: 0.35)
-                  : border,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                acknowledged
-                    ? Icons.verified_rounded
-                    : Icons.check_circle_outline_rounded,
-                size: 20,
-                color: acknowledged ? AppColors.success : muted,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  acknowledged
-                      ? (l10n?.ownerAckOfferDone ??
-                            'تم تسجيل موافقتك على كلام المزوّد')
-                      : (l10n?.ownerAckOfferButton ?? 'أوافق على ما ذكره المزوّد'),
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    height: 1.4,
-                    color: acknowledged
-                        ? AppColors.success
-                        : (isDark
-                              ? AppColors.darkTextPrimary
-                              : AppColors.lightTextPrimary),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -1124,6 +1124,24 @@ abstract class AppLocalizations {
   /// **'تسجيل الخروج'**
   String get logout;
 
+  /// No description provided for @logoutConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الخروج؟'**
+  String get logoutConfirmTitle;
+
+  /// No description provided for @logoutConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتحتاج تسجّل دخول تاني بنفس رقمك لما ترجع.'**
+  String get logoutConfirmBody;
+
+  /// No description provided for @logoutConfirmAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الخروج'**
+  String get logoutConfirmAction;
+
   /// No description provided for @logoutFailedMessage.
   ///
   /// In ar, this message translates to:
@@ -1307,8 +1325,56 @@ abstract class AppLocalizations {
   /// No description provided for @faultDescriptionRequiredError.
   ///
   /// In ar, this message translates to:
-  /// **'اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة'**
+  /// **'اكتب كلمتين على الأقل حتى يفهم المزوّد المشكلة'**
   String get faultDescriptionRequiredError;
+
+  /// No description provided for @faultDescriptionPencilHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب كلمتين على الأقل عن المشكلة...'**
+  String get faultDescriptionPencilHint;
+
+  /// No description provided for @faultDescriptionWordsProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} من {min} كلمات'**
+  String faultDescriptionWordsProgress(int count, int min);
+
+  /// No description provided for @faultDescriptionWordsDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام، الوصف كفاية'**
+  String get faultDescriptionWordsDone;
+
+  /// No description provided for @orderCreatedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إنشاء الطلب'**
+  String get orderCreatedTitle;
+
+  /// No description provided for @orderCreatedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر المزوّد الأنسب لك من القائمة.'**
+  String get orderCreatedBody;
+
+  /// No description provided for @reportReceivedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلتنا شكوتك'**
+  String get reportReceivedTitle;
+
+  /// No description provided for @reportReceivedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هنراجعها بهدوء ونبلغك بالنتيجة، ومش هيتم إبلاغ الطرف الآخر قبل التأكد منها.'**
+  String get reportReceivedBody;
+
+  /// No description provided for @carColorSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر لون العربية'**
+  String get carColorSectionTitle;
 
   /// No description provided for @addPhotosOptional.
   ///
@@ -1580,6 +1646,12 @@ abstract class AppLocalizations {
   /// **'أُلغي يدويًا'**
   String get cancelledManualCaption;
 
+  /// No description provided for @cancelledUnresponsiveCaption.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يستجب المزوّد — أُغلق تلقائياً'**
+  String get cancelledUnresponsiveCaption;
+
   /// No description provided for @historyLoadingMore.
   ///
   /// In ar, this message translates to:
@@ -1765,6 +1837,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'حذف الحساب'**
   String get deleteAccount;
+
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإصدار {version}'**
+  String appVersionLabel(String version);
 
   /// No description provided for @deleteAccountConfirm.
   ///
@@ -3294,7 +3372,7 @@ abstract class AppLocalizations {
   /// No description provided for @providersMapViewProfile.
   ///
   /// In ar, this message translates to:
-  /// **'عرض الملف'**
+  /// **'تفاصيل وطلب'**
   String get providersMapViewProfile;
 
   /// No description provided for @providersMapDirections.
@@ -3308,6 +3386,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الكل'**
   String get providersMapFilterAll;
+
+  /// No description provided for @providersMapListView.
+  ///
+  /// In ar, this message translates to:
+  /// **'قائمة'**
+  String get providersMapListView;
+
+  /// No description provided for @providersMapMapView.
+  ///
+  /// In ar, this message translates to:
+  /// **'خريطة'**
+  String get providersMapMapView;
+
+  /// No description provided for @providersMapZoomIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكبير'**
+  String get providersMapZoomIn;
+
+  /// No description provided for @providersMapZoomOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصغير'**
+  String get providersMapZoomOut;
 
   /// No description provided for @mapLoadFailed.
   ///
@@ -3440,6 +3542,102 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'بداخل الورشة وعلى الطريق'**
   String get supportScopeBothDetailed;
+
+  /// No description provided for @providerServiceModeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طبيعة عملك'**
+  String get providerServiceModeTitle;
+
+  /// No description provided for @providerServiceModeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'طوارئ فقط يعني إنك بتتنقل للعميل وما عندك ورشة ثابتة. ورشة يعني إن العميل بييجي لك. حدد بصراحة عشان العميل يلاقيك صح.'**
+  String get providerServiceModeBody;
+
+  /// No description provided for @providerServiceModeEmergency.
+  ///
+  /// In ar, this message translates to:
+  /// **'طوارئ فقط'**
+  String get providerServiceModeEmergency;
+
+  /// No description provided for @providerServiceModeOnSite.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورشة فقط'**
+  String get providerServiceModeOnSite;
+
+  /// No description provided for @providerServiceModeBoth.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورشة وطوارئ'**
+  String get providerServiceModeBoth;
+
+  /// No description provided for @providerWorkplaceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع الورشة'**
+  String get providerWorkplaceTitle;
+
+  /// No description provided for @providerWorkplaceBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ده المكان اللي هيظهر على خريطة الخدمات، والعميل هيتوجه له.'**
+  String get providerWorkplaceBody;
+
+  /// No description provided for @providerWorkplaceRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدد موقع ورشتك على الخريطة أولًا (مطلوب لو بتقدم خدمة من الورشة).'**
+  String get providerWorkplaceRequired;
+
+  /// No description provided for @providerWorkplacePick.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدد موقع الورشة على الخريطة'**
+  String get providerWorkplacePick;
+
+  /// No description provided for @providerWorkplaceConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد موقع الورشة'**
+  String get providerWorkplaceConfirm;
+
+  /// No description provided for @providerWorkplaceChange.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير موقع الورشة'**
+  String get providerWorkplaceChange;
+
+  /// No description provided for @providerWorkplaceSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ موقع الورشة.'**
+  String get providerWorkplaceSaved;
+
+  /// No description provided for @providerWorkplaceMissingTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع ورشتك غير محدد'**
+  String get providerWorkplaceMissingTitle;
+
+  /// No description provided for @providerWorkplaceMissingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'عميل خريطة الخدمات مش شايفك لأن موقع ورشتك مش محدد. حدده عشان تظهر على الخريطة.'**
+  String get providerWorkplaceMissingBody;
+
+  /// No description provided for @providerWorkplaceMissingCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدد موقع ورشتك'**
+  String get providerWorkplaceMissingCta;
+
+  /// No description provided for @mapEmergencyProvidersNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'خريطة الخدمات تعرض الورش فقط — مزوّدو الطوارئ يظهرون عند طلب خدمة بالطريق.'**
+  String get mapEmergencyProvidersNote;
 
   /// No description provided for @transactionSummaryTitle.
   ///
@@ -4375,6 +4573,114 @@ abstract class AppLocalizations {
   /// **'لم يصلنا تحديث لموقعك منذ 15 دقيقة. افتح التطبيق الآن قبل أن يلغي العميل الطلب.'**
   String get notificationBodyOrderCancelPending;
 
+  /// No description provided for @notificationTitleOrderProviderStationary.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد واقف في مكانه'**
+  String get notificationTitleOrderProviderStationary;
+
+  /// No description provided for @notificationBodyOrderProviderStationary.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع المزوّد مش بيتحرك من {minutes} دقيقة. تقدر تتصل بيه تطمن أو تستنى شوية.'**
+  String notificationBodyOrderProviderStationary(int minutes);
+
+  /// No description provided for @notificationTitleOrderProviderWandering.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد مش بيقرب منك'**
+  String get notificationTitleOrderProviderWandering;
+
+  /// No description provided for @notificationBodyOrderProviderWandering.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد بيتحرك لكنه مش بيقرب من موقعك. تقدر تتصل بيه أو تلغي الطلب وتختار مزوّد تاني.'**
+  String get notificationBodyOrderProviderWandering;
+
+  /// No description provided for @notificationTitleOrderStationaryReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'العميل مستني — لسه واقف في مكانك؟'**
+  String get notificationTitleOrderStationaryReminder;
+
+  /// No description provided for @notificationBodyOrderStationaryReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعك مش بيتحرك من {minutes} دقيقة والطلب لسه شغال. حرّك العربية أو اتصل بالعميل تطمنه.'**
+  String notificationBodyOrderStationaryReminder(int minutes);
+
+  /// No description provided for @notificationTitleOrderRouteReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكد إنك رايح للعميل'**
+  String get notificationTitleOrderRouteReminder;
+
+  /// No description provided for @notificationBodyOrderRouteReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحركك مش بيقرّبك من موقع العميل. راجع الاتجاه قبل ما المشوار يطول.'**
+  String get notificationBodyOrderRouteReminder;
+
+  /// No description provided for @trackingStateApproaching.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد في طريقه إليك'**
+  String get trackingStateApproaching;
+
+  /// No description provided for @trackingStateArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد وصل مكانك — استعد للاستلام'**
+  String get trackingStateArrived;
+
+  /// No description provided for @trackingStateStationary.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد واقف من {minutes} دقيقة'**
+  String trackingStateStationary(int minutes);
+
+  /// No description provided for @trackingStateWandering.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد بيتحرك لكن مش بيقرب منك'**
+  String get trackingStateWandering;
+
+  /// No description provided for @trackingStateProviderApproaching.
+  ///
+  /// In ar, this message translates to:
+  /// **'في طريقك للعميل'**
+  String get trackingStateProviderApproaching;
+
+  /// No description provided for @trackingStateProviderStationary.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعك مش بيتحرك من {minutes} دقيقة — حرّك العربية'**
+  String trackingStateProviderStationary(int minutes);
+
+  /// No description provided for @trackingStateProviderWandering.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحركك مش بيقرّبك من العميل — راجع الاتجاه'**
+  String get trackingStateProviderWandering;
+
+  /// No description provided for @trackingStateProviderSilent.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعك مش بيتبعت — افتح التطبيق وفعّل الموقع'**
+  String get trackingStateProviderSilent;
+
+  /// No description provided for @orderAlarmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك محتاج متابعة'**
+  String get orderAlarmTitle;
+
+  /// No description provided for @orderAlarmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش تحديث لموقع المزوّد — افتح محور تشوف الوضع وتقرر تكمل أو تلغي.'**
+  String get orderAlarmBody;
+
   /// No description provided for @providerResponseWindowLabel.
   ///
   /// In ar, this message translates to:
@@ -4386,6 +4692,42 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'سيُلغى الطلب تلقائياً عند انتهاء المهلة'**
   String get autoCancelHint;
+
+  /// No description provided for @waitingProviderCompletion.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار المزوّد لإتمام الطلب'**
+  String get waitingProviderCompletion;
+
+  /// No description provided for @waitingProviderCompletionHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تتابع موقعه ووصوله من شاشة الطلب'**
+  String get waitingProviderCompletionHint;
+
+  /// No description provided for @providerStayOnlineNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'لازم تفضل متصل والموقع شغال — لو انقطع موقعك 7 دقايق، العميل بيتنبّه، وبعد 15 دقيقة يقدر يلغي الطلب.'**
+  String get providerStayOnlineNotice;
+
+  /// No description provided for @providerIosAlwaysLocationHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'على آيفون: من إعدادات الموقع اختار «دائماً» عشان الموقع يفضل شغال والتطبيق في الخلفية.'**
+  String get providerIosAlwaysLocationHint;
+
+  /// No description provided for @foregroundLocationTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'محور — في طلب جاري'**
+  String get foregroundLocationTitle;
+
+  /// No description provided for @foregroundLocationBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'بنشارك موقعك مع الطرف الآخر لحد ما الطلب يخلص.'**
+  String get foregroundLocationBody;
 
   /// No description provided for @orderActivityTitle.
   ///
@@ -5257,6 +5599,24 @@ abstract class AppLocalizations {
   /// **'تحقّق من اتصالك بالشبكة ثم أعد المحاولة'**
   String get noInternetBody;
 
+  /// No description provided for @noConnectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد اتصال'**
+  String get noConnectionTitle;
+
+  /// No description provided for @noConnectionBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتأكد من الواي فاي أو بيانات الموبايل، وجرّب تاني.'**
+  String get noConnectionBody;
+
+  /// No description provided for @retryNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعد المحاولة'**
+  String get retryNow;
+
   /// No description provided for @notificationsLoadFailed.
   ///
   /// In ar, this message translates to:
@@ -5935,6 +6295,60 @@ abstract class AppLocalizations {
   /// **'رد فريق الدعم'**
   String get supportReplyLabel;
 
+  /// No description provided for @supportTicketTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل التذكرة'**
+  String get supportTicketTitle;
+
+  /// No description provided for @supportTicketLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل التذكرة. حاول مرة أخرى.'**
+  String get supportTicketLoadFailed;
+
+  /// No description provided for @supportTicketYourMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالتك'**
+  String get supportTicketYourMessage;
+
+  /// No description provided for @supportTicketAttachment.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة المرفقة'**
+  String get supportTicketAttachment;
+
+  /// No description provided for @supportTicketAttachmentFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر فتح الصورة المرفقة.'**
+  String get supportTicketAttachmentFailed;
+
+  /// No description provided for @supportTicketSentAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُرسلت في {date}'**
+  String supportTicketSentAt(String date);
+
+  /// No description provided for @supportTicketRepliedAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الرد في {date}'**
+  String supportTicketRepliedAt(String date);
+
+  /// No description provided for @supportTicketAwaitingReply.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالتك وصلت لفريق الدعم، وهنرد عليك في أقرب وقت.'**
+  String get supportTicketAwaitingReply;
+
+  /// No description provided for @supportTicketRetentionNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتفظ بالتذكرة 10 أيام بعد رد الإدارة عليها لعرض الرد، وبعدها تُحذف تلقائيًا.'**
+  String get supportTicketRetentionNotice;
+
   /// No description provided for @rpcErrorSupportInvalidKind.
   ///
   /// In ar, this message translates to:
@@ -5976,6 +6390,36 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'وصلت للحد الأقصى من الرسائل اليوم. حاول مرة أخرى لاحقًا.'**
   String get rpcErrorSupportRateLimited;
+
+  /// No description provided for @rpcErrorSupportTicketNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'التذكرة غير موجودة أو ليست لك.'**
+  String get rpcErrorSupportTicketNotFound;
+
+  /// No description provided for @rpcErrorWorkplaceLocationRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدّد موقع ورشتك على الخريطة أولًا.'**
+  String get rpcErrorWorkplaceLocationRequired;
+
+  /// No description provided for @rpcErrorRatingNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقييم غير موجود أو تم حذفه.'**
+  String get rpcErrorRatingNotFound;
+
+  /// No description provided for @rpcErrorRatingNotPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت مراجعة هذا التقييم بالفعل.'**
+  String get rpcErrorRatingNotPending;
+
+  /// No description provided for @rpcErrorInvalidRatingDecision.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرار المراجعة غير صحيح.'**
+  String get rpcErrorInvalidRatingDecision;
 
   /// No description provided for @rpcErrorPriceRevisionExists.
   ///
@@ -6751,6 +7195,96 @@ abstract class AppLocalizations {
   /// **'هذا الطلب ليس لك، لا يمكنك الإبلاغ عنه.'**
   String get rpcErrorNotReportParticipant;
 
+  /// No description provided for @rpcErrorRejectReasonInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الرفض غير صالح. اختر أحد الأسباب أو ارفض بدون سبب.'**
+  String get rpcErrorRejectReasonInvalid;
+
+  /// No description provided for @rpcErrorRejectionNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد رفض مسجَّل لهذا الطلب، أو ليس لك صلاحية عرض سببه.'**
+  String get rpcErrorRejectionNotFound;
+
+  /// No description provided for @rejectReasonTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض عرض السعر؟'**
+  String get rejectReasonTitle;
+
+  /// No description provided for @rejectReasonLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الرفض (اختياري)'**
+  String get rejectReasonLabel;
+
+  /// No description provided for @rejectReasonPriceHigh.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر غالي'**
+  String get rejectReasonPriceHigh;
+
+  /// No description provided for @rejectReasonRatingsLow.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييمات المزوّد قليلة'**
+  String get rejectReasonRatingsLow;
+
+  /// No description provided for @rejectReasonDurationLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'المدة طويلة'**
+  String get rejectReasonDurationLong;
+
+  /// No description provided for @rejectReasonDistanceFar.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسافة بعيدة'**
+  String get rejectReasonDistanceFar;
+
+  /// No description provided for @rejectReasonOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب آخر'**
+  String get rejectReasonOther;
+
+  /// No description provided for @rejectReasonNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب السبب في سطرين، بيساعد المزوّد يفهم.'**
+  String get rejectReasonNoteHint;
+
+  /// No description provided for @rejectReasonOptionalHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش إلزامي، لكن لما تكتب السبب المزوّد يعرف يظبّط عرضه بعد كده.'**
+  String get rejectReasonOptionalHint;
+
+  /// No description provided for @rejectReasonConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الرفض'**
+  String get rejectReasonConfirm;
+
+  /// No description provided for @rejectReasonSkip.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض بدون سبب'**
+  String get rejectReasonSkip;
+
+  /// No description provided for @providerRejectionReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب رفض العميل'**
+  String get providerRejectionReason;
+
+  /// No description provided for @splashSessionCheckFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر التحقق من جلستك بسبب مشكلة في الاتصال. جلستك محفوظة — جرّب تاني.'**
+  String get splashSessionCheckFailed;
+
   /// No description provided for @reportOrderAction.
   ///
   /// In ar, this message translates to:
@@ -6858,6 +7392,48 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'معايير الاستخدام'**
   String get standardsAction;
+
+  /// No description provided for @termsAcceptanceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'قواعد استخدام محور'**
+  String get termsAcceptanceTitle;
+
+  /// No description provided for @termsAcceptanceBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل ما تبدأ، اطّلع على شروط الاستخدام وسياسة الخصوصية ومعايير الاستخدام. ضغطك على «موافق» معناه إنك قرأتها وبتلتزم بيها.'**
+  String get termsAcceptanceBody;
+
+  /// No description provided for @termsAcceptancePoint1.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعامل باحترام مع الطرف الآخر، والبلاغات الكاذبة ليها إجراء.'**
+  String get termsAcceptancePoint1;
+
+  /// No description provided for @termsAcceptancePoint2.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب بيانات صحيحة عن العربية والعطل — الإدارة بتوثّق التقييمات والطلبات.'**
+  String get termsAcceptancePoint2;
+
+  /// No description provided for @termsAcceptancePoint3.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأدمن بيراجع الشكاوى والتقييمات، وبياناتك محفوظة حسب سياسة الخصوصية.'**
+  String get termsAcceptancePoint3;
+
+  /// No description provided for @termsAcceptanceAgree.
+  ///
+  /// In ar, this message translates to:
+  /// **'موافق على القواعد'**
+  String get termsAcceptanceAgree;
+
+  /// No description provided for @termsAcceptedCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الإقرار، يلا نبدأ'**
+  String get termsAcceptedCta;
 
   /// No description provided for @standardsTitle.
   ///
@@ -7069,6 +7645,18 @@ abstract class AppLocalizations {
   /// **'تعذّر تحميل التحذيرات.'**
   String get warningsLoadFailed;
 
+  /// No description provided for @notificationImageUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل الصورة'**
+  String get notificationImageUnavailable;
+
+  /// No description provided for @openLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح الرابط'**
+  String get openLink;
+
   /// No description provided for @notificationTitleAccountWarning.
   ///
   /// In ar, this message translates to:
@@ -7098,6 +7686,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'راجعت الإدارة بلاغك ولم يتأكد وجود مخالفة تستدعي إجراءً. شكرًا لتواصلك.'**
   String get notificationBodyReportReviewedDismissed;
+
+  /// No description provided for @notificationTitleSupportReply.
+  ///
+  /// In ar, this message translates to:
+  /// **'رد على تذكرتك'**
+  String get notificationTitleSupportReply;
+
+  /// No description provided for @notificationBodySupportReply.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردّت الإدارة على تذكرتك «{subject}». اضغط لعرض الرد.'**
+  String notificationBodySupportReply(String subject);
+
+  /// No description provided for @notificationBodySupportReplyNoSubject.
+  ///
+  /// In ar, this message translates to:
+  /// **'ردّت الإدارة على تذكرتك. اضغط لعرض الرد.'**
+  String get notificationBodySupportReplyNoSubject;
 }
 
 class _AppLocalizationsDelegate

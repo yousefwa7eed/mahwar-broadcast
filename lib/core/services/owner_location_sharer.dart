@@ -1,29 +1,44 @@
 import 'dart:async';
 
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/order.dart';
 import 'location_service.dart';
+import 'shared_location_stream.dart';
 
 /// مشاركة موقع العميل اللحظي أثناء أي طلب مؤكَّد (نجدة أو طلب عادي).
 ///
 /// الخادم يسمح بالكتابة عبر `update_order_location` للمالك وحده وفي وضع
 /// confirmed وحده، ويحذف الصف تلقائياً عند خروج الطلب من confirmed. لذلك
-/// الحارس هنا بسيط: مؤقّت كل 20 ثانية على كل طلب مؤكَّد لهذا المالك (قد يكون
-/// لديه طلبان نشطان)، ويتوقّف في أي حالة أخرى.
+/// الحارس هنا بسيط: كل طلب مؤكَّد لهذا المالك (قد يكون لديه طلبان نشطان) يأخذ
+/// تحديثاً عند كل حركة + نبضة كل دقيقة.
+///
+/// البثّ يستمر والتطبيق مصغَّر أو الشاشة مقفولة (تيار مشترك بخدمة أمامية)،
+/// بخلاف النسخة السابقة التي كانت تتوقّف في الخلفية.
 class OwnerLocationSharer {
-  OwnerLocationSharer._();
+  OwnerLocationSharer._() {
+    SharedLocationStream.instance.lastFix.addListener(_onFix);
+  }
 
   static final OwnerLocationSharer instance = OwnerLocationSharer._();
 
-  /// كل 20 ثانية: أقل من حدّ الخادم (5 ثوانٍ) بكثير، وكافٍ لحركة طريق هادئة.
-  static const Duration _interval = Duration(seconds: 20);
+  /// نبضة دورية رغم ثبات الموقع (الخادم يرفض موقعاً أقدم من 5 دقائق عند الإتمام).
+  static const Duration _keepAlive = Duration(seconds: 60);
+
+  /// أقل فاصل بين إرسالين مدفوعين بحركة.
+  static const Duration _minStreamGap = Duration(seconds: 15);
+
+  /// أكبر عمر لتحديد التيار نقبله بدل طلب GPS جديد.
+  static const Duration _freshFixMaxAge = Duration(seconds: 90);
 
   SupabaseClient get _client => Supabase.instance.client;
 
   final Set<String> _orderIds = <String>{};
-  Timer? _timer;
+  Timer? _keepAliveTimer;
   bool _sending = false;
+  bool _streamHeld = false;
+  DateTime? _lastStreamSendAt;
 
   /// يزامن المشاركة مع أحدث قائمة طلبات: كل طلب مؤكَّد لهذا المالك.
   void syncWithOrders(List<Order> orders, {String? userId}) {
@@ -45,21 +60,47 @@ class OwnerLocationSharer {
   void _reset(Set<String> ids) {
     final same = ids.length == _orderIds.length &&
         ids.every(_orderIds.contains);
-    if (same && (_timer != null || ids.isEmpty)) return;
+    if (same) return;
     _orderIds
       ..clear()
       ..addAll(ids);
-    _timer?.cancel();
-    _timer = null;
-    if (_orderIds.isEmpty) return;
+    if (_orderIds.isEmpty) {
+      _stopAll();
+      return;
+    }
+    if (!_streamHeld) {
+      _streamHeld = true;
+      unawaited(SharedLocationStream.instance.acquire());
+    }
     unawaited(_sendAll());
-    _timer = Timer.periodic(_interval, (_) => unawaited(_sendAll()));
+    _keepAliveTimer ??= Timer.periodic(_keepAlive, (_) {
+      unawaited(SharedLocationStream.instance.ensureActive());
+      unawaited(_sendAll());
+    });
   }
 
   void stop() {
-    _timer?.cancel();
-    _timer = null;
     _orderIds.clear();
+    _stopAll();
+  }
+
+  void _stopAll() {
+    _keepAliveTimer?.cancel();
+    _keepAliveTimer = null;
+    _lastStreamSendAt = null;
+    if (_streamHeld) {
+      _streamHeld = false;
+      SharedLocationStream.instance.release();
+    }
+  }
+
+  void _onFix() {
+    if (_orderIds.isEmpty) return;
+    final now = DateTime.now();
+    final last = _lastStreamSendAt;
+    if (last != null && now.difference(last) < _minStreamGap) return;
+    _lastStreamSendAt = now;
+    unawaited(_sendAll());
   }
 
   Future<void> _sendAll() async {
@@ -72,9 +113,11 @@ class OwnerLocationSharer {
     if (_sending) return;
     _sending = true;
     try {
-      final position = await LocationService.instance.getCurrentPosition(
-        maxLastKnownAge: const Duration(minutes: 2),
-      );
+      final position =
+          _recentFix() ??
+          await LocationService.instance.getCurrentPosition(
+            maxLastKnownAge: const Duration(minutes: 2),
+          );
       if (position == null) return;
       await _client.rpc(
         'update_order_location',
@@ -86,9 +129,16 @@ class OwnerLocationSharer {
         },
       );
     } catch (_) {
-      // فشل صامت: نافذة الطريق قصيرة والمحاولة القادمة بعد 20 ثانية.
+      // فشل صامت: النبضة القادمة بعد دقيقة.
     } finally {
       _sending = false;
     }
+  }
+
+  Position? _recentFix() {
+    final fix = SharedLocationStream.instance.lastFix.value;
+    if (fix == null) return null;
+    final age = DateTime.now().difference(fix.timestamp);
+    return age <= _freshFixMaxAge ? fix : null;
   }
 }

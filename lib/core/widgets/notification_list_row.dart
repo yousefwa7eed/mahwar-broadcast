@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../constants/app_colors.dart';
 import '../models/notification_model.dart';
 import '../services/server_clock.dart';
+import 'notification_image.dart';
 
 /// صف إشعار واحد بنمط iOS: أيقونة داخل مربّع ملوّن ناعم الحواف (بدل الدائرة)،
 /// ثم العنوان والنص والوقت، ونقطة صغيرة على غير المقروء. صورة الإشعار — إن
@@ -45,34 +46,7 @@ class NotificationListRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (showImage && imageUrl != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.network(
-                  imageUrl,
-                  height: 150,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return Container(
-                      height: 150,
-                      color: isDark
-                          ? AppColors.darkBorder
-                          : AppColors.lightBorder,
-                      alignment: Alignment.center,
-                      child: const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.orangePrimary,
-                        ),
-                      ),
-                    );
-                  },
-                  errorBuilder: (context, error, stack) =>
-                      const SizedBox.shrink(),
-                ),
-              ),
+              NotificationImage(url: imageUrl, height: 150),
               const SizedBox(height: 12),
             ],
             Row(

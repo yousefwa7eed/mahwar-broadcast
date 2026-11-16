@@ -36,6 +36,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   SplashStatus _status = SplashStatus.initial;
 
+  /// فشل التحقق بسبب الشبكة/الخادم لا بسبب جلسة منتهية — يغيّر نص الخطأ فقط،
+  /// ويُبقي الجلسة كما هي.
+  bool _networkFailure = false;
+
   late final AnimationController _fadeController;
   late final CurvedAnimation _fade;
   late final Animation<double> _scale;
@@ -80,8 +84,9 @@ class _SplashScreenState extends State<SplashScreen>
   /// تدفّق الإقلاع الصارم:
   /// 1) لا جلسة → /select-user-type.
   /// 2) تحقّق من الجلسة لدى الخادم (auth.getUser):
-  ///    - AuthException (منتهية/ملغاة) → signOut + تفريغ الـ hint + /select-user-type.
-  ///    - فشل شبكة → حالة خطأ قابلة لإعادة المحاولة.
+  ///    - جلسة منتهية/ملغاة فعليًا → signOut + تفريغ الـ hint + /select-user-type.
+  ///    - فشل شبكة/خادم عابر (AuthRetryableFetchException أو 5xx) → حالة خطأ
+  ///      قابلة لإعادة المحاولة **بلا تسجيل خروج** — الجلسة المحفوظة سليمة.
   /// 3) الدور من profiles.role فقط خلال مهلة زمنية؛ أي null/فشل/انتهاء مهلة →
   ///    حالة خطأ (إعادة محاولة + تسجيل خروج). لا توجيه صامت ولا دور افتراضي.
   Future<void> _bootstrap() async {
@@ -91,17 +96,41 @@ class _SplashScreenState extends State<SplashScreen>
     User? serverUser;
     try {
       serverUser = await cubit.validateServerSession();
-    } on AuthException {
-      // جلسة منتهية/ملغاة → إنهاء الجلسة، تفريغ الـ hint، صفحة اختيار النوع.
-      await cubit.signOut();
-      await RoleHintCache().clear();
+    } on AuthRetryableFetchException {
+      // القاعدة تتوقف عن الطلب عند أي فشل عابر (شبكة/مهلة/5xx) — الجلسة
+      // المحلية سليمة، فطرد المستخدم هنا هو سبب الخروج التلقائي بعد ساعات.
       if (!mounted) return;
-      await _leave('/select-user-type');
+      setState(() {
+        _networkFailure = true;
+        _status = SplashStatus.error;
+      });
+      return;
+    } on AuthException catch (e) {
+      // أي خطأ بلا رمز HTTP أو برمز 5xx/408/429 = عابر (شبكة/خادم) — لا خروج.
+      final status = int.tryParse(e.statusCode ?? '');
+      final transient =
+          status == null ||
+          status >= 500 ||
+          status == 408 ||
+          status == 429;
+      if (!transient) {
+        // 4xx = الجلسة نفسها مرفوضة (منتهية/ملغاة/توكن تالف) → خروج مشروع.
+        await _signOutExpiredSession(cubit);
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _networkFailure = true;
+        _status = SplashStatus.error;
+      });
       return;
     } catch (_) {
       // تعذّر التحقّق (شبكة) → حالة خطأ قابلة لإعادة المحاولة.
       if (!mounted) return;
-      setState(() => _status = SplashStatus.error);
+      setState(() {
+        _networkFailure = true;
+        _status = SplashStatus.error;
+      });
       return;
     }
 
@@ -147,8 +176,20 @@ class _SplashScreenState extends State<SplashScreen>
     await _leave(role.homeRoute);
   }
 
+  /// خروج مشروع: الجلسة رفضها الخادم فعليًا (منتهية/ملغاة/توكن تالف).
+  /// مسار منفصل حتى لا يُخلط مع فشل الشبكة العابر في [_bootstrap].
+  Future<void> _signOutExpiredSession(AuthCubit cubit) async {
+    await cubit.signOut();
+    await RoleHintCache().clear();
+    if (!mounted) return;
+    await _leave('/select-user-type');
+  }
+
   void _onRetry() {
-    setState(() => _status = SplashStatus.resolving);
+    setState(() {
+      _networkFailure = false;
+      _status = SplashStatus.resolving;
+    });
     _bootstrap();
   }
 
@@ -172,7 +213,11 @@ class _SplashScreenState extends State<SplashScreen>
               const Icon(Icons.error_outline, size: 80, color: Color(0xFFE53935)),
               const SizedBox(height: 16),
               Text(
-                roleUnresolvedMessage(l10n: l10n),
+                _networkFailure
+                    ? (l10n?.splashSessionCheckFailed ??
+                          'تعذّر التحقق من جلستك بسبب مشكلة في الاتصال. '
+                              'جلستك محفوظة — جرّب تاني.')
+                    : roleUnresolvedMessage(l10n: l10n),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 16),
               ),
@@ -213,7 +258,7 @@ class _SplashScreenState extends State<SplashScreen>
                     children: [
                       SplashLogoWidget(),
                       SizedBox(height: 10),
-                      SplashVersionWidget(versionText: 'v1.0.0'),
+                      SplashVersionWidget(),
                     ],
                   ),
                 ),

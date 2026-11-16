@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -271,6 +273,73 @@ void main() {
       fake.authStateController.add(AuthState(AuthChangeEvent.signedOut, null));
       await Future<void>.delayed(Duration.zero);
       expect(cubit.knownPhoneVerified, isNull);
+    });
+  });
+
+  group('revalidateSessionOnResume — العودة من الخلفية بعد ساعات', () {
+    /// توكن وصول مُصنَّع يحمل `exp` المطلوب فقط — كل ما تقرأه gotrue من
+    /// التوكن عند فحص [Session.isExpired] هو حمولته.
+    String tokenExpiringIn(Duration offset) {
+      final exp = DateTime.now().add(offset).millisecondsSinceEpoch ~/ 1000;
+      final payload = base64Url.encode(utf8.encode('{"exp":$exp}'));
+      return 'header.$payload.signature';
+    }
+
+    User user() => User(
+      id: 'fake-user-id',
+      appMetadata: const {},
+      userMetadata: const {'role': 'car_owner'},
+      aud: 'authenticated',
+      createdAt: 'now',
+    );
+
+    Session sessionExpiringIn(Duration offset) => Session(
+      accessToken: tokenExpiringIn(offset),
+      tokenType: 'bearer',
+      refreshToken: 'refresh-token',
+      user: user(),
+    );
+
+    test('توكن منتهٍ → يجدّد الجلسة مرة واحدة', () async {
+      final fake = FakeAuthService()
+        ..user = user()
+        ..session = sessionExpiringIn(const Duration(hours: -3));
+      final cubit = AuthCubit(service: fake);
+      addTearDown(cubit.close);
+
+      cubit.revalidateSessionOnResume();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(fake.refreshSessionCount, 1);
+      expect(fake.signOutCount, 0);
+    });
+
+    test('توكن سليم → لا طلب شبكي', () async {
+      final fake = FakeAuthService()
+        ..user = user()
+        ..session = sessionExpiringIn(const Duration(minutes: 40));
+      final cubit = AuthCubit(service: fake);
+      addTearDown(cubit.close);
+
+      cubit.revalidateSessionOnResume();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(fake.refreshSessionCount, 0);
+    });
+
+    test('فشل التجديد صامت — لا خروج ولا حالة جديدة', () async {
+      final fake = FakeAuthService()
+        ..user = user()
+        ..session = sessionExpiringIn(const Duration(hours: -3))
+        ..refreshSessionError = AuthRetryableFetchException();
+      final cubit = AuthCubit(service: fake);
+      addTearDown(cubit.close);
+
+      cubit.revalidateSessionOnResume();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(fake.refreshSessionCount, 1);
+      expect(fake.signOutCount, 0);
     });
   });
 }

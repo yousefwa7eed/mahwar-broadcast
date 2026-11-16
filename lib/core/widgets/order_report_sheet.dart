@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -6,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../constants/app_colors.dart';
 import '../errors/rpc_error_translator.dart';
 import '../utils/report_categories.dart';
+import 'success_moment_overlay.dart';
 
 /// إبلاغ طرف عن مشكلة في طلب شارك فيه فعلاً.
 /// البلاغ لا يصل للطرف الآخر نهائياً — يصل لإدارة محور فقط، والإدارة هي اللي
@@ -36,7 +39,6 @@ class _OrderReportSheetState extends State<OrderReportSheet> {
 
   String _category = 'other';
   bool _isSending = false;
-  bool _sent = false;
   String? _error;
 
   static const int _minBody = 10;
@@ -76,10 +78,19 @@ class _OrderReportSheetState extends State<OrderReportSheet> {
         },
       );
       if (!mounted) return;
-      setState(() {
-        _isSending = false;
-        _sent = true;
-      });
+      // البطاقة تُدرج في الـ root overlay قبل إغلاق الورقة، فتبقى ظاهرة
+      // بعد اختفائها وتكمل المشهد ثانيتين.
+      unawaited(
+        SuccessMomentOverlay.show(
+          context,
+          title: l10n?.reportReceivedTitle ?? 'وصلتنا شكوتك',
+          body:
+              l10n?.reportReceivedBody ??
+              'هنراجعها بهدوء ونبلغك بالنتيجة، ومش هيتم إبلاغ الطرف الآخر قبل التأكد منها.',
+          icon: Icons.mark_email_read_rounded,
+        ),
+      );
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -129,9 +140,7 @@ class _OrderReportSheetState extends State<OrderReportSheet> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _sent
-                      ? _buildSuccess(isDark, l10n)
-                      : _buildForm(isDark, l10n),
+                  _buildForm(isDark, l10n),
                 ],
               ),
             ),
@@ -339,70 +348,6 @@ class _OrderReportSheetState extends State<OrderReportSheet> {
                   ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildSuccess(bool isDark, AppLocalizations? l10n) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: 6),
-        const Icon(
-          Icons.mark_email_read_rounded,
-          color: AppColors.success,
-          size: 46,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          l10n?.reportSentTitle ?? 'تم إرسال بلاغك',
-          style: TextStyle(
-            fontFamily: 'Zain',
-            fontSize: 19,
-            fontWeight: FontWeight.bold,
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n?.reportSentBody ??
-              'الإدارة هتراجع البلاغ وتتخذ الإجراء المناسب، ومش هيتم إبلاغ الطرف الآخر قبل التأكد منه.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 12.5,
-            height: 1.6,
-            color: isDark
-                ? AppColors.darkTextSecondary
-                : AppColors.lightTextSecondary,
-          ),
-        ),
-        const SizedBox(height: 18),
-        SizedBox(
-          width: double.infinity,
-          height: 46,
-          child: OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.success,
-              side: const BorderSide(color: AppColors.success),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(
-              l10n?.cancel ?? 'إغلاق',
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
       ],
     );
   }

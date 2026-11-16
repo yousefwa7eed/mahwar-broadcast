@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/app_localizations_ar.dart';
 import '../constants/app_colors.dart';
 import '../services/server_clock.dart';
+import '../utils/link_opener.dart';
 import '../utils/supabase_time.dart';
 
 class NotificationModel {
@@ -44,6 +44,46 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
     return (url == null || url.isEmpty) ? null : url;
   }
 
+  /// هل الرابط ملف صورة مباشر (لا صفحة ويب)؟ الرسائل القديمة قد تحمل رابط
+  /// صفحة Google Images (`google.com/imgres?...`) في `image_url`؛ تحميلها في
+  /// `Image.network` يفشل ويترك مساحة فارغة، فنرفضها قبل المحاولة.
+  static bool isDirectImageUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return false;
+    }
+    final host = uri.host.toLowerCase();
+    final path = uri.path.toLowerCase();
+    // مسار التخزين العام عند Supabase قد يخلو من امتداد ظاهر — نقبله كصورة.
+    if (path.contains('/storage/v1/object/public/')) return true;
+    final isGoogle = host == 'google.com' || host.endsWith('.google.com');
+    if (isGoogle &&
+        (path.startsWith('/imgres') || path.startsWith('/url'))) {
+      return false;
+    }
+    final isBing = host == 'bing.com' || host.endsWith('.bing.com');
+    if (isBing && path.startsWith('/images')) return false;
+    const imageExtensions = <String>[
+      '.jpg',
+      '.jpeg',
+      '.png',
+      '.webp',
+      '.gif',
+      '.avif',
+      '.bmp',
+    ];
+    return imageExtensions.any(path.endsWith);
+  }
+
+  /// صورة قابلة للعرض فعلًا (رابط صورة مباشر). تُستخدم بدل `imageUrl != null`
+  /// عند بناء الواجهة حتى لا يظهر فراغ مكان صورة صفحة.
+  bool get hasUsableImage {
+    final url = imageUrl;
+    return url != null && isDirectImageUrl(url);
+  }
+
   /// deep link اختياري (إشعار عام) يوجّه المستخدم لمكان محدد داخل التطبيق.
   String? get deepLink {
     if (metadata == null) return null;
@@ -51,20 +91,21 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
     return (link == null || link.isEmpty) ? null : link;
   }
 
+  /// معرّف تذكرة الدعم في إشعار `support_reply` — يفتح شاشة تفاصيل التذكرة.
+  String? get supportTicketId {
+    if (metadata == null) return null;
+    final id = metadata!['ticket_id']?.toString();
+    return (id == null || id.isEmpty) ? null : id;
+  }
+
   /// هل القيمة رابط خارجي (يبدأ بـ http:// أو https://) يُفتح في المتصفح؟
   static bool isExternalLink(String value) =>
       value.startsWith('http://') || value.startsWith('https://');
 
-  /// يفتح رابطًا خارجيًا في متصفح خارج التطبيق (بدون التنقل داخل التطبيق).
-  static Future<void> launchExternal(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      // تجاهل الفشل (لا نمنع أي شيء آخر)
-    }
-  }
+  /// يفتح رابط ويب داخل متصفح مضمّن داخل التطبيق (بند 26) بدل الخروج للمتصفح
+  /// الخارجي، حتى لا يفقد المستخدم مكانه في التطبيق. تفاصيل المخططات المسموحة
+  /// في [LinkOpener].
+  static Future<void> launchExternal(String url) => LinkOpener.openInApp(url);
 
   // ── Keep in sync with the edge function ───────────────────────────────────
   // The SAME text is built for PUSH delivery (in the recipient's stored
@@ -108,12 +149,26 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
   //                    notificationBodyOrderLocationRequired
   //   order_cancel_pending    notificationTitleOrderCancelPending /
   //                    notificationBodyOrderCancelPending
+  //   order_provider_stationary notificationTitleOrderProviderStationary /
+  //                    notificationBodyOrderProviderStationary (metadata.minutes)
+  //   order_provider_wandering  notificationTitleOrderProviderWandering /
+  //                    notificationBodyOrderProviderWandering
+  //   order_stationary_reminder notificationTitleOrderStationaryReminder /
+  //                    notificationBodyOrderStationaryReminder (metadata.minutes)
+  //   order_route_reminder      notificationTitleOrderRouteReminder /
+  //                    notificationBodyOrderRouteReminder
   //   sos_request      notificationTitleSosRequest / notificationBodySosRequest
   //   sos_accepted     notificationTitleSosAccepted / notificationBodySosAccepted
   //   sos_failed       notificationTitleSosFailed / notificationBodySosFailed
   //   sos_cancelled    notificationTitleSosCancelled / notificationBodySosCancelled
   //   sos_provider_withdrew notificationTitleSosProviderWithdrew /
   //                    notificationBodySosProviderWithdrew
+  //   report_reviewed    notificationTitleReportReviewed /
+  //                    notificationBodyReportReviewedConfirmed |
+  //                    notificationBodyReportReviewedDismissed (metadata.decision)
+  //   support_reply    notificationTitleSupportReply /
+  //                    notificationBodySupportReply | notificationBodySupportReplyNoSubject
+  //                    (metadata.subject); tap → /support/ticket?id=metadata.ticket_id
   //   broadcast        metadata.title_en|title and metadata.body_en|body,
   //                    fallback notificationTitleBroadcast + empty body
   //   default          notificationTitleDefault / notificationBodyDefault
@@ -221,6 +276,14 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationTitleOrderLocationRequired;
       case 'order_cancel_pending':
         return texts.notificationTitleOrderCancelPending;
+      case 'order_provider_stationary':
+        return texts.notificationTitleOrderProviderStationary;
+      case 'order_provider_wandering':
+        return texts.notificationTitleOrderProviderWandering;
+      case 'order_stationary_reminder':
+        return texts.notificationTitleOrderStationaryReminder;
+      case 'order_route_reminder':
+        return texts.notificationTitleOrderRouteReminder;
       case 'sos_request':
         return texts.notificationTitleSosRequest;
       case 'sos_accepted':
@@ -235,6 +298,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationTitleAccountWarning;
       case 'report_reviewed':
         return texts.notificationTitleReportReviewed;
+      case 'support_reply':
+        return texts.notificationTitleSupportReply;
       default:
         return texts.notificationTitleDefault;
     }
@@ -261,6 +326,7 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
     final oldPrice = meta?['old_price'];
     final newPrice = meta?['new_price'];
     final rating = meta?['rating'];
+    final minutes = meta?['minutes'];
     final serviceName = _localizedServiceName(texts);
     final currency = texts.egp;
 
@@ -335,6 +401,18 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationBodyOrderLocationRequired;
       case 'order_cancel_pending':
         return texts.notificationBodyOrderCancelPending;
+      case 'order_provider_stationary':
+        return texts.notificationBodyOrderProviderStationary(
+          (minutes as num?)?.toInt() ?? 0,
+        );
+      case 'order_provider_wandering':
+        return texts.notificationBodyOrderProviderWandering;
+      case 'order_stationary_reminder':
+        return texts.notificationBodyOrderStationaryReminder(
+          (minutes as num?)?.toInt() ?? 0,
+        );
+      case 'order_route_reminder':
+        return texts.notificationBodyOrderRouteReminder;
       case 'sos_request':
         return texts.notificationBodySosRequest;
       case 'sos_accepted':
@@ -355,6 +433,12 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return meta?['decision'] == 'confirmed'
             ? texts.notificationBodyReportReviewedConfirmed
             : texts.notificationBodyReportReviewedDismissed;
+      case 'support_reply': {
+        final subject = meta == null ? null : _nonEmpty(meta['subject'] as String?);
+        return subject == null
+            ? texts.notificationBodySupportReplyNoSubject
+            : texts.notificationBodySupportReply(subject);
+      }
       default:
         return texts.notificationBodyDefault;
     }
@@ -394,6 +478,12 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return Icons.location_off_rounded;
       case 'order_cancel_pending':
         return Icons.warning_amber_rounded;
+      case 'order_provider_stationary':
+      case 'order_stationary_reminder':
+        return Icons.local_parking_rounded;
+      case 'order_provider_wandering':
+      case 'order_route_reminder':
+        return Icons.alt_route_rounded;
       case 'sos_request':
         return Icons.emergency_share_rounded;
       case 'sos_accepted':
@@ -408,6 +498,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return Icons.gpp_maybe_rounded;
       case 'report_reviewed':
         return Icons.fact_check_rounded;
+      case 'support_reply':
+        return Icons.support_agent_rounded;
       case 'broadcast':
         return Icons.campaign_rounded;
       default:
@@ -434,8 +526,14 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return AppColors.notifRating;
       case 'price_change_request':
         return AppColors.notifPending;
+      case 'support_reply':
+        return AppColors.notifSuccess;
       case 'order_location_required':
       case 'order_cancel_pending':
+      case 'order_provider_stationary':
+      case 'order_provider_wandering':
+      case 'order_stationary_reminder':
+      case 'order_route_reminder':
         return AppColors.notifPending;
       case 'price_change_approved':
       case 'price_change_continued':

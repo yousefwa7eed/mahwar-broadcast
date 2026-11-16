@@ -106,6 +106,20 @@ void main() {
       'We have not received a location update from you for 15 minutes. Open the app now before the customer cancels.',
     ],
     [
+      'order_route_reminder',
+      'تأكد إنك رايح للعميل',
+      'تحركك مش بيقرّبك من موقع العميل. راجع الاتجاه قبل ما المشوار يطول.',
+      'Check your route to the customer',
+      'Your movement is not getting you closer to the customer. Check the route before the trip takes longer.',
+    ],
+    [
+      'order_provider_wandering',
+      'المزوّد مش بيقرب منك',
+      'المزوّد بيتحرك لكنه مش بيقرب من موقعك. تقدر تتصل بيه أو تلغي الطلب وتختار مزوّد تاني.',
+      'The provider is not getting closer',
+      'The provider is moving but not towards your location. Call them, or cancel the order and choose another provider.',
+    ],
+    [
       'some_unknown_type',
       'إشعار جديد',
       'يوجد تحديث جديد لتطبيق محور',
@@ -203,6 +217,31 @@ void main() {
     expect(timeout.localizedBody(en), 'This order was cancelled');
   });
 
+  test('تنبيهات الحركة: الواقف يعرض الدقائق، وغيره نص ثابت', () {
+    final stationary = notif('order_provider_stationary', metadata: const {'minutes': 12});
+    expect(stationary.localizedTitle(ar), 'المزوّد واقف في مكانه');
+    expect(
+      stationary.localizedBody(ar),
+      'موقع المزوّد مش بيتحرك من 12 دقيقة. تقدر تتصل بيه تطمن أو تستنى شوية.',
+    );
+    expect(
+      stationary.localizedBody(en),
+      "The provider's location has not moved for 12 minutes. You can call them or wait a little longer.",
+    );
+
+    final reminder = notif('order_stationary_reminder', metadata: const {'minutes': 9});
+    expect(reminder.localizedTitle(en), 'The customer is waiting — still parked?');
+    expect(
+      reminder.localizedBody(ar),
+      'موقعك مش بيتحرك من 9 دقيقة والطلب لسه شغال. حرّك العربية أو اتصل بالعميل تطمنه.',
+    );
+    expect(
+      reminder.localizedBody(en),
+      'Your location has not moved for 9 minutes and the order is still active. '
+      'Start moving or call the customer.',
+    );
+  });
+
   test('rating_received: مع قيمة وبدونها (بما فيها 0)', () {
     final four = notif('rating_received', metadata: const {'rating': 4});
     expect(four.localizedTitle(ar), 'تقييم جديد');
@@ -261,6 +300,32 @@ void main() {
       continued.localizedBody(en),
       'The provider confirmed they will continue at the original price of 200 EGP',
     );
+  });
+
+  test('support_reply: عنوان تذكرة وبدونه (رد الإدارة على تذكرة الدعم)', () {
+    final withSubject = notif('support_reply', metadata: const {
+      'ticket_id': '00000000-0000-0000-0000-000000000009',
+      'subject': 'مشكلة في الطلب',
+    });
+    expect(withSubject.localizedTitle(ar), 'رد على تذكرتك');
+    expect(withSubject.localizedTitle(en), 'Reply to your ticket');
+    expect(
+      withSubject.localizedBody(ar),
+      'ردّت الإدارة على تذكرتك «مشكلة في الطلب». اضغط لعرض الرد.',
+    );
+    expect(
+      withSubject.localizedBody(en),
+      'The team replied to your ticket “مشكلة في الطلب”. Tap to see the reply.',
+    );
+    expect(withSubject.supportTicketId, '00000000-0000-0000-0000-000000000009');
+
+    final noSubject = notif('support_reply', metadata: const {});
+    expect(noSubject.localizedBody(ar), 'ردّت الإدارة على تذكرتك. اضغط لعرض الرد.');
+    expect(
+      noSubject.localizedBody(en),
+      'The team replied to your ticket. Tap to see the reply.',
+    );
+    expect(noSubject.supportTicketId, isNull);
   });
 
   test('broadcast: العربية من title/body والإنجليزية تفضّل *_en', () {

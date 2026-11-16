@@ -265,8 +265,22 @@ class AuthCubit extends Cubit<AuthState> {
   void revalidateSessionOnResume() {
     final u = _authService.currentUser;
     if (u == null) return;
+    // عاد التطبيق بعد ساعات: توكن الوصول غالبًا منتهٍ. نجدّده قبل أول طلب
+    // حتى لا تتراكم أخطاء 401 وتُقرأ خطأً كجلسة منتهية. الفشل هنا صامت —
+    // الحارس الخادمي هو الفاصل عند الإبطال الفعلي.
+    if (_authService.currentSession?.isExpired ?? false) {
+      unawaited(_refreshSessionOnResume());
+    }
     _startSessionWatch(u.id, forceResubscribe: true);
     unawaited(_checkAndApplyRevokedSession(u.id));
+  }
+
+  Future<void> _refreshSessionOnResume() async {
+    try {
+      await _authService.refreshSession();
+    } catch (e) {
+      debugPrint('[AuthCubit] session refresh on resume failed: $e');
+    }
   }
 
   /// يلغي الاشتراك في تدفق المصادقة قبل إغلاق الـ cubit — وإلّا ظل المستمع
@@ -621,6 +635,9 @@ class AuthCubit extends Cubit<AuthState> {
   /// إيميل المستخدم الحالي — لتمييز رقمه الخاص عن رقم مملوك لحساب آخر في
   /// الفحص المسبق لتغيير الرقم. null خارج جلسة مصادَقة.
   String? get currentUserEmail => _authService.currentUser?.email;
+
+  /// معرّف المستخدم الحالي من جلسة Supabase — null خارج جلسة مصادَقة.
+  String? get currentUserId => _authService.currentUser?.id;
 
   /// رقم هاتف المستخدم الحالي من جلسة Supabase (`auth.users.phone` بصيغة
   /// GoTrue بلا '+': 20xxxxxxxxxx) — المصدر الموثوق؛ `profiles.phone_number`

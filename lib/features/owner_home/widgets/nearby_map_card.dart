@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/utils/map_camera_flyer.dart';
+import '../../../core/widgets/animated_location_marker.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// بطاقة خريطة تعرض موقع العميل تحت قسم خدمات الطوارئ.
@@ -40,7 +43,7 @@ class NearbyMapCard extends StatefulWidget {
 }
 
 class _NearbyMapCardState extends State<NearbyMapCard>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const Duration _revealDuration = Duration(seconds: 2);
   static const Duration _fadeDuration = Duration(milliseconds: 600);
 
@@ -51,10 +54,18 @@ class _NearbyMapCardState extends State<NearbyMapCard>
   Timer? _revealTimer;
   bool _dimmed = false;
 
+  /// أحدث موقع من المتابعة الدورية — يتقدّم على الموقع الذي مرّرته الشاشة
+  /// الأب (يُجلب مرة واحدة عند الإقلاع).
+  LatLng? _liveLocation;
+  StreamSubscription<Position>? _watch;
+
+  LatLng? get _effectiveLocation => _liveLocation ?? widget.location;
+
   @override
   void initState() {
     super.initState();
     _flyer = MapCameraFlyer(vsync: this, controller: _mapController);
+    WidgetsBinding.instance.addObserver(this);
     if (widget.location != null) {
       _startReveal();
     } else if (!widget.isLocating) {
@@ -62,6 +73,43 @@ class _NearbyMapCardState extends State<NearbyMapCard>
       // بدل بطاقة صامتة بلا معنى.
       _dimmed = true;
     }
+    _startWatching();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // الخريطة معاينة؛ لا نستهلك GPS والتطبيق في الخلفية.
+    if (state == AppLifecycleState.paused) {
+      _watch?.cancel();
+      _watch = null;
+    } else if (state == AppLifecycleState.resumed) {
+      _startWatching();
+    }
+  }
+
+  void _startWatching() {
+    if (_watch != null) return;
+    _watch = LocationService.instance.watch().listen((position) {
+      if (!mounted) return;
+      final next = LatLng(position.latitude, position.longitude);
+      final previous = _effectiveLocation;
+      setState(() => _liveLocation = next);
+      // نحرّك الكاميرا فقط عند انتقال ملموس (أكثر من ~15 متراً) حتى لا
+      // ترتجف الخريطة مع ضجيج GPS الثابت.
+      if (_mapReady && _movedEnough(previous, next)) {
+        _flyer.flyTo(next, zoom: 15);
+      }
+    });
+  }
+
+  static bool _movedEnough(LatLng? from, LatLng to) {
+    if (from == null) return false;
+    const metersPerDegree = 111000.0;
+    final dLat = (to.latitude - from.latitude).abs() * metersPerDegree;
+    // خطوط الطول تقصر باتجاه القطبين؛ القاهرة ~0.85.
+    final dLng =
+        (to.longitude - from.longitude).abs() * metersPerDegree * 0.85;
+    return dLat + dLng > 15;
   }
 
   @override
@@ -91,6 +139,8 @@ class _NearbyMapCardState extends State<NearbyMapCard>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _watch?.cancel();
     _revealTimer?.cancel();
     _flyer.dispose();
     _mapController.dispose();
@@ -217,7 +267,7 @@ class _NearbyMapCardState extends State<NearbyMapCard>
   }
 
   Widget _buildMapSurface() {
-    final location = widget.location;
+    final location = _effectiveLocation;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (location == null) {
@@ -256,19 +306,14 @@ class _NearbyMapCardState extends State<NearbyMapCard>
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.mahwar.app',
         ),
-        MarkerLayer(
-          markers: [
-            Marker(
-              point: location,
-              width: 44,
-              height: 44,
-              child: const Icon(
-                Icons.location_on_rounded,
-                color: AppColors.orangePrimary,
-                size: 44,
-              ),
-            ),
-          ],
+        AnimatedLocationMarkerLayer(
+          point: location,
+          color: AppColors.orangePrimary,
+          icon: Icons.location_on_rounded,
+          size: 44,
+          // معاينة ساكنة غير تفاعلية: نُبقي الانزلاق بين المواقع فقط بلا
+          // نبضة دائمة داخل صفحة تُمرَّر — الحركة الدائمة تسحب العين هنا.
+          pulse: false,
         ),
       ],
     );

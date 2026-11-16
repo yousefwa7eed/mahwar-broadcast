@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_settings_state.dart';
 
 class AppSettingsCubit extends Cubit<AppSettingsState> {
-  static const _localeKey = 'app_locale';
+  /// مفتاح اللغة المخزّنة — عام لأن إشعار الخدمة الأمامية يُبنى خارج شجرة
+  /// الواجهة (بلا BuildContext) فيقرأ اللغة من هنا.
+  static const localeStorageKey = 'app_locale';
   static const _themeKey = 'app_theme_mode';
 
   AppSettingsCubit()
@@ -21,7 +23,7 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
 
   Future<void> _loadPersistedSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    final storedLocale = prefs.getString(_localeKey);
+    final storedLocale = prefs.getString(localeStorageKey);
     final themeName = prefs.getString(_themeKey) ?? 'light';
 
     var localeCode = storedLocale ?? 'ar';
@@ -32,7 +34,7 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
       final profileLanguage = await _fetchProfileLanguage();
       if (profileLanguage != null) {
         localeCode = profileLanguage;
-        await prefs.setString(_localeKey, profileLanguage);
+        await prefs.setString(localeStorageKey, profileLanguage);
       }
     } else {
       // لغة الجهاز معروفة → نتأكد أن الملف الشخصي يطابقها مرة واحدة عند الإقلاع.
@@ -58,7 +60,7 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
     emit(state.copyWith(locale: nextLocale));
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_localeKey, nextLocale.languageCode);
+    await prefs.setString(localeStorageKey, nextLocale.languageCode);
 
     await _pushLanguage(nextLocale.languageCode);
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 /// فحص توفّر الشبكة عند فشل أي تحميل، حتى تظهر رسالة «لا يوجد اتصال»
@@ -24,8 +25,13 @@ class ConnectivityService {
   @visibleForTesting
   Future<bool> Function()? probeOverride;
 
+  /// يُستبدل في الاختبارات بتدفّق واجهة شبكة وهمي بدل قناة المنصة.
+  @visibleForTesting
+  Stream<List<ConnectivityResult>> Function()? interfaceStreamOverride;
+
   bool? _lastResult;
   DateTime? _checkedAt;
+  Stream<bool>? _changes;
 
   /// هل يوجد اتصال شبكة فعلي؟ أي خطأ أو مهلة في الفحص = لا اتصال.
   Future<bool> isOnline() async {
@@ -55,11 +61,45 @@ class ConnectivityService {
     return result.isNotEmpty && result.first.rawAddress.isNotEmpty;
   }
 
+  /// فحص طازج يتجاوز النتيجة المخزّنة — يستخدمه زر «أعد المحاولة» في شاشة
+  /// انقطاع الاتصال.
+  Future<bool> recheck() {
+    _lastResult = null;
+    _checkedAt = null;
+    return isOnline();
+  }
+
+  /// تدفّق تغيّرات الاتصال الفعلي: أول قيمة هي الحالة الحالية، ثم كل تغيّر
+  /// في واجهة الشبكة يُتبَع بفحص DNS حقيقي — «متصل بشبكة» لا يعني إنترنت
+  /// فعلي (شبكة بلا إنترنت أو DNS معطّل).
+  Stream<bool> changes() {
+    return _changes ??= _buildChanges().asBroadcastStream();
+  }
+
+  Stream<bool> _buildChanges() async* {
+    yield await isOnline();
+    final source =
+        (interfaceStreamOverride ?? () => Connectivity().onConnectivityChanged)();
+    await for (final results in source) {
+      if (results.every((result) => result == ConnectivityResult.none)) {
+        _lastResult = false;
+        _checkedAt = DateTime.now();
+        yield false;
+        continue;
+      }
+      _lastResult = null;
+      _checkedAt = null;
+      yield await isOnline();
+    }
+  }
+
   @visibleForTesting
   void resetForTesting() {
     probeOverride = null;
+    interfaceStreamOverride = null;
     _lastResult = null;
     _checkedAt = null;
+    _changes = null;
   }
 }
 

@@ -5,6 +5,14 @@ import '../constants/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import 'shimmer_box.dart';
 
+/// أول [words] كلمات من الاسم مع تجاهل المسافات الزائدة.
+String shortDisplayName(String fullName, int words) => fullName
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((word) => word.isNotEmpty)
+    .take(words)
+    .join(' ');
+
 /// يعرض اسم المستخدم من حالة [ProfileCubit] مع معالجة كامل الحالات:
 /// - تحميل/بدائي: هيكل شيمر متحرك مكان الاسم (لا نص مؤقت بديل).
 /// - خطأ: رسالة قصيرة + زر إعادة محاولة (لا شيمر لا نهائي).
@@ -23,6 +31,10 @@ class ProfileNameText extends StatelessWidget {
   final double? skeletonWidth;
   final double? skeletonHeight;
 
+  /// عدد الكلمات المعروضة من الاسم (null = الاسم كامل). الرئيسية تعرض أول
+  /// كلمتين فقط حتى لا يكسر الاسم الرباعي سطر الترحيب.
+  final int? nameWords;
+
   const ProfileNameText({
     super.key,
     this.state,
@@ -35,6 +47,7 @@ class ProfileNameText extends StatelessWidget {
     this.overflow = TextOverflow.ellipsis,
     this.skeletonWidth,
     this.skeletonHeight,
+    this.nameWords,
   });
 
   @override
@@ -45,7 +58,10 @@ class ProfileNameText extends StatelessWidget {
 
     switch (effectiveState) {
       case ProfileLoaded(:final profile):
-        final name = profile.fullName.trim();
+        final fullName = profile.fullName.trim();
+        final name = nameWords == null
+            ? fullName
+            : shortDisplayName(fullName, nameWords!);
         final text = name.isNotEmpty
             ? (prefix == null ? name : '$prefix $name')
             : emptyFallback;

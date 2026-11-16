@@ -545,6 +545,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get logout => 'تسجيل الخروج';
 
   @override
+  String get logoutConfirmTitle => 'تسجيل الخروج؟';
+
+  @override
+  String get logoutConfirmBody => 'هتحتاج تسجّل دخول تاني بنفس رقمك لما ترجع.';
+
+  @override
+  String get logoutConfirmAction => 'تسجيل الخروج';
+
+  @override
   String get logoutFailedMessage =>
       'لم نتمكن من تسجيل الخروج. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.';
 
@@ -640,7 +649,35 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get faultDescriptionRequiredError =>
-      'اكتب 20 حرفاً على الأقل حتى يفهم المزوّد المشكلة';
+      'اكتب كلمتين على الأقل حتى يفهم المزوّد المشكلة';
+
+  @override
+  String get faultDescriptionPencilHint =>
+      'اكتب كلمتين على الأقل عن المشكلة...';
+
+  @override
+  String faultDescriptionWordsProgress(int count, int min) {
+    return '$count من $min كلمات';
+  }
+
+  @override
+  String get faultDescriptionWordsDone => 'تمام، الوصف كفاية';
+
+  @override
+  String get orderCreatedTitle => 'تم إنشاء الطلب';
+
+  @override
+  String get orderCreatedBody => 'اختر المزوّد الأنسب لك من القائمة.';
+
+  @override
+  String get reportReceivedTitle => 'وصلتنا شكوتك';
+
+  @override
+  String get reportReceivedBody =>
+      'هنراجعها بهدوء ونبلغك بالنتيجة، ومش هيتم إبلاغ الطرف الآخر قبل التأكد منها.';
+
+  @override
+  String get carColorSectionTitle => 'اختر لون العربية';
 
   @override
   String get addPhotosOptional => 'إضافة صور (اختياري)';
@@ -784,6 +821,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancelledManualCaption => 'أُلغي يدويًا';
 
   @override
+  String get cancelledUnresponsiveCaption =>
+      'لم يستجب المزوّد — أُغلق تلقائياً';
+
+  @override
   String get historyLoadingMore => 'جارٍ تحميل المزيد…';
 
   @override
@@ -875,6 +916,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'الإصدار $version';
+  }
 
   @override
   String get deleteAccountConfirm =>
@@ -1745,13 +1791,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providersMapRecenter => 'العودة لموقعي';
 
   @override
-  String get providersMapViewProfile => 'عرض الملف';
+  String get providersMapViewProfile => 'تفاصيل وطلب';
 
   @override
   String get providersMapDirections => 'الاتجاهات';
 
   @override
   String get providersMapFilterAll => 'الكل';
+
+  @override
+  String get providersMapListView => 'قائمة';
+
+  @override
+  String get providersMapMapView => 'خريطة';
+
+  @override
+  String get providersMapZoomIn => 'تكبير';
+
+  @override
+  String get providersMapZoomOut => 'تصغير';
 
   @override
   String mapLoadFailed(String error) {
@@ -1829,6 +1887,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get supportScopeBothDetailed => 'بداخل الورشة وعلى الطريق';
+
+  @override
+  String get providerServiceModeTitle => 'طبيعة عملك';
+
+  @override
+  String get providerServiceModeBody =>
+      'طوارئ فقط يعني إنك بتتنقل للعميل وما عندك ورشة ثابتة. ورشة يعني إن العميل بييجي لك. حدد بصراحة عشان العميل يلاقيك صح.';
+
+  @override
+  String get providerServiceModeEmergency => 'طوارئ فقط';
+
+  @override
+  String get providerServiceModeOnSite => 'ورشة فقط';
+
+  @override
+  String get providerServiceModeBoth => 'ورشة وطوارئ';
+
+  @override
+  String get providerWorkplaceTitle => 'موقع الورشة';
+
+  @override
+  String get providerWorkplaceBody =>
+      'ده المكان اللي هيظهر على خريطة الخدمات، والعميل هيتوجه له.';
+
+  @override
+  String get providerWorkplaceRequired =>
+      'حدد موقع ورشتك على الخريطة أولًا (مطلوب لو بتقدم خدمة من الورشة).';
+
+  @override
+  String get providerWorkplacePick => 'حدد موقع الورشة على الخريطة';
+
+  @override
+  String get providerWorkplaceConfirm => 'تأكيد موقع الورشة';
+
+  @override
+  String get providerWorkplaceChange => 'تغيير موقع الورشة';
+
+  @override
+  String get providerWorkplaceSaved => 'تم حفظ موقع الورشة.';
+
+  @override
+  String get providerWorkplaceMissingTitle => 'موقع ورشتك غير محدد';
+
+  @override
+  String get providerWorkplaceMissingBody =>
+      'عميل خريطة الخدمات مش شايفك لأن موقع ورشتك مش محدد. حدده عشان تظهر على الخريطة.';
+
+  @override
+  String get providerWorkplaceMissingCta => 'حدد موقع ورشتك';
+
+  @override
+  String get mapEmergencyProvidersNote =>
+      'خريطة الخدمات تعرض الورش فقط — مزوّدو الطوارئ يظهرون عند طلب خدمة بالطريق.';
 
   @override
   String get transactionSummaryTitle => 'ملخّص المعاملة';
@@ -2382,10 +2493,101 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يصلنا تحديث لموقعك منذ 15 دقيقة. افتح التطبيق الآن قبل أن يلغي العميل الطلب.';
 
   @override
+  String get notificationTitleOrderProviderStationary =>
+      'المزوّد واقف في مكانه';
+
+  @override
+  String notificationBodyOrderProviderStationary(int minutes) {
+    return 'موقع المزوّد مش بيتحرك من $minutes دقيقة. تقدر تتصل بيه تطمن أو تستنى شوية.';
+  }
+
+  @override
+  String get notificationTitleOrderProviderWandering => 'المزوّد مش بيقرب منك';
+
+  @override
+  String get notificationBodyOrderProviderWandering =>
+      'المزوّد بيتحرك لكنه مش بيقرب من موقعك. تقدر تتصل بيه أو تلغي الطلب وتختار مزوّد تاني.';
+
+  @override
+  String get notificationTitleOrderStationaryReminder =>
+      'العميل مستني — لسه واقف في مكانك؟';
+
+  @override
+  String notificationBodyOrderStationaryReminder(int minutes) {
+    return 'موقعك مش بيتحرك من $minutes دقيقة والطلب لسه شغال. حرّك العربية أو اتصل بالعميل تطمنه.';
+  }
+
+  @override
+  String get notificationTitleOrderRouteReminder => 'تأكد إنك رايح للعميل';
+
+  @override
+  String get notificationBodyOrderRouteReminder =>
+      'تحركك مش بيقرّبك من موقع العميل. راجع الاتجاه قبل ما المشوار يطول.';
+
+  @override
+  String get trackingStateApproaching => 'المزوّد في طريقه إليك';
+
+  @override
+  String get trackingStateArrived => 'المزوّد وصل مكانك — استعد للاستلام';
+
+  @override
+  String trackingStateStationary(int minutes) {
+    return 'المزوّد واقف من $minutes دقيقة';
+  }
+
+  @override
+  String get trackingStateWandering => 'المزوّد بيتحرك لكن مش بيقرب منك';
+
+  @override
+  String get trackingStateProviderApproaching => 'في طريقك للعميل';
+
+  @override
+  String trackingStateProviderStationary(int minutes) {
+    return 'موقعك مش بيتحرك من $minutes دقيقة — حرّك العربية';
+  }
+
+  @override
+  String get trackingStateProviderWandering =>
+      'تحركك مش بيقرّبك من العميل — راجع الاتجاه';
+
+  @override
+  String get trackingStateProviderSilent =>
+      'موقعك مش بيتبعت — افتح التطبيق وفعّل الموقع';
+
+  @override
+  String get orderAlarmTitle => 'طلبك محتاج متابعة';
+
+  @override
+  String get orderAlarmBody =>
+      'مفيش تحديث لموقع المزوّد — افتح محور تشوف الوضع وتقرر تكمل أو تلغي.';
+
+  @override
   String get providerResponseWindowLabel => 'مهلة رد المزوّد';
 
   @override
   String get autoCancelHint => 'سيُلغى الطلب تلقائياً عند انتهاء المهلة';
+
+  @override
+  String get waitingProviderCompletion => 'بانتظار المزوّد لإتمام الطلب';
+
+  @override
+  String get waitingProviderCompletionHint =>
+      'تتابع موقعه ووصوله من شاشة الطلب';
+
+  @override
+  String get providerStayOnlineNotice =>
+      'لازم تفضل متصل والموقع شغال — لو انقطع موقعك 7 دقايق، العميل بيتنبّه، وبعد 15 دقيقة يقدر يلغي الطلب.';
+
+  @override
+  String get providerIosAlwaysLocationHint =>
+      'على آيفون: من إعدادات الموقع اختار «دائماً» عشان الموقع يفضل شغال والتطبيق في الخلفية.';
+
+  @override
+  String get foregroundLocationTitle => 'محور — في طلب جاري';
+
+  @override
+  String get foregroundLocationBody =>
+      'بنشارك موقعك مع الطرف الآخر لحد ما الطلب يخلص.';
 
   @override
   String get orderActivityTitle => 'آخر الأحداث';
@@ -2868,6 +3070,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noInternetBody => 'تحقّق من اتصالك بالشبكة ثم أعد المحاولة';
 
   @override
+  String get noConnectionTitle => 'لا يوجد اتصال';
+
+  @override
+  String get noConnectionBody =>
+      'اتأكد من الواي فاي أو بيانات الموبايل، وجرّب تاني.';
+
+  @override
+  String get retryNow => 'أعد المحاولة';
+
+  @override
   String get notificationsLoadFailed => 'تعذّر تحميل الإشعارات';
 
   @override
@@ -3243,6 +3455,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get supportReplyLabel => 'رد فريق الدعم';
 
   @override
+  String get supportTicketTitle => 'تفاصيل التذكرة';
+
+  @override
+  String get supportTicketLoadFailed => 'تعذّر تحميل التذكرة. حاول مرة أخرى.';
+
+  @override
+  String get supportTicketYourMessage => 'رسالتك';
+
+  @override
+  String get supportTicketAttachment => 'الصورة المرفقة';
+
+  @override
+  String get supportTicketAttachmentFailed => 'تعذّر فتح الصورة المرفقة.';
+
+  @override
+  String supportTicketSentAt(String date) {
+    return 'أُرسلت في $date';
+  }
+
+  @override
+  String supportTicketRepliedAt(String date) {
+    return 'تم الرد في $date';
+  }
+
+  @override
+  String get supportTicketAwaitingReply =>
+      'رسالتك وصلت لفريق الدعم، وهنرد عليك في أقرب وقت.';
+
+  @override
+  String get supportTicketRetentionNotice =>
+      'نحتفظ بالتذكرة 10 أيام بعد رد الإدارة عليها لعرض الرد، وبعدها تُحذف تلقائيًا.';
+
+  @override
   String get rpcErrorSupportInvalidKind => 'نوع الرسالة غير صحيح.';
 
   @override
@@ -3267,6 +3512,22 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get rpcErrorSupportRateLimited =>
       'وصلت للحد الأقصى من الرسائل اليوم. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get rpcErrorSupportTicketNotFound => 'التذكرة غير موجودة أو ليست لك.';
+
+  @override
+  String get rpcErrorWorkplaceLocationRequired =>
+      'حدّد موقع ورشتك على الخريطة أولًا.';
+
+  @override
+  String get rpcErrorRatingNotFound => 'التقييم غير موجود أو تم حذفه.';
+
+  @override
+  String get rpcErrorRatingNotPending => 'تمت مراجعة هذا التقييم بالفعل.';
+
+  @override
+  String get rpcErrorInvalidRatingDecision => 'قرار المراجعة غير صحيح.';
 
   @override
   String get rpcErrorPriceRevisionExists =>
@@ -3717,6 +3978,56 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا الطلب ليس لك، لا يمكنك الإبلاغ عنه.';
 
   @override
+  String get rpcErrorRejectReasonInvalid =>
+      'سبب الرفض غير صالح. اختر أحد الأسباب أو ارفض بدون سبب.';
+
+  @override
+  String get rpcErrorRejectionNotFound =>
+      'لا يوجد رفض مسجَّل لهذا الطلب، أو ليس لك صلاحية عرض سببه.';
+
+  @override
+  String get rejectReasonTitle => 'رفض عرض السعر؟';
+
+  @override
+  String get rejectReasonLabel => 'سبب الرفض (اختياري)';
+
+  @override
+  String get rejectReasonPriceHigh => 'السعر غالي';
+
+  @override
+  String get rejectReasonRatingsLow => 'تقييمات المزوّد قليلة';
+
+  @override
+  String get rejectReasonDurationLong => 'المدة طويلة';
+
+  @override
+  String get rejectReasonDistanceFar => 'المسافة بعيدة';
+
+  @override
+  String get rejectReasonOther => 'سبب آخر';
+
+  @override
+  String get rejectReasonNoteHint =>
+      'اكتب السبب في سطرين، بيساعد المزوّد يفهم.';
+
+  @override
+  String get rejectReasonOptionalHint =>
+      'مش إلزامي، لكن لما تكتب السبب المزوّد يعرف يظبّط عرضه بعد كده.';
+
+  @override
+  String get rejectReasonConfirm => 'تأكيد الرفض';
+
+  @override
+  String get rejectReasonSkip => 'رفض بدون سبب';
+
+  @override
+  String get providerRejectionReason => 'سبب رفض العميل';
+
+  @override
+  String get splashSessionCheckFailed =>
+      'تعذّر التحقق من جلستك بسبب مشكلة في الاتصال. جلستك محفوظة — جرّب تاني.';
+
+  @override
   String get reportOrderAction => 'الإبلاغ عن مشكلة في هذا الطلب';
 
   @override
@@ -3772,6 +4083,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get standardsAction => 'معايير الاستخدام';
+
+  @override
+  String get termsAcceptanceTitle => 'قواعد استخدام محور';
+
+  @override
+  String get termsAcceptanceBody =>
+      'قبل ما تبدأ، اطّلع على شروط الاستخدام وسياسة الخصوصية ومعايير الاستخدام. ضغطك على «موافق» معناه إنك قرأتها وبتلتزم بيها.';
+
+  @override
+  String get termsAcceptancePoint1 =>
+      'تعامل باحترام مع الطرف الآخر، والبلاغات الكاذبة ليها إجراء.';
+
+  @override
+  String get termsAcceptancePoint2 =>
+      'اكتب بيانات صحيحة عن العربية والعطل — الإدارة بتوثّق التقييمات والطلبات.';
+
+  @override
+  String get termsAcceptancePoint3 =>
+      'الأدمن بيراجع الشكاوى والتقييمات، وبياناتك محفوظة حسب سياسة الخصوصية.';
+
+  @override
+  String get termsAcceptanceAgree => 'موافق على القواعد';
+
+  @override
+  String get termsAcceptedCta => 'تم الإقرار، يلا نبدأ';
 
   @override
   String get standardsTitle => 'معايير الاستخدام';
@@ -3896,6 +4232,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get warningsLoadFailed => 'تعذّر تحميل التحذيرات.';
 
   @override
+  String get notificationImageUnavailable => 'تعذر تحميل الصورة';
+
+  @override
+  String get openLink => 'فتح الرابط';
+
+  @override
   String get notificationTitleAccountWarning => 'تحذير من إدارة محور';
 
   @override
@@ -3912,4 +4254,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get notificationBodyReportReviewedDismissed =>
       'راجعت الإدارة بلاغك ولم يتأكد وجود مخالفة تستدعي إجراءً. شكرًا لتواصلك.';
+
+  @override
+  String get notificationTitleSupportReply => 'رد على تذكرتك';
+
+  @override
+  String notificationBodySupportReply(String subject) {
+    return 'ردّت الإدارة على تذكرتك «$subject». اضغط لعرض الرد.';
+  }
+
+  @override
+  String get notificationBodySupportReplyNoSubject =>
+      'ردّت الإدارة على تذكرتك. اضغط لعرض الرد.';
 }
