@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://mahwar.app/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/privacy"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/privacy"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/privacy"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/privacy"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/terms</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/terms"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/terms"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/terms</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/terms"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/terms"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/legal</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/legal"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/legal"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/legal"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/legal</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/legal"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/legal"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/legal"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/standards</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/standards"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/standards"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/standards"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/standards</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/standards"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/standards"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/standards"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/support</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/support"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/support"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/support"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/support</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/support"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/support"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/support"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/delete-account</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/delete-account"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/delete-account</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/delete-account"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/delete-account"/>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+</urlset>

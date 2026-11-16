@@ -1,0 +1,16 @@
+# Store reviewers and older links may guess these spellings.
+/privacy-policy /privacy 301
+/privacy-policy-ar /privacy 301
+/terms-of-use /terms 301
+/terms-and-conditions /terms 301
+/account-deletion /delete-account 301
+/account/delete /delete-account 301
+/delete_account /delete-account 301
+/usage-standards /standards 301
+/contact /support 301
+
+/en/privacy-policy /en/privacy 301
+/en/terms-of-use /en/terms 301
+/en/account-deletion /en/delete-account 301
+/en/usage-standards /en/standards 301
+/en/contact /en/support 301
