@@ -296,8 +296,13 @@ Deno.serve(async (req: Request) => {
   //   لا يوجد طلب مرتبط         → notifications
   // أي تركيبة غير مذكورة أعلاه → track، وفي غياب order_id → notifications.
   const isSosType = notif.type.startsWith("sos_");
+  // رد الدعم على تذكرة يحمل ticket_id في metadata — يفتح شاشة التذكرة مباشرة.
+  const supportTicketId =
+    typeof metadata["ticket_id"] === "string" ? (metadata["ticket_id"] as string) : "";
   let screen =
-    notif.type === "shift_started" || notif.type === "shift_ended"
+    notif.type === "support_reply"
+      ? "support_ticket"
+      : notif.type === "shift_started" || notif.type === "shift_ended"
       ? "provider_home"
       : !notif.order_id
         ? "notifications"
@@ -348,6 +353,7 @@ Deno.serve(async (req: Request) => {
       type: String(notif.type),
       screen,
       deep_link: deepLink,
+      ...(supportTicketId ? { ticket_id: supportTicketId } : {}),
     },
     android: {
       priority: "HIGH",

@@ -249,6 +249,49 @@ test("owner-caused transitions read as customer messages for the provider", () =
   assert.equal(buildTitleBody("order_cancelled", { by: "timeout" }, "ar").body, "تم إلغاء هذا الطلب");
 });
 
+test("movement states render in both languages", () => {
+  assert.deepEqual(buildTitleBody("order_provider_stationary", { minutes: 12 }, "ar"), {
+    title: "المزوّد واقف في مكانه",
+    body: "موقع المزوّد مش بيتحرك من 12 دقيقة. تقدر تتصل بيه تطمن أو تستنى شوية.",
+  });
+  assert.deepEqual(buildTitleBody("order_provider_stationary", { minutes: 12 }, "en"), {
+    title: "The provider has stopped",
+    body:
+      "The provider's location has not moved for 12 minutes. You can call them or wait a little longer.",
+  });
+
+  assert.deepEqual(buildTitleBody("order_provider_wandering", {}, "ar"), {
+    title: "المزوّد مش بيقرب منك",
+    body:
+      "المزوّد بيتحرك لكنه مش بيقرب من موقعك. تقدر تتصل بيه أو تلغي الطلب وتختار مزوّد تاني.",
+  });
+  assert.deepEqual(buildTitleBody("order_provider_wandering", {}, "en"), {
+    title: "The provider is not getting closer",
+    body:
+      "The provider is moving but not towards your location. Call them, or cancel the order and choose another provider.",
+  });
+
+  assert.deepEqual(buildTitleBody("order_stationary_reminder", { minutes: 9 }, "ar"), {
+    title: "العميل مستني — لسه واقف في مكانك؟",
+    body: "موقعك مش بيتحرك من 9 دقيقة والطلب لسه شغال. حرّك العربية أو اتصل بالعميل تطمنه.",
+  });
+  assert.deepEqual(buildTitleBody("order_stationary_reminder", { minutes: 9 }, "en"), {
+    title: "The customer is waiting — still parked?",
+    body:
+      "Your location has not moved for 9 minutes and the order is still active. Start moving or call the customer.",
+  });
+
+  assert.deepEqual(buildTitleBody("order_route_reminder", {}, "ar"), {
+    title: "تأكد إنك رايح للعميل",
+    body: "تحركك مش بيقرّبك من موقع العميل. راجع الاتجاه قبل ما المشوار يطول.",
+  });
+  assert.deepEqual(buildTitleBody("order_route_reminder", {}, "en"), {
+    title: "Check your route to the customer",
+    body:
+      "Your movement is not getting you closer to the customer. Check the route before the trip takes longer.",
+  });
+});
+
 test("rating_received with and without value (including 0)", () => {
   assert.deepEqual(buildTitleBody("rating_received", { rating: 4 }, "ar"), {
     title: "تقييم جديد",
@@ -312,6 +355,25 @@ test("price revision types render the amounts in both languages", () => {
   assert.deepEqual(buildTitleBody("price_change_continued", { price: 200 }, "en"), {
     title: "Provider will continue",
     body: "The provider confirmed they will continue at the original price of 200 EGP",
+  });
+});
+
+test("support_reply: subject in both languages, no-subject fallback", () => {
+  assert.deepEqual(buildTitleBody("support_reply", { subject: "مشكلة في الطلب" }, "ar"), {
+    title: "رد على تذكرتك",
+    body: "ردّت الإدارة على تذكرتك «مشكلة في الطلب». اضغط لعرض الرد.",
+  });
+  assert.deepEqual(buildTitleBody("support_reply", { subject: "Order issue" }, "en"), {
+    title: "Reply to your ticket",
+    body: "The team replied to your ticket “Order issue”. Tap to see the reply.",
+  });
+  assert.deepEqual(buildTitleBody("support_reply", {}, "ar"), {
+    title: "رد على تذكرتك",
+    body: "ردّت الإدارة على تذكرتك. اضغط لعرض الرد.",
+  });
+  assert.deepEqual(buildTitleBody("support_reply", {}, "en"), {
+    title: "Reply to your ticket",
+    body: "The team replied to your ticket. Tap to see the reply.",
   });
 });
 

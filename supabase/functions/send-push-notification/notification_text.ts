@@ -50,6 +50,14 @@
 //                   body  → notificationBodyOrderLocationRequired
 //   order_cancel_pending    title → notificationTitleOrderCancelPending
 //                   body  → notificationBodyOrderCancelPending
+//   order_provider_stationary title → notificationTitleOrderProviderStationary
+//                   body  → notificationBodyOrderProviderStationary (metadata.minutes)
+//   order_provider_wandering title → notificationTitleOrderProviderWandering
+//                   body  → notificationBodyOrderProviderWandering
+//   order_stationary_reminder title → notificationTitleOrderStationaryReminder
+//                   body  → notificationBodyOrderStationaryReminder (metadata.minutes)
+//   order_route_reminder title → notificationTitleOrderRouteReminder
+//                   body  → notificationBodyOrderRouteReminder
 //   sos_request     title → notificationTitleSosRequest
 //                   body  → notificationBodySosRequest
 //   sos_accepted    title → notificationTitleSosAccepted
@@ -66,6 +74,9 @@
 //   report_reviewed title → notificationTitleReportReviewed
 //                   body  → notificationBodyReportReviewedConfirmed
 //                           / notificationBodyReportReviewedDismissed (metadata.decision)
+//   support_reply   title → notificationTitleSupportReply
+//                   body  → notificationBodySupportReply (metadata.subject)
+//                           / notificationBodySupportReplyNoSubject
 //   broadcast       title → metadata.title_en (en) / metadata.title, fallback "Notification"/"إشعار"
 //                   body  → metadata.body_en (en) / metadata.body
 //   default         title → notificationTitleDefault
@@ -277,6 +288,39 @@ export function buildTitleBody(
           ? "We have not received a location update from you for 15 minutes. Open the app now before the customer cancels."
           : "لم يصلنا تحديث لموقعك منذ 15 دقيقة. افتح التطبيق الآن قبل أن يلغي العميل الطلب.",
       };
+    // تحليل حركة المزوّد: الحالة تُحسب في كرون الخادم، والنص يخبر ولا يحكم.
+    case "order_provider_stationary": {
+      const minutes = metadata["minutes"] ?? 0;
+      return {
+        title: en ? "The provider has stopped" : "المزوّد واقف في مكانه",
+        body: en
+          ? `The provider's location has not moved for ${minutes} minutes. You can call them or wait a little longer.`
+          : `موقع المزوّد مش بيتحرك من ${minutes} دقيقة. تقدر تتصل بيه تطمن أو تستنى شوية.`,
+      };
+    }
+    case "order_provider_wandering":
+      return {
+        title: en ? "The provider is not getting closer" : "المزوّد مش بيقرب منك",
+        body: en
+          ? "The provider is moving but not towards your location. Call them, or cancel the order and choose another provider."
+          : "المزوّد بيتحرك لكنه مش بيقرب من موقعك. تقدر تتصل بيه أو تلغي الطلب وتختار مزوّد تاني.",
+      };
+    case "order_stationary_reminder": {
+      const minutes = metadata["minutes"] ?? 0;
+      return {
+        title: en ? "The customer is waiting — still parked?" : "العميل مستني — لسه واقف في مكانك؟",
+        body: en
+          ? `Your location has not moved for ${minutes} minutes and the order is still active. Start moving or call the customer.`
+          : `موقعك مش بيتحرك من ${minutes} دقيقة والطلب لسه شغال. حرّك العربية أو اتصل بالعميل تطمنه.`,
+      };
+    }
+    case "order_route_reminder":
+      return {
+        title: en ? "Check your route to the customer" : "تأكد إنك رايح للعميل",
+        body: en
+          ? "Your movement is not getting you closer to the customer. Check the route before the trip takes longer."
+          : "تحركك مش بيقرّبك من موقع العميل. راجع الاتجاه قبل ما المشوار يطول.",
+      };
     // نجدة فورية (ونش): النصوص تطابق مفاتيح ARB حرفاً بحرف. نداء النجدة يجب
     // أن يُقرأ كطارئ فوراً: الفعل في أول سطر بلا اسم خدمة ولا سعر.
     case "sos_request":
@@ -336,6 +380,19 @@ export function buildTitleBody(
           : (confirmed
             ? "راجعت الإدارة بلاغك وتأكدت منه، وتم اتخاذ الإجراء المناسب. شكرًا لمساعدتك في الحفاظ على محور."
             : "راجعت الإدارة بلاغك ولم يتأكد وجود مخالفة تستدعي إجراءً. شكرًا لتواصلك."),
+      };
+    }
+    case "support_reply": {
+      const subject = nonEmptyString(metadata["subject"]);
+      return {
+        title: en ? "Reply to your ticket" : "رد على تذكرتك",
+        body: subject
+          ? (en
+            ? `The team replied to your ticket “${subject}”. Tap to see the reply.`
+            : `ردّت الإدارة على تذكرتك «${subject}». اضغط لعرض الرد.`)
+          : (en
+            ? "The team replied to your ticket. Tap to see the reply."
+            : "ردّت الإدارة على تذكرتك. اضغط لعرض الرد."),
       };
     }
     case "broadcast": {
