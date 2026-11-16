@@ -445,6 +445,30 @@ const ROLE_LABEL: Record<string, string> = {
   provider: 'مقدم خدمة',
 };
 
+// تقييمات ذكية: التقييم الحقيقي يُنشر فورًا، والمشكوك ينتظر قرارًا هنا.
+const RATING_STATUS: Record<string, { label: string; cls: string }> = {
+  pending: { label: 'بانتظار المراجعة', cls: 'st-pending' },
+  approved: { label: 'معتمد', cls: 'st-completed' },
+  rejected: { label: 'مرفوض', cls: 'st-rejected' },
+};
+
+const RATING_REASON_LABEL: Record<string, string> = {
+  short_order: 'مدة الطلب قصيرة جدًا',
+  implausible_movement: 'حركة غير منطقية للمزوّد',
+  new_account: 'حساب عميل جديد',
+  rating_burst: 'تقييمات متعددة في يوم',
+  repeat_rating: 'تقييم متكرر لنفس المزوّد',
+  comment_link: 'التعليق فيه رابط/أرقام',
+};
+
+const ratingsState = {
+  page: 1,
+  pageSize: 20,
+  status: 'pending' as string,
+  totalPages: 1,
+  total: 0,
+};
+
 // ---------------------------------------------------------------------------
 // Navigation helper: تبديل الصفحة مع تمرير فلاتر (يُعاد تحميل الصفحة الهدف
 // داخل nav-click handler — لذلك ضبط state هنا يكفي، القيم تظهر في الأدوات).
@@ -488,6 +512,7 @@ function showDashboard() {
         <button class="nav-item" data-view="activity">${ICONS.chart}<span>نشاط المستخدمين</span></button>
         <button class="nav-item" data-view="orders">${ICONS.clipboard}<span>الطلبات</span></button>
         <button class="nav-item" data-view="reports">${ICONS.flag}<span>الشكاوى المرتبطة بالطلبات</span></button>
+        <button class="nav-item" data-view="ratings">${ICONS.star}<span>التقييمات</span></button>
         <button class="nav-item" data-view="bans">${ICONS.shield}<span>سجل الحظر</span></button>
         <button class="nav-item" data-view="messages">${ICONS.bell}<span>الرسائل والإشعارات</span></button>
         <button class="nav-item" data-view="support">${ICONS.headset}<span>الدعم والشكاوى</span></button>
@@ -508,6 +533,7 @@ function showDashboard() {
       <section class="view hidden" id="view-activity"></section>
       <section class="view hidden" id="view-orders"></section>
       <section class="view hidden" id="view-reports"></section>
+      <section class="view hidden" id="view-ratings"></section>
       <section class="view hidden" id="view-bans"></section>
       <section class="view hidden" id="view-messages"></section>
       <section class="view hidden" id="view-support"></section>
@@ -536,6 +562,7 @@ function showDashboard() {
     activity: renderActivity,
     orders: renderOrders,
     reports: (el) => void renderReports(el),
+    ratings: (el) => void renderRatings(el),
     bans: renderBans,
     messages: renderMessages,
     support: (el) => void renderSupport(el),
@@ -2156,6 +2183,239 @@ async function openReportDrawer(r: any, v: HTMLElement) {
         window.alert(e?.message ?? 'خطأ');
         btn.removeAttribute('disabled');
       }
+    }
+  });
+}
+
+let currentRatingRows: any[] = [];
+
+function ratingReasonChips(reasons: any): string {
+  const list = Array.isArray(reasons) ? reasons : [];
+  if (!list.length) return '<span class="muted small">لا إشارات</span>';
+  return list
+    .map(
+      (r: any) =>
+        `<span class="badge st-pending">${esc(RATING_REASON_LABEL[String(r)] ?? String(r))}</span>`
+    )
+    .join(' ');
+}
+
+function fmtDuration(seconds: any): string {
+  const s = Number(seconds ?? 0);
+  if (!Number.isFinite(s) || s <= 0) return '—';
+  const mins = Math.round(s / 60);
+  if (mins < 60) return `${mins} دقيقة`;
+  const h = Math.floor(mins / 60);
+  return `${h} س ${mins % 60} د`;
+}
+
+function fmtMeters(m: any): string {
+  const v = Number(m ?? 0);
+  if (!Number.isFinite(v) || v <= 0) return '—';
+  return v >= 1000 ? `${(v / 1000).toFixed(1)} كم` : `${Math.round(v)} م`;
+}
+
+function renderRatings(v: HTMLElement) {
+  v.innerHTML = `
+    <h1 class="view-title">${ICONS.star} التقييمات</h1>
+    <div class="panel">
+      <div class="sub">التقييم الحقيقي يُنشر فورًا. أي تقييم فيه إشارة شك (مدة قصيرة جدًا، حساب جديد، تقييمات متتالية، رابط في التعليق…) يقف هنا — لا يظهر ولا يدخل المتوسط ولا يوصل للمزوّد أي إشعار حتى تقرر.</div>
+      <div class="toolbar">
+        <select id="rt-status">
+          ${[
+            { k: 'pending', l: 'بانتظار المراجعة' },
+            { k: 'approved', l: 'معتمدة' },
+            { k: 'rejected', l: 'مرفوضة' },
+            { k: 'all', l: 'الكل' },
+          ]
+            .map(
+              (o) =>
+                `<option value="${o.k}" ${ratingsState.status === o.k ? 'selected' : ''}>${o.l}</option>`
+            )
+            .join('')}
+        </select>
+        <button id="rt-apply">عرض</button>
+        <button class="secondary" id="rt-refresh">${ICONS.refresh} تحديث</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>الحالة</th><th>التقييم</th><th>العميل</th><th>المزوّد</th>
+          <th>الإشارات</th><th>المدة</th><th>التتبع</th><th>الوقت</th>
+        </tr></thead>
+        <tbody id="rt-rows"><tr><td class="muted">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="secondary" id="rt-prev">${ICONS.chevronL}</button>
+        <span class="info" id="rt-pageinfo"></span>
+        <button class="secondary" id="rt-next">${ICONS.chevronR}</button>
+      </div>
+    </div>`;
+
+  (v.querySelector('#rt-apply') as HTMLButtonElement).onclick = () => {
+    ratingsState.status = (v.querySelector('#rt-status') as HTMLSelectElement).value;
+    ratingsState.page = 1;
+    loadRatings(v);
+  };
+  (v.querySelector('#rt-prev') as HTMLButtonElement).onclick = () => {
+    if (ratingsState.page > 1) {
+      ratingsState.page--;
+      loadRatings(v);
+    }
+  };
+  (v.querySelector('#rt-next') as HTMLButtonElement).onclick = () => {
+    if (ratingsState.page < ratingsState.totalPages) {
+      ratingsState.page++;
+      loadRatings(v);
+    }
+  };
+  (v.querySelector('#rt-refresh') as HTMLButtonElement).onclick = () => loadRatings(v);
+
+  loadRatings(v);
+}
+
+async function loadRatings(v: HTMLElement) {
+  const rows = v.querySelector('#rt-rows') as HTMLElement;
+  rows.innerHTML = '<tr><td class="muted">جارٍ التحميل…</td></tr>';
+  try {
+    const data: any[] = await rpcSilent('admin_list_rating_reviews', {
+      p_status: ratingsState.status,
+      p_page: ratingsState.page,
+      p_page_size: ratingsState.pageSize,
+    });
+    ratingsState.total = Number(data[0]?.total_count ?? 0);
+    ratingsState.totalPages = Math.max(1, Math.ceil(ratingsState.total / ratingsState.pageSize));
+    currentRatingRows = data;
+
+    if (!data.length) {
+      rows.innerHTML = '<tr><td class="muted">لا تقييمات في هذه الحالة</td></tr>';
+    } else {
+      rows.innerHTML = data
+        .map((r, idx) => {
+          const st = RATING_STATUS[r.review_status] ?? { label: r.review_status, cls: '' };
+          const stars = Math.max(0, Math.min(5, Number(r.rating) || 0));
+          return `<tr data-rtidx="${idx}">
+            <td><span class="badge ${st.cls}">${esc(st.label)}</span></td>
+            <td class="small" dir="ltr">${'★'.repeat(stars)}</td>
+            <td>${esc(r.owner_name ?? '—')}</td>
+            <td>${esc(r.provider_name ?? '—')}</td>
+            <td>${ratingReasonChips(r.review_reasons)}</td>
+            <td class="small muted">${esc(fmtDuration(r.order_duration_seconds))}</td>
+            <td class="small muted">${esc(String(r.tracking_points ?? 0))} نقطة</td>
+            <td class="small muted">${esc(fmt(r.rating_created_at))}</td>
+          </tr>`;
+        })
+        .join('');
+      rows.querySelectorAll('tr[data-rtidx]').forEach((tr) => {
+        (tr as HTMLElement).onclick = () =>
+          void openRatingDrawer(
+            currentRatingRows[Number((tr as HTMLElement).dataset.rtidx)],
+            v
+          );
+      });
+    }
+    (v.querySelector('#rt-pageinfo') as HTMLElement).textContent =
+      `صفحة ${ratingsState.page} من ${ratingsState.totalPages} — إجمالي ${ratingsState.total}`;
+  } catch (e: any) {
+    rows.innerHTML = `<tr><td class="muted">${esc(e?.message ?? 'خطأ')}</td></tr>`;
+  }
+}
+
+function openRatingDrawer(r: any, v: HTMLElement) {
+  const overlay = document.getElementById('drawer-overlay') as HTMLElement;
+  const drawer = document.getElementById('drawer') as HTMLElement;
+  overlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  overlay.onclick = (ev) => {
+    if (ev.target === overlay) closeDrawer();
+  };
+
+  const st = RATING_STATUS[r.review_status] ?? { label: r.review_status, cls: '' };
+  const isPending = r.review_status === 'pending';
+
+  drawer.innerHTML = `
+    <div class="drawer-head">
+      <div>
+        <h2>${ICONS.star} تقييم ${Number(r.rating) || 0}/5</h2>
+        <div class="drawer-sub">
+          <span class="badge ${st.cls}">${esc(st.label)}</span>
+          <span class="badge">${esc(r.service_name_ar ?? r.service_type_id ?? '—')}</span>
+        </div>
+      </div>
+      <button class="secondary icon-btn" id="drawer-close">${ICONS.x}</button>
+    </div>
+    <div class="drawer-body">
+      <div class="panel">
+        <h3>${ICONS.star} الإشارات المرصودة</h3>
+        <div class="list-item">${ratingReasonChips(r.review_reasons)}</div>
+        <dl class="kv">
+          <dt>العميل</dt><dd>${esc(r.owner_name ?? '—')}</dd>
+          <dt>المزوّد</dt><dd>${esc(r.provider_name ?? '—')}</dd>
+          <dt>مدة الطلب</dt><dd>${esc(fmtDuration(r.order_duration_seconds))}</dd>
+          <dt>نقاط تتبع المزوّد</dt><dd>${esc(String(r.tracking_points ?? 0))}</dd>
+          <dt>مسافة التحرك</dt><dd>${esc(fmtMeters(r.moved_meters))}</dd>
+          <dt>وقت التقييم</dt><dd>${esc(fmt(r.rating_created_at))}</dd>
+          <dt>الطلب</dt><dd dir="ltr" class="tiny muted">${esc(String(r.order_id ?? '').slice(0, 8))}…</dd>
+        </dl>
+      </div>
+
+      <div class="panel">
+        <h3>${ICONS.flag} تعليق العميل</h3>
+        <div class="list-item">${esc(r.comment ?? 'بدون تعليق')}</div>
+      </div>
+
+      ${
+        isPending
+          ? `
+        <h3>${ICONS.shield} قرارك</h3>
+        <input type="text" id="rt-note" placeholder="ملاحظة داخلية (اختياري — تُسجَّل في سجل التدقيق)" />
+        <div class="actions-row">
+          <button data-action="approve">اعتماد ونشر التقييم</button>
+          <button class="danger" data-action="reject">رفض التقييم</button>
+        </div>
+        <span class="muted small">الاعتماد ينشر التقييم ويدخله المتوسط ويُرسل إشعارًا للمزوّد. الرفض لا ينشره ولا يُعلم أحدًا.</span>`
+          : `<div class="sub">تم اتخاذ القرار — التقييم ${r.review_status === 'approved' ? 'منشور' : 'مرفوض وغير منشور'}.</div>`
+      }
+    </div>`;
+
+  (drawer.querySelector('#drawer-close') as HTMLButtonElement).onclick = closeDrawer;
+
+  drawer.querySelector('.drawer-body')!.addEventListener('click', async (ev) => {
+    const btn = (ev.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action !== 'approve' && action !== 'reject') return;
+
+    const noteEl = drawer.querySelector('#rt-note') as HTMLInputElement | null;
+    const note = noteEl?.value.trim() || null;
+
+    if (action === 'approve') {
+      if (
+        !window.confirm(
+          'اعتماد هذا التقييم ونشره؟\n\n• هيظهر في ملف المزوّد وداخل المتوسط\n• هيوصله إشعار بالتقييم'
+        )
+      )
+        return;
+    } else if (
+      !window.confirm(
+        'رفض هذا التقييم؟\n\n• مش هينشر ومش هيدخل المتوسط\n• مش هيوصل للمزوّد أي إشعار'
+      )
+    ) {
+      return;
+    }
+
+    btn.setAttribute('disabled', 'true');
+    try {
+      await rpcSilent('admin_decide_rating', {
+        p_rating_id: r.rating_id,
+        p_decision: action,
+        p_note: note,
+      });
+      window.alert(action === 'approve' ? 'تم اعتماد التقييم ونشره.' : 'تم رفض التقييم.');
+      closeDrawer();
+      loadRatings(v);
+    } catch (e: any) {
+      window.alert(e?.message ?? 'خطأ');
+      btn.removeAttribute('disabled');
     }
   });
 }
