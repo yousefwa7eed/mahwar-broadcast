@@ -1,4 +1,29 @@
+# mahwar.app — public marketing and legal pages.
+# Everything here is public and indexable; no path is disallowed.
+
 User-agent: *
+Allow: /
+
+# Search engines and AI answer engines, listed explicitly so the policy stays readable.
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Applebot
 Allow: /
 
 Sitemap: https://mahwar.app/sitemap.xml

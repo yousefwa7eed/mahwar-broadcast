@@ -16,9 +16,113 @@
 <meta property="og:title" content="Mahwar — Roadside help, and the choice stays with you">
 <meta property="og:description" content="An Egyptian platform connecting car owners with the nearest roadside-assistance providers: you request, providers bid a price, and you choose.">
 <meta property="og:url" content="https://mahwar.app/en/">
-<meta property="og:image" content="https://mahwar.app/assets/icon.png">
+<meta property="og:image" content="https://mahwar.app/assets/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mahwar — roadside assistance, and the choice stays with you">
 <meta property="og:locale" content="en_US">
-<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:locale:alternate" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mahwar — Roadside help, and the choice stays with you">
+<meta name="twitter:description" content="An Egyptian platform connecting car owners with the nearest roadside-assistance providers. You request, providers bid a price, and you choose.">
+<meta name="twitter:image" content="https://mahwar.app/assets/og-1200x630.png">
+<link rel="stylesheet" href="/assets/site.css?v=20261118">
+<link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=20261118">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://mahwar.app/#organization",
+      "name": "Mahwar",
+      "alternateName": "محور",
+      "url": "https://mahwar.app/",
+      "logo": "https://mahwar.app/assets/icon.png",
+      "description": "An Egyptian platform connecting car owners with the nearest roadside-assistance providers: towing, battery, tyres, fuel and mechanics.",
+      "areaServed": { "@type": "Country", "name": "Egypt" },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "support@mahwar.app",
+        "contactType": "customer support",
+        "availableLanguage": ["ar", "en"]
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://mahwar.app/#website",
+      "url": "https://mahwar.app/",
+      "name": "Mahwar",
+      "alternateName": "محور",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://mahwar.app/#organization" }
+    },
+    {
+      "@type": "Service",
+      "name": "Roadside assistance",
+      "serviceType": ["Towing", "Battery & electrical", "Tire services", "Fuel delivery", "Emergency mechanic"],
+      "provider": { "@id": "https://mahwar.app/#organization" },
+      "areaServed": { "@type": "Country", "name": "Egypt" },
+      "availableChannel": { "@type": "ServiceChannel", "serviceUrl": "https://mahwar.app/en/" }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://mahwar.app/en/#faq",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I request roadside help from Mahwar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the app, choose the type of fault, and set your car's location on the map. The request reaches nearby providers and written price offers come back for you to compare and choose from."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Mahwar take a commission?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Mahwar takes no percentage of the request value, and payment happens directly between the car owner and the service provider."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can the price change after I accept it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The accepted price binds both sides. If the job turns out to need more, the provider requests a price revision with a stated reason, and you accept or decline."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will the provider see my phone number?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not until you confirm the request, and only for its execution, through the contact screen inside the request."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who is responsible for service quality?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Mahwar is a technical intermediary between the two sides. Execution and quality are the responsibility of the provider you chose, and the post-completion rating builds their reputation on the platform."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the app available on the stores?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The app is currently in development; download links will be published on this page once available."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -90,6 +194,61 @@
           <span>Your data is never sold or used for advertising</span>
         </li>
       </ul>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">What Mahwar is</span>
+        <h2>Your car broke down? Mahwar connects you with someone who actually helps — and you choose who.</h2>
+        <p>An Egyptian roadside-assistance platform, from the moment a request is posted to the rating after completion, with every step recorded inside it.</p>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-copy">
+          <p>
+            When your car breaks down, the problem isn't that there's no tow truck in the country —
+            it's that you don't know who is near you, what it costs, or whom the agreement binds.
+            Usually you ask in a group, wait for a reply, and agree on a number over the phone with
+            nothing on record.
+          </p>
+          <p>
+            Mahwar changes the order: you post your request once with your location and the type of
+            fault, nearby providers send <strong>a written price offer</strong> with the service
+            details, and you compare and choose. Once you accept an offer, the price is fixed for
+            both sides, and the request is recorded step by step through arrival and rating.
+          </p>
+          <p>
+            Mahwar is not a tow company and not a brokerage. We're a technology platform connecting
+            the two sides, and payment happens directly between you and the provider. Our job is to
+            keep the offer clear, the price known before work starts, your number private, and
+            ratings genuine.
+          </p>
+        </div>
+
+        <aside class="about-facts">
+          <h3>What sets Mahwar apart</h3>
+          <ul>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>Price before work.</strong> The provider sends the offer and you accept it. No verbal number that changes afterwards.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>No commission.</strong> Mahwar takes no percentage of the request value.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>Your number stays private.</strong> It is only revealed to the provider after you confirm, and for the duration of the job.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>A recorded history.</strong> Offer, acceptance, arrival and completion — every step is logged in the request.</span>
+            </li>
+          </ul>
+        </aside>
+      </div>
     </div>
   </section>
 
@@ -195,6 +354,87 @@
     </div>
   </section>
 
+  <section class="section" id="services">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Services</span>
+        <h2>Five services covering the most common breakdowns</h2>
+        <p>You choose the type of fault when you post, so the offer comes from a provider specialised in it.</p>
+      </div>
+
+      <div class="service-grid">
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V9h9v8"/><path d="M12 12h4l4 3v2h-8"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg></span>
+          <h3>Towing</h3>
+          <p>Car stuck and not moving? A tow truck comes to you and moves it to the nearest workshop safely.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="16" height="8" rx="2"/><path d="M20.5 11v2"/><path d="M13 10l-3 4h3l-2 3"/></svg></span>
+          <h3>Battery &amp; electrical</h3>
+          <p>Flat battery or electrical fault? Jump-start, charging, or an on-site battery replacement.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5"/><path d="M12 18.5V21"/></svg></span>
+          <h3>Tire services</h3>
+          <p>Puncture or blown tyre? Repair and replacement on the road, without towing the car.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6a2 2 0 0 1 2-2h5v16"/><path d="M3 20h11"/><path d="M11 9h4l3 3v5a2 2 0 0 1-2 2h-1"/><path d="M7 8h2"/></svg></span>
+          <h3>Fuel delivery</h3>
+          <p>Ran out mid-journey? Fuel delivered to your location so you can carry on.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3a5 5 0 0 0-4.6 7L3 17.4V21h3.6l7.4-7.4A5 5 0 0 0 21 9l-3 1-2-2z"/></svg></span>
+          <h3>Emergency mechanic</h3>
+          <p>Simple mechanical faults fixed on the spot before you need a tow.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="coverage" data-coverage>
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Coverage</span>
+        <h2>Real providers on the map</h2>
+        <p>Each dot is a registered provider who set a workshop location. Locations are approximate at area level — never a live position, and no phone numbers on the map.</p>
+      </div>
+
+      <div class="coverage">
+        <div class="coverage-map">
+          <div class="map-canvas" data-map-canvas role="img"
+               aria-label="Map of Egypt with registered provider workshop locations"></div>
+          <p class="map-status" data-map-status hidden></p>
+        </div>
+
+        <div class="coverage-side">
+          <div class="stats-row">
+            <div class="stat">
+              <strong data-stat="completed_orders">19</strong>
+              <span>completed requests</span>
+            </div>
+            <div class="stat">
+              <strong data-stat="ratings_count">6</strong>
+              <span>verified ratings</span>
+            </div>
+            <div class="stat">
+              <strong data-stat="services_count">5</strong>
+              <span>roadside services</span>
+            </div>
+          </div>
+
+          <ul class="provider-list" data-provider-list hidden></ul>
+
+          <p class="coverage-note">
+            Locations shown are the workshop locations providers set themselves, displayed rounded
+            to the area. Mahwar does not show live positions or phone numbers on this page.
+          </p>
+          <a class="btn btn-primary" href="/en/support">Join as a service provider</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="principles">
     <div class="container">
       <div class="section-head">
@@ -220,6 +460,77 @@
           <p>The least data possible, no selling and no advertising, and the owner's number reaches the provider only after the request is confirmed.</p>
           <a href="/en/legal#phone-privacy">Details and clause reference</a>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="app">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">The app</span>
+        <h2>Mahwar on Android and iOS</h2>
+        <p>The app is currently in development. As soon as it lands on the stores, the download links will appear here.</p>
+      </div>
+
+      <div class="store-grid">
+        <div class="store-card">
+          <span class="store-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3.2c-.3.3-.5.7-.5 1.3v15c0 .6.2 1 .5 1.3l8.4-8.8z"/><path d="M15.6 9.4 6.6 4.4l7.1 7.5z"/><path d="m17.4 10.4-2.3 2.4 2.3 2.4 2.6-1.7c.8-.5.8-1.4 0-1.9z"/><path d="m6.6 19.6 9-5-2.9-3.1z"/></svg></span>
+          <div class="store-text">
+            <span class="store-kicker">Google Play</span>
+            <strong>Android app</strong>
+          </div>
+          <span class="soon-badge">In development</span>
+        </div>
+
+        <div class="store-card">
+          <span class="store-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 1.4c0 1.1-.4 2.2-1.3 3-.9.9-2 1.4-3.2 1.3 0-1.1.5-2.2 1.3-3 .9-.9 2.1-1.4 3.2-1.3zM20.9 17.1c-.5 1.3-.8 1.8-1.5 3-1 1.6-2.4 3.5-4.1 3.5-1.5 0-1.9-1-4-1-2.1 0-2.5 1-4.1 1-1.7 0-3-1.8-4-3.3-2.8-4.4-3.1-9.5-1.1-12.2C3.6 6.2 5.9 5 8 5c1.9 0 3.5 1.1 5.2 1.1 1.6 0 2.6-1.2 5.1-1.2 1.8 0 3.8 1 5.3 2.7-4.7 2.6-3.9 9.3-2.7 9.5z"/></svg></span>
+          <div class="store-text">
+            <span class="store-kicker">App Store</span>
+            <strong>iPhone app</strong>
+          </div>
+          <span class="soon-badge">In development</span>
+        </div>
+      </div>
+
+      <p class="app-note">
+        Want to try the first build? Email
+        <a href="mailto:support@mahwar.app">support@mahwar.app</a> and we'll let you know as soon as it's available.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">FAQ</span>
+        <h2>Questions that come up before the first request</h2>
+      </div>
+
+      <div class="faq">
+        <details>
+          <summary>How do I request roadside help from Mahwar?</summary>
+          <p>Open the app, choose the type of fault, and set your car's location on the map. The request reaches nearby providers and written price offers come back for you to compare and choose from.</p>
+        </details>
+        <details>
+          <summary>Does Mahwar take a commission?</summary>
+          <p>No. Mahwar takes no percentage of the request value, and payment happens directly between the car owner and the service provider.</p>
+        </details>
+        <details>
+          <summary>Can the price change after I accept it?</summary>
+          <p>The accepted price binds both sides. If the job turns out to need more, the provider requests a price revision with a stated reason, and you accept or decline.</p>
+        </details>
+        <details>
+          <summary>Will the provider see my phone number?</summary>
+          <p>Not until you confirm the request, and only for its execution, through the contact screen inside the request.</p>
+        </details>
+        <details>
+          <summary>Who is responsible for service quality?</summary>
+          <p>Mahwar is a technical intermediary between the two sides. Execution and quality are the responsibility of the provider you chose, and the post-completion rating builds their reputation on the platform.</p>
+        </details>
+        <details>
+          <summary>Is the app available on the stores?</summary>
+          <p>The app is currently in development; download links will be published on this page once available.</p>
+        </details>
       </div>
     </div>
   </section>
@@ -325,5 +636,7 @@
     </div>
   </div>
 </footer>
+<script src="/assets/vendor/leaflet/leaflet.js?v=20261118" defer></script>
+<script src="/assets/site-map.js?v=20261118" defer></script>
 </body>
 </html>

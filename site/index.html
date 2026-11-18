@@ -16,9 +16,113 @@
 <meta property="og:title" content="محور — مساعدة على الطريق، والاختيار بيدك">
 <meta property="og:description" content="منصة مصرية تربط مالكي السيارات بأقرب مزوّدي المساعدة على الطريق: أنت تطلب، والمزوّدون يعرضون سعرهم، وأنت تختار.">
 <meta property="og:url" content="https://mahwar.app/">
-<meta property="og:image" content="https://mahwar.app/assets/icon.png">
+<meta property="og:image" content="https://mahwar.app/assets/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="محور — مساعدة على الطريق والاختيار بيدك">
 <meta property="og:locale" content="ar_EG">
-<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="محور — مساعدة على الطريق، والاختيار بيدك">
+<meta name="twitter:description" content="منصة مصرية تربط مالكي السيارات بأقرب مزوّدي المساعدة على الطريق. أنت تطلب، والمزوّدون يعرضون سعرهم، وأنت تختار.">
+<meta name="twitter:image" content="https://mahwar.app/assets/og-1200x630.png">
+<link rel="stylesheet" href="/assets/site.css?v=20261118">
+<link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=20261118">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://mahwar.app/#organization",
+      "name": "محور",
+      "alternateName": "Mahwar",
+      "url": "https://mahwar.app/",
+      "logo": "https://mahwar.app/assets/icon.png",
+      "description": "منصة مصرية تربط مالكي السيارات بأقرب مزوّدي المساعدة على الطريق: ونش وسحب، بطارية، إطارات، وقود، وميكانيكا.",
+      "areaServed": { "@type": "Country", "name": "مصر" },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "support@mahwar.app",
+        "contactType": "customer support",
+        "availableLanguage": ["ar", "en"]
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://mahwar.app/#website",
+      "url": "https://mahwar.app/",
+      "name": "محور",
+      "alternateName": "Mahwar",
+      "inLanguage": "ar",
+      "publisher": { "@id": "https://mahwar.app/#organization" }
+    },
+    {
+      "@type": "Service",
+      "name": "مساعدة على الطريق",
+      "serviceType": ["سحب وونش", "بطاريات وكهرباء", "خدمات الإطارات", "تزويد وقود", "ميكانيكي طوارئ"],
+      "provider": { "@id": "https://mahwar.app/#organization" },
+      "areaServed": { "@type": "Country", "name": "مصر" },
+      "availableChannel": { "@type": "ServiceChannel", "serviceUrl": "https://mahwar.app/" }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://mahwar.app/#faq",
+      "inLanguage": "ar",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "إزاي أطلب مساعدة على الطريق من محور؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "بتفتح التطبيق، تختار نوع العطل، وتحدد موقع العربية على الخريطة. الطلب بيوصل للمزوّدين القريبين، وبيتصلك عروض أسعار مكتوبة تقارنها وتختار منها."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "هل محور بتاخد عمولة على الطلب؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "لا. محور مش بتاخد نسبة من قيمة الطلب، والدفع بيتم مباشرة بين مالك السيارة ومزوّد الخدمة."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "هل السعر ممكن يتغير بعد ما أوافق؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "السعر المعتمد ملزم للطرفين. لو ظهر إن الشغل يحتاج حاجة زيادة، المزوّد بيطلب تعديل سعر بسبب واضح، وأنت اللي توافق أو ترفض."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "هل رقم تليفوني بيظهر للمزوّد؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "رقمك ما بيظهرش غير بعد تأكيد الطلب، ولغرض تنفيذه فقط، ومن خلال شاشة التواصل داخل الطلب."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "مين المسؤول عن جودة الخدمة؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "محور وسيط تقني بين الطرفين. التنفيذ والجودة مسؤولية المزوّد اللي اخترته، والتقييم بعد الإتمام بيبني سمعته على المنصة."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "التطبيق متاح على المتاجر؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "التطبيق تحت التطوير حاليًا، وروابط التحميل هتتنشر على هذه الصفحة أول ما تتاح."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
@@ -90,6 +194,59 @@
           <span>بياناتك لا تُباع ولا تُستخدم في الإعلانات</span>
         </li>
       </ul>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">ما هو محور</span>
+        <h2>عربيتك تعطّل؟ محور بيوصّلك بحد يساعدك فعلًا — وأنت اللي تختار مين.</h2>
+        <p>منصة مصرية للمساعدة على الطريق، من لحظة نشر الطلب لحد التقييم بعد الإتمام، وكل خطوة موثّقة جواها.</p>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-copy">
+          <p>
+            لما العربية تعطّل على الطريق، المشكلة مش إن مفيش ونش في البلد — المشكلة إنك مش عارف
+            مين قريب منك، ولا السعر كام، ولا الاتفاق ملزم لمين. غالبًا بتسأل في جروب، تستنى رد،
+            وتتفق على رقم في التليفون من غير أي إثبات.
+          </p>
+          <p>
+            محور بتغيّر الترتيب: بتنشر طلبك مرة واحدة بموقعك ونوع العطل، والمزوّدون القريبون منك
+            بيبعتوا <strong>عرض سعر مكتوب</strong> بتفاصيل الخدمة، وأنت بتقارن وتختار. أول ما
+            توافق على عرض، السعر يثبت على الطرفين، والطلب يبدأ يتوثّق خطوة بخطوة لحد الاستلام
+            والتقييم.
+          </p>
+          <p>
+            محور مش شركة ونش ومش مكتب وساطة. إحنا منصة تقنية تربط الطرفين، والدفع بيتم مباشرة
+            بينك وبين المزوّد. دورنا إننا نخلي العرض واضح، والسعر معروف قبل التنفيذ، ورقمك
+            محمي، والتقييم حقيقي.
+          </p>
+        </div>
+
+        <aside class="about-facts">
+          <h3>اللي بيميّز محور</h3>
+          <ul>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>السعر قبل الشغل.</strong> المزوّد بيبعت عرضه، وأنت بتعتمده. مفيش رقم شفهي يتغيّر بعد كده.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>بدون عمولة.</strong> محور مش بتاخد نسبة من قيمة الطلب.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>خصوصية رقمك.</strong> رقمك ما يظهرش للمزوّد غير بعد تأكيد الطلب، ولفترة التنفيذ بس.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span><strong>سجل موثّق.</strong> العرض والموافقة والوصول والإتمام — كل خطوة مسجّلة في الطلب.</span>
+            </li>
+          </ul>
+        </aside>
+      </div>
     </div>
   </section>
 
@@ -195,6 +352,87 @@
     </div>
   </section>
 
+  <section class="section" id="services">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">الخدمات</span>
+        <h2>خمس خدمات تغطي أشهر أعطال الطريق</h2>
+        <p>بتختار نوع العطل وقت الطلب، فالعرض بيوصلك من المزوّد المتخصص في النوع ده.</p>
+      </div>
+
+      <div class="service-grid">
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V9h9v8"/><path d="M12 12h4l4 3v2h-8"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg></span>
+          <h3>ونش وسحب</h3>
+          <p>العربية واقفة ومش بتتحرك؟ ونش يجي لك وينقلها لأقرب ورشة بأمان.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="16" height="8" rx="2"/><path d="M20.5 11v2"/><path d="M13 10l-3 4h3l-2 3"/></svg></span>
+          <h3>بطاريات وكهرباء</h3>
+          <p>بطارية فاضية أو دايرة كهرباء؟ توصيل، شحن، أو تغيير بطارية في مكانك.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5"/><path d="M12 18.5V21"/></svg></span>
+          <h3>خدمات الإطارات</h3>
+          <p>بنشر أو إطار مقطوع؟ تغيير واستصلاح على الطريق من غير ما تسحب العربية.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6a2 2 0 0 1 2-2h5v16"/><path d="M3 20h11"/><path d="M11 9h4l3 3v5a2 2 0 0 1-2 2h-1"/><path d="M7 8h2"/></svg></span>
+          <h3>تزويد وقود</h3>
+          <p>خلص البنزين في نص الطريق؟ وقود يوصلك لحد موقعك وتكمل مشوارك.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3a5 5 0 0 0-4.6 7L3 17.4V21h3.6l7.4-7.4A5 5 0 0 0 21 9l-3 1-2-2z"/></svg></span>
+          <h3>ميكانيكي طوارئ</h3>
+          <p>أعطال ميكانيكية بسيطة بتتحل في مكانها قبل ما تحتاج ونش.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="coverage" data-coverage>
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">التغطية</span>
+        <h2>مزوّدون حقيقيون على الخريطة</h2>
+        <p>كل نقطة مزوّد خدمة مسجّل حدّد موقع ورشته. الموقع تقريبي على مستوى المنطقة — مش موقع حي، ومفيش أرقام هواتف على الخريطة.</p>
+      </div>
+
+      <div class="coverage">
+        <div class="coverage-map">
+          <div class="map-canvas" data-map-canvas role="img"
+               aria-label="خريطة مصر ومواقع ورش المزوّدين المسجّلين"></div>
+          <p class="map-status" data-map-status hidden></p>
+        </div>
+
+        <div class="coverage-side">
+          <div class="stats-row">
+            <div class="stat">
+              <strong data-stat="completed_orders">19</strong>
+              <span>طلب مكتمل عبر محور</span>
+            </div>
+            <div class="stat">
+              <strong data-stat="ratings_count">6</strong>
+              <span>تقييم موثّق</span>
+            </div>
+            <div class="stat">
+              <strong data-stat="services_count">5</strong>
+              <span>خدمات على الطريق</span>
+            </div>
+          </div>
+
+          <ul class="provider-list" data-provider-list hidden></ul>
+
+          <p class="coverage-note">
+            المواقع المعروضة هي مواقع ورش المزوّدين كما حدّدوها بأنفسهم، وبتظهر مقرّبة للمنطقة.
+            محور لا تعرض مواقع حية ولا أرقام هواتف على هذه الصفحة.
+          </p>
+          <a class="btn btn-primary" href="/support">انضم كمزوّد خدمة</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="principles">
     <div class="container">
       <div class="section-head">
@@ -220,6 +458,77 @@
           <p>أقل قدر من البيانات، بلا بيع وبلا إعلانات، ورقم العميل لا يظهر للمزوّد إلا بعد تأكيد الطلب.</p>
           <a href="/legal#phone-privacy">التفاصيل ومرجع البند</a>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="app">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">التطبيق</span>
+        <h2>محور على أندرويد وiOS</h2>
+        <p>التطبيق دلوقتي تحت التطوير. أول ما ينزل على المتاجر هنحط روابط التحميل هنا.</p>
+      </div>
+
+      <div class="store-grid">
+        <div class="store-card">
+          <span class="store-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3.2c-.3.3-.5.7-.5 1.3v15c0 .6.2 1 .5 1.3l8.4-8.8z"/><path d="M15.6 9.4 6.6 4.4l7.1 7.5z"/><path d="m17.4 10.4-2.3 2.4 2.3 2.4 2.6-1.7c.8-.5.8-1.4 0-1.9z"/><path d="m6.6 19.6 9-5-2.9-3.1z"/></svg></span>
+          <div class="store-text">
+            <span class="store-kicker">Google Play</span>
+            <strong>تطبيق أندرويد</strong>
+          </div>
+          <span class="soon-badge">تحت التطوير</span>
+        </div>
+
+        <div class="store-card">
+          <span class="store-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 1.4c0 1.1-.4 2.2-1.3 3-.9.9-2 1.4-3.2 1.3 0-1.1.5-2.2 1.3-3 .9-.9 2.1-1.4 3.2-1.3zM20.9 17.1c-.5 1.3-.8 1.8-1.5 3-1 1.6-2.4 3.5-4.1 3.5-1.5 0-1.9-1-4-1-2.1 0-2.5 1-4.1 1-1.7 0-3-1.8-4-3.3-2.8-4.4-3.1-9.5-1.1-12.2C3.6 6.2 5.9 5 8 5c1.9 0 3.5 1.1 5.2 1.1 1.6 0 2.6-1.2 5.1-1.2 1.8 0 3.8 1 5.3 2.7-4.7 2.6-3.9 9.3-2.7 9.5z"/></svg></span>
+          <div class="store-text">
+            <span class="store-kicker">App Store</span>
+            <strong>تطبيق iPhone</strong>
+          </div>
+          <span class="soon-badge">تحت التطوير</span>
+        </div>
+      </div>
+
+      <p class="app-note">
+        عايز تجرّب النسخة الأولى؟ ابعتلنا على
+        <a href="mailto:support@mahwar.app">support@mahwar.app</a> وهنبلّغك أول ما تتاح.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">أسئلة شائعة</span>
+        <h2>الأسئلة اللي بتتكرر قبل أول طلب</h2>
+      </div>
+
+      <div class="faq">
+        <details>
+          <summary>إزاي أطلب مساعدة على الطريق من محور؟</summary>
+          <p>بتفتح التطبيق، تختار نوع العطل، وتحدد موقع العربية على الخريطة. الطلب بيوصل للمزوّدين القريبين، وبيتصلك عروض أسعار مكتوبة تقارنها وتختار منها.</p>
+        </details>
+        <details>
+          <summary>هل محور بتاخد عمولة على الطلب؟</summary>
+          <p>لا. محور مش بتاخد نسبة من قيمة الطلب، والدفع بيتم مباشرة بين مالك السيارة ومزوّد الخدمة.</p>
+        </details>
+        <details>
+          <summary>هل السعر ممكن يتغير بعد ما أوافق؟</summary>
+          <p>السعر المعتمد ملزم للطرفين. لو ظهر إن الشغل يحتاج حاجة زيادة، المزوّد بيطلب تعديل سعر بسبب واضح، وأنت اللي توافق أو ترفض.</p>
+        </details>
+        <details>
+          <summary>هل رقم تليفوني بيظهر للمزوّد؟</summary>
+          <p>رقمك ما بيظهرش غير بعد تأكيد الطلب، ولغرض تنفيذه فقط، ومن خلال شاشة التواصل داخل الطلب.</p>
+        </details>
+        <details>
+          <summary>مين المسؤول عن جودة الخدمة؟</summary>
+          <p>محور وسيط تقني بين الطرفين. التنفيذ والجودة مسؤولية المزوّد اللي اخترته، والتقييم بعد الإتمام بيبني سمعته على المنصة.</p>
+        </details>
+        <details>
+          <summary>التطبيق متاح على المتاجر؟</summary>
+          <p>التطبيق تحت التطوير حاليًا، وروابط التحميل هتتنشر على هذه الصفحة أول ما تتاح.</p>
+        </details>
       </div>
     </div>
   </section>
@@ -325,5 +634,7 @@
     </div>
   </div>
 </footer>
+<script src="/assets/vendor/leaflet/leaflet.js?v=20261118" defer></script>
+<script src="/assets/site-map.js?v=20261118" defer></script>
 </body>
 </html>

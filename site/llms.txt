@@ -1,0 +1,46 @@
+# محور — Mahwar
+
+> منصة مصرية للمساعدة على الطريق: مالك السيارة ينشر الطلب مرة واحدة، مزوّدو المساعدة القريبون
+> يرسلون عرض سعر مكتوب، ومالك السيارة يختار العرض الأنسب. لا عمولة على الطلب، والدفع مباشر بين
+> الطرفين. الخدمات: ونش وسحب، بطاريات وكهرباء، إطارات، تزويد وقود، وميكانيكي طوارئ.
+>
+> An Egyptian roadside-assistance platform. The car owner posts one request, nearby providers send
+> a written price offer, and the owner chooses. No commission on the request; payment is direct
+> between the two sides. Services: towing, battery & electrical, tyres, fuel delivery, emergency
+> mechanic.
+
+- الموقع الرسمي / Official site: https://mahwar.app/
+- اللغة الافتراضية: العربية (ar) — English mirror at https://mahwar.app/en/
+- نطاق الخدمة / Area served: جمهورية مصر العربية / Arab Republic of Egypt
+- حالة التطبيق / App status: تحت التطوير، ولم يُنشر على Google Play أو App Store بعد /
+  In development; not yet published on Google Play or the App Store
+
+## الصفحات — Pages
+
+- [الرئيسية](https://mahwar.app/): شرح المنصة، خدمات الطريق، خريطة المزوّدين، الأسئلة الشائعة
+- [Home (English)](https://mahwar.app/en/): platform overview, roadside services, provider map, FAQ
+- [سياسة الخصوصية](https://mahwar.app/privacy) / [Privacy Policy](https://mahwar.app/en/privacy)
+- [شروط الاستخدام](https://mahwar.app/terms) / [Terms of Use](https://mahwar.app/en/terms)
+- [معايير الاستخدام](https://mahwar.app/standards) / [Usage Standards](https://mahwar.app/en/standards)
+- [الموقف القانوني](https://mahwar.app/legal) / [Legal Stance](https://mahwar.app/en/legal)
+- [الدعم والإبلاغ](https://mahwar.app/support) / [Support & Reporting](https://mahwar.app/en/support)
+- [حذف الحساب](https://mahwar.app/delete-account) / [Delete your account](https://mahwar.app/en/delete-account)
+
+## حقائق أساسية — Key facts
+
+- محور وسيط تقني بين مالك السيارة ومزوّد الخدمة، وليست طرفًا في عقد الخدمة.
+- رقم هاتف مالك السيارة لا يظهر للمزوّد إلا بعد تأكيد الطلب.
+- السعر المعتمد قبل بدء التنفيذ ملزم للطرفين.
+- التقييمات المنشورة مرتبطة بالطلبات المكتملة.
+- الخريطة العامة تعرض مواقع ورش المزوّدين على مستوى المنطقة التقريبية، وليست مواقع حية.
+
+- Mahwar is a technical intermediary, not a party to the service contract.
+- The owner's phone number is revealed to the provider only after the request is confirmed.
+- The price accepted before work starts binds both sides.
+- Published ratings are tied to completed requests.
+- The public map shows provider workshop locations at area level, never live positions.
+
+## التواصل — Contact
+
+- support@mahwar.app — الدعم والإبلاغ / support and reporting
+- privacy@mahwar.app — طلبات الخصوصية والبيانات / privacy and data requests
