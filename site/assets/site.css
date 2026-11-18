@@ -1759,6 +1759,28 @@ html[lang='en'] .step-num {
   color: var(--ink-3);
 }
 
+.pin-qr {
+  display: flex;
+  justify-content: center;
+  width: fit-content;
+  margin: 4px auto 0;
+  padding: 6px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.pin-qr svg {
+  width: 96px;
+  height: 96px;
+  display: block;
+}
+
+.pin-popup .pin-qr-hint {
+  font-size: 10.5px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
 .map-status {
   margin: 0;
   padding: 6px 4px 2px;

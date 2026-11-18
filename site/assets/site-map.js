@@ -123,6 +123,41 @@
     return `★ ${avg.toFixed(1)} · ${count}`;
   }
 
+  /* QR target matches the app's provider deep link (lib/features/provider_profile/
+     provider_deep_link.dart): `mahwar://provider?id=<uuid>`. Read-only profile. */
+  const providerLink = (id) => `mahwar://provider?id=${encodeURIComponent(id)}`;
+
+  let qrLoading = null;
+  function loadQrLib() {
+    if (window.qrcode) return Promise.resolve();
+    if (!qrLoading) {
+      qrLoading = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '/assets/vendor/qrcode/qrcode.js?v=20261118b';
+        script.onload = () => resolve();
+        script.onerror = () => {
+          qrLoading = null;
+          reject(new Error('qrcode failed to load'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return qrLoading;
+  }
+
+  function drawQr(host, providerId) {
+    loadQrLib()
+      .then(() => {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(providerLink(providerId));
+        qr.make();
+        host.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true });
+      })
+      .catch(() => {
+        host.remove();
+      });
+  }
+
   function popupNode(p) {
     const box = document.createElement('div');
     box.className = 'pin-popup';
@@ -131,6 +166,16 @@
     const meta = document.createElement('span');
     meta.textContent = [serviceNames(p.services), ratingLabel(p)].filter(Boolean).join(' · ');
     box.append(name, meta);
+
+    if (p.provider_id) {
+      const qrHost = document.createElement('div');
+      qrHost.className = 'pin-qr';
+      const hint = document.createElement('span');
+      hint.className = 'pin-qr-hint';
+      hint.textContent = isEn ? 'Scan to open in the app' : 'امسح الكود لفتح الملف في التطبيق';
+      box.append(qrHost, hint);
+      box._qr = qrHost;
+    }
     return box;
   }
 
@@ -151,9 +196,18 @@
         popupAnchor: [0, -14],
       });
 
-      L.marker([lat, lng], { icon, title: providerName(p), alt: providerName(p) })
-        .bindPopup(popupNode(p), { closeButton: false })
+      const popup = popupNode(p);
+      const marker = L.marker([lat, lng], {
+        icon,
+        title: providerName(p),
+        alt: providerName(p),
+      })
+        .bindPopup(popup, { closeButton: false })
         .addTo(map);
+
+      marker.on('popupopen', () => {
+        if (popup._qr && !popup._qr.childElementCount) drawQr(popup._qr, p.provider_id);
+      });
 
       points.push([lat, lng]);
     });
