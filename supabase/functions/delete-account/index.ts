@@ -49,11 +49,15 @@ serve(async (req: Request) => {
 
     const userId = user.id;
 
-    // الرمز إلزامي لتأكيد الحذف.
+    // الرمز إلزامي لتأكيد الحذف، والسبب اختياري (يُحفظ للتعلّم بعد اختفاء الحساب).
     let otp: unknown;
+    let reasonCode: unknown;
+    let reasonText: unknown;
     try {
       const body = await req.json();
       otp = body?.otp;
+      reasonCode = body?.reason_code;
+      reasonText = body?.reason_text;
     } catch {
       otp = undefined;
     }
@@ -128,6 +132,46 @@ serve(async (req: Request) => {
         code: "INVALID_OTP",
         error: "Verification code is incorrect or expired",
       });
+    }
+
+    // سبب الحذف يُسجَّل في جدول مستقل (بلا اسم ولا هاتف) قبل مسح أي شيء —
+    // بعد cleanup_user_data لا يبقى ما نقرأ منه الدور. القيم غير المعروفة
+    // تُهمَل بدل إفشال الحذف بسبب حقل تحليلي.
+    const EXIT_REASON_CODES = new Set([
+      "not_using",
+      "too_expensive",
+      "bad_experience",
+      "privacy",
+      "duplicate",
+      "other",
+    ]);
+    const code =
+      typeof reasonCode === "string" && EXIT_REASON_CODES.has(reasonCode)
+        ? reasonCode
+        : null;
+    const text =
+      typeof reasonText === "string" && reasonText.trim().length > 0
+        ? reasonText.trim().slice(0, 300)
+        : null;
+
+    const { data: profileRow } = await supabaseAdmin
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const { error: feedbackError } = await supabaseAdmin
+      .from("account_deletion_feedback")
+      .insert({
+        user_id: userId,
+        role: profileRow?.role ?? null,
+        reason_code: code,
+        reason_text: text,
+        source: "self",
+      });
+    if (feedbackError) {
+      // فشل تحليلي لا يحجب الحذف — المتطلب القانوني أولًا.
+      console.error("Deletion feedback error:", feedbackError.message);
     }
 
     const { error: cleanupError } = await supabaseAdmin.rpc(

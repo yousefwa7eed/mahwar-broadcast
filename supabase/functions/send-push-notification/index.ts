@@ -342,6 +342,19 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // قنوات المنبّه: نداء النجدة والطلب الجديد للمزوّد يرنّان بأقصى أهمية وصوت
+  // منبّه (القناتان منشأتان على الجهاز في MahwarApplication.kt). الطلب الجديد
+  // يعيد الخادم إرساله كل دقيقة حتى يستجيب المزوّد (repush_pending_order_alarms).
+  const isAlarmPush =
+    notif.type === "sos_request" ||
+    (role === "provider" && notif.type === "new_order");
+  const channelId =
+    notif.type === "sos_request"
+      ? "mahwar_sos"
+      : isAlarmPush
+        ? "mahwar_new_order"
+        : "mahwar_alerts";
+
   // 4) بناء message
   const base: Record<string, unknown> = {
     notification: { title, body },
@@ -358,16 +371,21 @@ Deno.serve(async (req: Request) => {
     android: {
       priority: "HIGH",
       notification: {
-        // نداء النجدة على قناة منفصلة بأقصى أهمية (صوت + اهتزاز) حتى يرنّ
-        // حتى لو خُفّضت قناة الإشعارات العادية. القناة تُنشأ في
-        // MahwarApplication.kt على الجهاز قبل أول وصول.
-        channel_id: notif.type === "sos_request" ? "mahwar_sos" : "mahwar_alerts",
-        ...(notif.type === "sos_request"
+        channel_id: channelId,
+        ...(isAlarmPush
           ? { sound: "default", notification_priority: "PRIORITY_MAX" }
           : {}),
       },
     },
   };
+  if (isAlarmPush) {
+    // iOS: الصوت يُشغّل مع كل إعادة إرسال (تطبيق مغلق/خلفية)، والأولوية 10
+    // تسلّمه فورًا. لا نستخدم time-sensitive: تحتاج entitlement غير موجود.
+    base.apns = {
+      headers: { "apns-priority": "10" },
+      payload: { aps: { sound: "default" } },
+    };
+  }
   if (imageUrl) {
     (base.notification as Record<string, unknown>).image = imageUrl;
     const androidNotif = (base.android as Record<string, unknown>)
