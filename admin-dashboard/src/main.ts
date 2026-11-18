@@ -68,6 +68,9 @@ const ICONS = {
   chart: I('<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>'),
   headset: I('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   flag: I('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'),
+  block: I('<circle cx="12" cy="12" r="9"/><line x1="5.64" y1="5.64" x2="18.36" y2="18.36"/>'),
+  trash: I('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'),
+  pause: I('<circle cx="12" cy="12" r="9"/><line x1="10" y1="9" x2="10" y2="15"/><line x1="14" y1="9" x2="14" y2="15"/>'),
 };
 
 // ---------------------------------------------------------------------------
@@ -512,8 +515,11 @@ function showDashboard() {
         <button class="nav-item" data-view="activity">${ICONS.chart}<span>نشاط المستخدمين</span></button>
         <button class="nav-item" data-view="orders">${ICONS.clipboard}<span>الطلبات</span></button>
         <button class="nav-item" data-view="reports">${ICONS.flag}<span>الشكاوى المرتبطة بالطلبات</span></button>
+        <button class="nav-item" data-view="review-reports">${ICONS.flag}<span>بلاغات التقييمات</span></button>
         <button class="nav-item" data-view="ratings">${ICONS.star}<span>التقييمات</span></button>
         <button class="nav-item" data-view="bans">${ICONS.shield}<span>سجل الحظر</span></button>
+        <button class="nav-item" data-view="blocks">${ICONS.block}<span>حظر بين المستخدمين</span></button>
+        <button class="nav-item" data-view="frozen">${ICONS.pause}<span>الحسابات المجمّدة</span></button>
         <button class="nav-item" data-view="messages">${ICONS.bell}<span>الرسائل والإشعارات</span></button>
         <button class="nav-item" data-view="support">${ICONS.headset}<span>الدعم والشكاوى</span></button>
         <button class="nav-item" data-view="ai-reports">${ICONS.star}<span>تقارير الأسبوع</span></button>
@@ -533,8 +539,11 @@ function showDashboard() {
       <section class="view hidden" id="view-activity"></section>
       <section class="view hidden" id="view-orders"></section>
       <section class="view hidden" id="view-reports"></section>
+      <section class="view hidden" id="view-review-reports"></section>
       <section class="view hidden" id="view-ratings"></section>
       <section class="view hidden" id="view-bans"></section>
+      <section class="view hidden" id="view-blocks"></section>
+      <section class="view hidden" id="view-frozen"></section>
       <section class="view hidden" id="view-messages"></section>
       <section class="view hidden" id="view-support"></section>
       <section class="view hidden" id="view-ai-reports"></section>
@@ -562,8 +571,11 @@ function showDashboard() {
     activity: renderActivity,
     orders: renderOrders,
     reports: (el) => void renderReports(el),
+    'review-reports': (el) => renderReviewReports(el),
     ratings: (el) => void renderRatings(el),
     bans: renderBans,
+    blocks: (el) => void renderUserBlocks(el),
+    frozen: (el) => void renderFrozenAccounts(el),
     messages: renderMessages,
     support: (el) => void renderSupport(el),
     'ai-reports': (el) => renderAiReports(el),
@@ -2348,8 +2360,16 @@ function openRatingDrawer(r: any, v: HTMLElement) {
         <h3>${ICONS.star} الإشارات المرصودة</h3>
         <div class="list-item">${ratingReasonChips(r.review_reasons)}</div>
         <dl class="kv">
-          <dt>العميل</dt><dd>${esc(r.owner_name ?? '—')}</dd>
-          <dt>المزوّد</dt><dd>${esc(r.provider_name ?? '—')}</dd>
+          <dt>العميل</dt><dd>${esc(r.owner_name ?? '—')}${
+            r.owner_id
+              ? ` <button class="secondary tiny-btn" data-uid="${esc(String(r.owner_id))}">كشف حسابه</button>`
+              : ''
+          }</dd>
+          <dt>المزوّد</dt><dd>${esc(r.provider_name ?? '—')}${
+            r.provider_id
+              ? ` <button class="secondary tiny-btn" data-uid="${esc(String(r.provider_id))}">كشف حسابه</button>`
+              : ''
+          }</dd>
           <dt>مدة الطلب</dt><dd>${esc(fmtDuration(r.order_duration_seconds))}</dd>
           <dt>نقاط تتبع المزوّد</dt><dd>${esc(String(r.tracking_points ?? 0))}</dd>
           <dt>مسافة التحرك</dt><dd>${esc(fmtMeters(r.moved_meters))}</dd>
@@ -2380,6 +2400,12 @@ function openRatingDrawer(r: any, v: HTMLElement) {
   (drawer.querySelector('#drawer-close') as HTMLButtonElement).onclick = closeDrawer;
 
   drawer.querySelector('.drawer-body')!.addEventListener('click', async (ev) => {
+    const uidBtn = (ev.target as HTMLElement).closest('[data-uid]') as HTMLElement | null;
+    if (uidBtn?.dataset.uid) {
+      void openDrawer(uidBtn.dataset.uid);
+      return;
+    }
+
     const btn = (ev.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
     if (!btn) return;
     const action = btn.dataset.action;
@@ -2420,6 +2446,281 @@ function openRatingDrawer(r: any, v: HTMLElement) {
   });
 }
 
+const REVIEW_REPORT_REASON: Record<string, string> = {
+  abuse: 'سب أو إهانة',
+  spam: 'إعلان أو تكرار',
+  false_info: 'معلومات مضلّلة',
+  contact_info: 'رقم/رابط تواصل',
+  other: 'سبب آخر',
+};
+
+const REVIEW_REPORT_STATUS: Record<string, { label: string; cls: string }> = {
+  open: { label: 'قيد المراجعة', cls: 'st-pending' },
+  actioned: { label: 'تم اتخاذ إجراء', cls: 'st-confirmed' },
+  dismissed: { label: 'متجاهل', cls: 'st-cancelled' },
+};
+
+const reviewReportsState = { page: 1, pageSize: 25, status: 'open', total: 0, totalPages: 1 };
+let currentReviewReportRows: any[] = [];
+
+function renderReviewReports(v: HTMLElement) {
+  v.innerHTML = `
+    <h1 class="view-title">${ICONS.flag} بلاغات التقييمات</h1>
+    <div class="panel">
+      <div class="sub">بلاغات المستخدمين على تعليقات العملاء في ملفات المزوّدين. البلاغ يوصلك أنت فقط — صاحب التعليق والمزوّد لا يعرفان بيه. قرارك: تجاهل، حذف التعليق، تحذير، أو حظر لأي من الطرفين.</div>
+      <div class="toolbar">
+        <select id="rr-status">
+          ${[{ k: 'open', l: 'قيد المراجعة' }, { k: 'actioned', l: 'تم اتخاذ إجراء' }, { k: 'dismissed', l: 'متجاهل' }, { k: 'all', l: 'الكل' }]
+            .map((o) => `<option value="${o.k}" ${reviewReportsState.status === o.k ? 'selected' : ''}>${o.l}</option>`)
+            .join('')}
+        </select>
+        <button id="rr-apply">عرض</button>
+        <button class="secondary" id="rr-refresh">${ICONS.refresh} تحديث</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>الحالة</th><th>السبب</th><th>التعليق</th><th>صاحب التعليق</th>
+          <th>المزوّد</th><th>وقت البلاغ</th>
+        </tr></thead>
+        <tbody id="rr-rows"><tr><td class="muted">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="secondary" id="rr-prev">${ICONS.chevronL}</button>
+        <span class="info" id="rr-pageinfo"></span>
+        <button class="secondary" id="rr-next">${ICONS.chevronR}</button>
+      </div>
+    </div>`;
+
+  (v.querySelector('#rr-apply') as HTMLButtonElement).onclick = () => {
+    reviewReportsState.status = (v.querySelector('#rr-status') as HTMLSelectElement).value;
+    reviewReportsState.page = 1;
+    loadReviewReports(v);
+  };
+  (v.querySelector('#rr-prev') as HTMLButtonElement).onclick = () => {
+    if (reviewReportsState.page > 1) {
+      reviewReportsState.page--;
+      loadReviewReports(v);
+    }
+  };
+  (v.querySelector('#rr-next') as HTMLButtonElement).onclick = () => {
+    if (reviewReportsState.page < reviewReportsState.totalPages) {
+      reviewReportsState.page++;
+      loadReviewReports(v);
+    }
+  };
+  (v.querySelector('#rr-refresh') as HTMLButtonElement).onclick = () => loadReviewReports(v);
+
+  loadReviewReports(v);
+}
+
+async function loadReviewReports(v: HTMLElement) {
+  const rows = v.querySelector('#rr-rows') as HTMLElement;
+  rows.innerHTML = '<tr><td class="muted">جارٍ التحميل…</td></tr>';
+  try {
+    const data: any[] = await rpcSilent('admin_list_review_reports', {
+      p_status: reviewReportsState.status,
+      p_page: reviewReportsState.page,
+      p_page_size: reviewReportsState.pageSize,
+    });
+    reviewReportsState.total = Number(data[0]?.total_count ?? 0);
+    reviewReportsState.totalPages = Math.max(
+      1,
+      Math.ceil(reviewReportsState.total / reviewReportsState.pageSize)
+    );
+    currentReviewReportRows = data;
+
+    if (!data.length) {
+      rows.innerHTML = '<tr><td class="muted">لا بلاغات في هذه الحالة</td></tr>';
+    } else {
+      rows.innerHTML = data
+        .map((r, idx) => {
+          const st = REVIEW_REPORT_STATUS[r.status] ?? { label: r.status, cls: '' };
+          const comment = (r.comment ?? '').trim();
+          const shortComment = comment.length > 70 ? comment.slice(0, 70) + '…' : comment;
+          return `<tr data-rridx="${idx}" style="cursor:pointer">
+            <td><span class="badge ${st.cls}">${esc(st.label)}</span></td>
+            <td class="small">${esc(REVIEW_REPORT_REASON[r.reason] ?? r.reason)}</td>
+            <td class="small">${esc(shortComment || '—')}</td>
+            <td>${esc(r.owner_name ?? '—')}</td>
+            <td>${esc(r.provider_name ?? '—')}</td>
+            <td class="small muted">${esc(fmt(r.reported_at))}</td>
+          </tr>`;
+        })
+        .join('');
+      rows.querySelectorAll('tr[data-rridx]').forEach((tr) => {
+        (tr as HTMLElement).onclick = () =>
+          openReviewReportDrawer(
+            currentReviewReportRows[Number((tr as HTMLElement).dataset.rridx)],
+            v
+          );
+      });
+    }
+    (v.querySelector('#rr-pageinfo') as HTMLElement).textContent =
+      `صفحة ${reviewReportsState.page} من ${reviewReportsState.totalPages} — إجمالي ${reviewReportsState.total}`;
+  } catch (e: any) {
+    rows.innerHTML = `<tr><td class="muted">${esc(e?.message ?? 'خطأ')}</td></tr>`;
+  }
+}
+
+function openReviewReportDrawer(r: any, v: HTMLElement) {
+  const overlay = document.getElementById('drawer-overlay') as HTMLElement;
+  const drawer = document.getElementById('drawer') as HTMLElement;
+  overlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  overlay.onclick = (ev) => {
+    if (ev.target === overlay) closeDrawer();
+  };
+
+  const st = REVIEW_REPORT_STATUS[r.status] ?? { label: r.status, cls: '' };
+  const isOpen = r.status === 'open';
+  const stars = Math.max(0, Math.min(5, Number(r.rating) || 0));
+
+  const partyBlock = (title: string, uid: any, name: any, phone: any, warnings: any, banned: any) => `
+    <div class="panel">
+      <h3>${esc(title)}</h3>
+      <dl class="kv">
+        <dt>الاسم</dt><dd>${esc(name ?? '—')}${
+          uid
+            ? ` <button class="secondary tiny-btn" data-uid="${esc(String(uid))}">كشف حسابه</button>`
+            : ''
+        }</dd>
+        <dt>الهاتف</dt><dd dir="ltr">${esc(phone ?? '—')}</dd>
+        <dt>تحذيرات سابقة</dt><dd>${esc(Number(warnings ?? 0))}</dd>
+        <dt>الحالة</dt><dd>${
+          banned ? '<span class="badge st-rejected">محظور الآن</span>' : '<span class="muted small">غير محظور</span>'
+        }</dd>
+      </dl>
+    </div>`;
+
+  drawer.innerHTML = `
+    <div class="drawer-head">
+      <div>
+        <h2>${ICONS.flag} بلاغ على تعليق</h2>
+        <div class="drawer-sub">
+          <span class="badge ${st.cls}">${esc(st.label)}</span>
+          <span class="badge">${esc(REVIEW_REPORT_REASON[r.reason] ?? r.reason)}</span>
+          <span class="badge">${esc(r.service_name_ar ?? '—')}</span>
+        </div>
+      </div>
+      <button class="secondary icon-btn" id="drawer-close">${ICONS.x}</button>
+    </div>
+    <div class="drawer-body">
+      <div class="panel">
+        <h3>${ICONS.flag} البلاغ</h3>
+        <dl class="kv">
+          <dt>المبلّغ</dt><dd>${esc(r.reporter_name ?? '—')}${
+            r.reporter_id
+              ? ` <button class="secondary tiny-btn" data-uid="${esc(String(r.reporter_id))}">كشف حسابه</button>`
+              : ''
+          }</dd>
+          <dt>هاتف المبلّغ</dt><dd dir="ltr">${esc(r.reporter_phone ?? '—')}</dd>
+          <dt>السبب</dt><dd>${esc(REVIEW_REPORT_REASON[r.reason] ?? r.reason)}</dd>
+          <dt>ملاحظة المبلّغ</dt><dd>${esc((r.report_body ?? '').trim() || '—')}</dd>
+          <dt>وقت البلاغ</dt><dd>${esc(fmt(r.reported_at))}</dd>
+        </dl>
+      </div>
+
+      <div class="panel">
+        <h3>${ICONS.star} التعليق المُبلَّغ عنه</h3>
+        <div class="list-item" dir="ltr">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</div>
+        <div class="list-item">${esc((r.comment ?? '').trim() || 'بدون تعليق')}</div>
+        <dl class="kv">
+          <dt>حالة التعليق الآن</dt><dd>${
+            r.review_status === 'approved'
+              ? 'منشور'
+              : r.review_status === 'pending'
+                ? 'بانتظار المراجعة'
+                : 'محذوف/مرفوض'
+          }</dd>
+          <dt>تاريخ التعليق</dt><dd>${esc(fmt(r.rating_created_at))}</dd>
+        </dl>
+      </div>
+
+      ${partyBlock('صاحب التعليق', r.owner_id, r.owner_name, r.owner_phone, r.owner_warnings, r.owner_banned)}
+      ${partyBlock('المزوّد', r.provider_id, r.provider_name, r.provider_phone, r.provider_warnings, r.provider_banned)}
+
+      ${
+        isOpen
+          ? `
+        <h3>${ICONS.shield} قرارك</h3>
+        <input type="text" id="rr-note" placeholder="ملاحظة داخلية (اختياري — تُسجَّل في سجل التدقيق)" />
+        <div class="toolbar">
+          <label class="small muted" for="rr-days">مدة الحظر عند اختيار حظر:</label>
+          <select id="rr-days">
+            ${[1, 3, 7, 14, 30].map((d) => `<option value="${d}" ${d === 7 ? 'selected' : ''}>${d} يوم</option>`).join('')}
+          </select>
+        </div>
+        <div class="actions-row">
+          <button class="danger" data-action="hide_review">${ICONS.trash} حذف التعليق</button>
+          <button class="secondary" data-action="dismiss">${ICONS.x} تجاهل البلاغ</button>
+        </div>
+        <div class="actions-row">
+          <button data-action="warn_commenter">تحذير صاحب التعليق</button>
+          <button data-action="ban_commenter">حظر صاحب التعليق</button>
+        </div>
+        <div class="actions-row">
+          <button data-action="warn_provider">تحذير المزوّد</button>
+          <button data-action="ban_provider">حظر المزوّد</button>
+        </div>
+        <div class="actions-row">
+          <button class="secondary" data-action="warn_reporter">تحذير المبلّغ</button>
+          <button class="secondary" data-action="ban_reporter">حظر المبلّغ</button>
+        </div>
+        <span class="muted small">حذف التعليق يزيله من ملف المزوّد ومن متوسط التقييم نهائيًا (يظل محفوظًا في قاعدة البيانات للسجل). التحذير والحظر يوصلان إشعارًا للطرف. المبلّغ يستلم ردًا في كل الأحوال — إلا لو الإجراء نفسه كان عليه.</span>`
+          : `<div class="sub">تم البت في هذا البلاغ${
+              r.decided_at ? ' في ' + esc(fmt(r.decided_at)) : ''
+            }${r.admin_note ? ' — ملاحظة: ' + esc(r.admin_note) : ''}.</div>`
+      }
+    </div>`;
+
+  (drawer.querySelector('#drawer-close') as HTMLButtonElement).onclick = closeDrawer;
+
+  drawer.querySelector('.drawer-body')!.addEventListener('click', async (ev) => {
+    // «كشف حسابه» على أي طرف يفتح درج الحساب فوق البلاغ نفسه.
+    const uidBtn = (ev.target as HTMLElement).closest('[data-uid]') as HTMLElement | null;
+    if (uidBtn?.dataset.uid) {
+      void openDrawer(uidBtn.dataset.uid);
+      return;
+    }
+
+    const btn = (ev.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
+    if (!btn) return;
+    const action = btn.dataset.action!;
+    const noteEl = drawer.querySelector('#rr-note') as HTMLInputElement | null;
+    const daysEl = drawer.querySelector('#rr-days') as HTMLSelectElement | null;
+    const note = noteEl?.value.trim() || null;
+    const days = daysEl ? Number(daysEl.value) : null;
+
+    const confirmText: Record<string, string> = {
+      hide_review: 'حذف هذا التعليق نهائيًا من ملف المزوّد ومن المتوسط؟',
+      dismiss: 'تجاهل البلاغ؟ لن يترتب أي أثر على أي طرف، وسيصل المبلّغ رد بأنه لا توجد مخالفة.',
+      warn_commenter: 'إرسال تحذير لصاحب التعليق؟',
+      warn_provider: 'إرسال تحذير للمزوّد؟',
+      ban_commenter: `حظر صاحب التعليق ${days ?? ''} يوم؟`,
+      ban_provider: `حظر المزوّد ${days ?? ''} يوم؟`,
+      warn_reporter: 'إرسال تحذير للمبلّغ؟',
+      ban_reporter: `حظر المبلّغ ${days ?? ''} يوم؟`,
+    };
+    if (!window.confirm(confirmText[action] ?? 'تنفيذ الإجراء؟')) return;
+
+    btn.setAttribute('disabled', 'true');
+    try {
+      await rpcSilent('admin_handle_review_report', {
+        p_report_id: r.report_id,
+        p_action: action,
+        p_note: note,
+        p_block_days: action.startsWith('ban_') ? days : null,
+      });
+      window.alert('تم تنفيذ القرار وتسجيله في سجل التدقيق.');
+      closeDrawer();
+      loadReviewReports(v);
+    } catch (e: any) {
+      window.alert(e?.message ?? 'خطأ');
+      btn.removeAttribute('disabled');
+    }
+  });
+}
+
 function renderBans(v: HTMLElement) {
   v.innerHTML = `
     <h1 class="view-title">${ICONS.shield} سجل الحظر</h1>
@@ -2450,6 +2751,12 @@ function renderBans(v: HTMLElement) {
 
   // رفع الحظر من داخل السجل مباشرة
   v.querySelector('#b-rows')!.addEventListener('click', async (ev) => {
+    const uidBtn = (ev.target as HTMLElement).closest('[data-uid]') as HTMLElement | null;
+    if (uidBtn?.dataset.uid) {
+      void openDrawer(uidBtn.dataset.uid);
+      return;
+    }
+
     const btn = (ev.target as HTMLElement).closest('[data-unban]') as HTMLElement | null;
     if (!btn) return;
     const uid = btn.dataset.unban!;
@@ -2485,7 +2792,11 @@ async function loadBans(v: HTMLElement) {
           const isBan = b.action === 'ban_user';
           return `<tr>
             <td><span class="badge ${isBan ? 'st-rejected' : 'st-completed'}">${isBan ? 'حظر' : 'رفع الحظر'}</span></td>
-            <td>${esc(b.target_name ?? '—')}<div class="tiny muted" dir="ltr">${esc(b.target_email ?? '')}</div></td>
+            <td>${esc(b.target_name ?? '—')}${
+              b.target_id
+                ? ` <button class="secondary tiny-btn" data-uid="${esc(String(b.target_id))}">كشف حسابه</button>`
+                : ''
+            }<div class="tiny muted" dir="ltr">${esc(b.target_email ?? '')}</div></td>
             <td class="small">${esc(b.reason ?? '—')}</td>
             <td>${b.ban_days != null ? esc(b.ban_days) + ' يوم' : (isBan ? 'دائم' : '—')}</td>
             <td class="small muted">${isBan && b.banned_until ? fmt(b.banned_until) : '—'}</td>
@@ -2504,6 +2815,280 @@ async function loadBans(v: HTMLElement) {
       `صفحة ${bansState.page} من ${bansState.totalPages} — إجمالي ${bansState.total}`;
   } catch (e: any) {
     rows.innerHTML = `<tr><td class="muted">${esc(e?.message ?? 'خطأ')}</td></tr>`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// View: user-to-user blocks — كل حظر سجّله صاحب سيارة على مزوّد.
+// ---------------------------------------------------------------------------
+const blocksState = { page: 1, pageSize: 25, total: 0, totalPages: 1 };
+
+const BLOCK_REASON_LABEL: Record<string, string> = {
+  behavior: 'تعامل غير لائق',
+  no_show: 'مش بيحضر في الميعاد',
+  price_dispute: 'سعر مختلف عن المتفق',
+  quality: 'جودة شغل غير مرضية',
+  spam: 'إزعاج أو رسائل متكررة',
+  safety: 'خطر على السلامة',
+  other: 'سبب آخر',
+};
+
+function renderUserBlocks(v: HTMLElement) {
+  v.innerHTML = `
+    <h1 class="view-title">${ICONS.block} حظر بين المستخدمين</h1>
+    <div class="panel">
+      <div class="sub">كل حالة حظر سجّلها صاحب سيارة على مزوّد من داخل التطبيق. الحظر يخفي المزوّد من قوائم الطلبات والخريطة والإسناد عند صاحب السيارة وحده، ويُلغى من «المحظورون» في إعداداته.</div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>صاحب السيارة</th><th>المزوّد المحظور</th><th>الورشة</th><th>السبب</th><th>وقت الحظر</th>
+        </tr></thead>
+        <tbody id="ub-rows"><tr><td class="muted" colspan="5">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="secondary" id="ub-prev">${ICONS.chevronL}</button>
+        <span class="info" id="ub-pageinfo"></span>
+        <button class="secondary" id="ub-next">${ICONS.chevronR}</button>
+        <button class="secondary" id="ub-refresh">${ICONS.refresh} تحديث</button>
+      </div>
+    </div>`;
+
+  (v.querySelector('#ub-prev') as HTMLButtonElement).onclick = () => {
+    if (blocksState.page > 1) { blocksState.page--; loadUserBlocks(v); }
+  };
+  (v.querySelector('#ub-next') as HTMLButtonElement).onclick = () => {
+    if (blocksState.page < blocksState.totalPages) { blocksState.page++; loadUserBlocks(v); }
+  };
+  (v.querySelector('#ub-refresh') as HTMLButtonElement).onclick = () => loadUserBlocks(v);
+
+  loadUserBlocks(v);
+}
+
+async function loadUserBlocks(v: HTMLElement) {
+  const rows = v.querySelector('#ub-rows') as HTMLElement;
+  rows.innerHTML = '<tr><td class="muted" colspan="5">جارٍ التحميل…</td></tr>';
+  try {
+    const data: any[] = await rpcSilent('admin_list_user_blocks', {
+      p_page: blocksState.page,
+      p_page_size: blocksState.pageSize,
+    });
+    blocksState.total = Number(data[0]?.total_count ?? 0);
+    blocksState.totalPages = Math.max(1, Math.ceil(blocksState.total / blocksState.pageSize));
+    if (!data.length) {
+      rows.innerHTML = '<tr><td class="muted" colspan="5">لا حالات حظر بعد</td></tr>';
+    } else {
+      rows.innerHTML = data
+        .map(
+          (b) => `<tr>
+            <td>${
+              b.blocker_id
+                ? `<button class="secondary tiny-btn" data-uid="${esc(String(b.blocker_id))}">${esc(b.blocker_name || '—')}</button>`
+                : esc(b.blocker_name || '—')
+            }<div class="tiny muted" dir="ltr">${esc(b.blocker_phone ?? '')}</div></td>
+            <td>${
+              b.blocked_id
+                ? `<button class="secondary tiny-btn" data-uid="${esc(String(b.blocked_id))}">${esc(b.blocked_name || '—')}</button>`
+                : esc(b.blocked_name || '—')
+            }<div class="tiny muted" dir="ltr">${esc(b.blocked_phone ?? '')}</div></td>
+            <td class="small">${esc(b.workshop_name || '—')}</td>
+            <td class="small">${
+              b.reason_code
+                ? esc(BLOCK_REASON_LABEL[b.reason_code] ?? b.reason_code)
+                : '<span class="muted">—</span>'
+            }${b.reason_text ? `<div class="tiny muted">${esc(b.reason_text)}</div>` : ''}</td>
+            <td class="small muted">${fmt(b.created_at)}</td>
+          </tr>`
+        )
+        .join('');
+      rows.querySelectorAll('[data-uid]').forEach((el) => {
+        (el as HTMLElement).onclick = () =>
+          void openDrawer((el as HTMLElement).dataset.uid!);
+      });
+    }
+    (v.querySelector('#ub-pageinfo') as HTMLElement).textContent =
+      `صفحة ${blocksState.page} من ${blocksState.totalPages} — إجمالي ${blocksState.total}`;
+  } catch (e: any) {
+    rows.innerHTML = `<tr><td class="muted" colspan="5">${esc(e?.message ?? 'خطأ')}</td></tr>`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// View: frozen accounts + reasons people gave when leaving.
+// التجميد فعل ذاتي قابل للعكس، والحذف نهائي — والسبب في الحالتين اختياري
+// وبيوصل هنا فقط. «حذف نهائي» يمر بنفس مسار الحذف الذاتي على الخادم.
+// ---------------------------------------------------------------------------
+const frozenState = { page: 1, pageSize: 25, search: '', total: 0, totalPages: 1 };
+const deletionsState = { page: 1, pageSize: 25, total: 0, totalPages: 1 };
+
+const EXIT_REASON_LABEL: Record<string, string> = {
+  not_using: 'مش محتاج الخدمة دلوقتي',
+  too_expensive: 'الأسعار غالية',
+  bad_experience: 'تجربة سيئة مع الخدمة',
+  privacy: 'قلق على خصوصية بياناته',
+  duplicate: 'عنده حساب تاني',
+  other: 'سبب آخر',
+};
+
+function renderFrozenAccounts(v: HTMLElement) {
+  v.innerHTML = `
+    <h1 class="view-title">${ICONS.pause} الحسابات المجمّدة</h1>
+    <div class="panel">
+      <div class="sub">حسابات جمّدها أصحابها من داخل التطبيق. التجميد مفتوح المدة وقابل للعكس في أي لحظة من صاحبه، ولا يحذف أي بيانات. «حذف نهائي» يمر بنفس مسار الحذف الذاتي على الخادم ويمحو الحساب وكل ما يخصه.</div>
+      <div class="toolbar">
+        <div class="searchbox">${ICONS.search}<input type="text" id="fz-search" value="${esc(frozenState.search)}" placeholder="بحث بالإسم / الموبايل / الورشة / العنوان…" /></div>
+        <button class="secondary" id="fz-refresh">${ICONS.refresh} تحديث</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>المستخدم</th><th>الدور</th><th>الورشة / العنوان</th><th>سبب التجميد</th><th>تاريخ التجميد</th><th></th>
+        </tr></thead>
+        <tbody id="fz-rows"><tr><td class="muted" colspan="6">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="secondary" id="fz-prev">${ICONS.chevronL}</button>
+        <span class="info" id="fz-pageinfo"></span>
+        <button class="secondary" id="fz-next">${ICONS.chevronR}</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="sub">أسباب قالها الناس لحظة الحذف النهائي (ذاتي من التطبيق أو عن طريق الفريق من هنا). سجل للقراءة فقط — الحساب نفسه اتمسح بالفعل.</div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>المستخدم</th><th>الدور</th><th>السبب</th><th>المصدر</th><th>وقت الحذف</th>
+        </tr></thead>
+        <tbody id="dl-rows"><tr><td class="muted" colspan="5">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="secondary" id="dl-prev">${ICONS.chevronL}</button>
+        <span class="info" id="dl-pageinfo"></span>
+        <button class="secondary" id="dl-next">${ICONS.chevronR}</button>
+        <button class="secondary" id="dl-refresh">${ICONS.refresh} تحديث</button>
+      </div>
+    </div>`;
+
+  const search = v.querySelector('#fz-search') as HTMLInputElement;
+  let searchTimer: number | undefined;
+  search.oninput = () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => {
+      frozenState.search = search.value.trim();
+      frozenState.page = 1;
+      loadFrozenAccounts(v);
+    }, 350);
+  };
+
+  (v.querySelector('#fz-prev') as HTMLButtonElement).onclick = () => {
+    if (frozenState.page > 1) { frozenState.page--; loadFrozenAccounts(v); }
+  };
+  (v.querySelector('#fz-next') as HTMLButtonElement).onclick = () => {
+    if (frozenState.page < frozenState.totalPages) { frozenState.page++; loadFrozenAccounts(v); }
+  };
+  (v.querySelector('#fz-refresh') as HTMLButtonElement).onclick = () => loadFrozenAccounts(v);
+  (v.querySelector('#dl-prev') as HTMLButtonElement).onclick = () => {
+    if (deletionsState.page > 1) { deletionsState.page--; loadAccountDeletions(v); }
+  };
+  (v.querySelector('#dl-next') as HTMLButtonElement).onclick = () => {
+    if (deletionsState.page < deletionsState.totalPages) { deletionsState.page++; loadAccountDeletions(v); }
+  };
+  (v.querySelector('#dl-refresh') as HTMLButtonElement).onclick = () => loadAccountDeletions(v);
+
+  loadFrozenAccounts(v);
+  loadAccountDeletions(v);
+}
+
+function reasonCell(code: unknown, text: unknown): string {
+  const label = typeof code === 'string' && code
+    ? esc(EXIT_REASON_LABEL[code] ?? code)
+    : '<span class="muted">—</span>';
+  const note = typeof text === 'string' && text ? `<div class="tiny muted">${esc(text)}</div>` : '';
+  return `<td class="small">${label}${note}</td>`;
+}
+
+async function loadFrozenAccounts(v: HTMLElement) {
+  const rows = v.querySelector('#fz-rows') as HTMLElement;
+  if (!rows) return;
+  rows.innerHTML = '<tr><td class="muted" colspan="6">جارٍ التحميل…</td></tr>';
+  try {
+    const data: any[] = await rpcSilent('admin_list_frozen_accounts', {
+      p_page: frozenState.page,
+      p_page_size: frozenState.pageSize,
+      p_search: frozenState.search || null,
+    });
+    frozenState.total = Number(data[0]?.total_count ?? 0);
+    frozenState.totalPages = Math.max(1, Math.ceil(frozenState.total / frozenState.pageSize));
+    if (!data.length) {
+      rows.innerHTML = '<tr><td class="muted" colspan="6">لا حسابات مجمّدة حاليًا</td></tr>';
+    } else {
+      rows.innerHTML = data
+        .map(
+          (u) => `<tr>
+            <td><button class="secondary tiny-btn" data-uid="${esc(String(u.user_id))}">${esc(u.full_name || '—')}</button><div class="tiny muted" dir="ltr">${esc(u.phone_number ?? '')}</div></td>
+            <td class="small">${esc(ROLE_LABEL[u.role] ?? u.role ?? '—')}</td>
+            <td class="small">${esc(u.workshop_name || u.address || '—')}</td>
+            ${reasonCell(u.reason_code, u.reason_text)}
+            <td class="small muted">${fmt(u.frozen_at)}</td>
+            <td><button class="secondary tiny-btn" data-del="${esc(String(u.user_id))}" data-name="${esc(u.full_name || '')}">${ICONS.trash} حذف نهائي</button></td>
+          </tr>`
+        )
+        .join('');
+      rows.querySelectorAll('[data-uid]').forEach((el) => {
+        (el as HTMLElement).onclick = () =>
+          void openDrawer((el as HTMLElement).dataset.uid!);
+      });
+      rows.querySelectorAll('[data-del]').forEach((el) => {
+        (el as HTMLElement).onclick = async () => {
+          const uid = (el as HTMLElement).dataset.del!;
+          const name = (el as HTMLElement).dataset.name || 'هذا الحساب';
+          if (!window.confirm(
+            `حذف حساب «${name}» نهائيًا؟\n\n• هيتشال من auth.users وكل الجداول المرتبطة (طلبات، تقييمات، مركبات…)\n• الحذف لا يمكن التراجع عنه`,
+          )) return;
+          try {
+            await rpcSilent('admin_delete_frozen_account', { p_user_id: uid });
+            await loadFrozenAccounts(v);
+            await loadAccountDeletions(v);
+          } catch (e: any) {
+            window.alert(e?.message ?? 'تعذّر الحذف');
+          }
+        };
+      });
+    }
+    (v.querySelector('#fz-pageinfo') as HTMLElement).textContent =
+      `صفحة ${frozenState.page} من ${frozenState.totalPages} — إجمالي ${frozenState.total}`;
+  } catch (e: any) {
+    rows.innerHTML = `<tr><td class="muted" colspan="6">${esc(e?.message ?? 'خطأ')}</td></tr>`;
+  }
+}
+
+async function loadAccountDeletions(v: HTMLElement) {
+  const rows = v.querySelector('#dl-rows') as HTMLElement;
+  if (!rows) return;
+  rows.innerHTML = '<tr><td class="muted" colspan="5">جارٍ التحميل…</td></tr>';
+  try {
+    const data: any[] = await rpcSilent('admin_list_account_deletions', {
+      p_page: deletionsState.page,
+      p_page_size: deletionsState.pageSize,
+    });
+    deletionsState.total = Number(data[0]?.total_count ?? 0);
+    deletionsState.totalPages = Math.max(1, Math.ceil(deletionsState.total / deletionsState.pageSize));
+    if (!data.length) {
+      rows.innerHTML = '<tr><td class="muted" colspan="5">لا حالات حذف مسجّلة بعد</td></tr>';
+    } else {
+      rows.innerHTML = data
+        .map(
+          (d) => `<tr>
+            <td class="small muted" dir="ltr">${esc(String(d.user_id ?? '—'))}</td>
+            <td class="small">${esc(ROLE_LABEL[d.role] ?? d.role ?? '—')}</td>
+            ${reasonCell(d.reason_code, d.reason_text)}
+            <td class="small">${d.source === 'admin' ? 'الفريق' : 'المستخدم نفسه'}</td>
+            <td class="small muted">${fmt(d.created_at)}</td>
+          </tr>`
+        )
+        .join('');
+    }
+    (v.querySelector('#dl-pageinfo') as HTMLElement).textContent =
+      `صفحة ${deletionsState.page} من ${deletionsState.totalPages} — إجمالي ${deletionsState.total}`;
+  } catch (e: any) {
+    rows.innerHTML = `<tr><td class="muted" colspan="5">${esc(e?.message ?? 'خطأ')}</td></tr>`;
   }
 }
 
@@ -2662,7 +3247,7 @@ async function openSupportDrawer(t: any, v: HTMLElement) {
     </div>
     <div class="drawer-body">
       <dl class="kv">
-        <dt>المرسل</dt><dd>${esc(d.contact_name ?? '—')}${user ? ` · <span class="muted">${esc(ROLE_LABEL[user.role ?? ''] ?? 'حساب مسجّل')}</span>` : ' · <span class="muted">زائر</span>'}</dd>
+        <dt>المرسل</dt><dd>${esc(d.contact_name ?? '—')}${user ? ` · <span class="muted">${esc(ROLE_LABEL[user.role ?? ''] ?? 'حساب مسجّل')}</span> <button class="secondary tiny-btn" data-uid="${esc(String(user.id))}">كشف حسابه</button>` : ' · <span class="muted">زائر</span>'}</dd>
         <dt>الهاتف</dt><dd dir="ltr">${esc(d.contact_phone ?? '—')}</dd>
         <dt>التصنيف</dt><dd>${esc(d.category ?? '—')}</dd>
         <dt>تاريخ الإرسال</dt><dd>${fmt(d.created_at)}</dd>
@@ -2682,6 +3267,11 @@ async function openSupportDrawer(t: any, v: HTMLElement) {
     </div>`;
 
   (drawer.querySelector('#drawer-close') as HTMLButtonElement).onclick = closeDrawer;
+
+  const supportUserBtn = drawer.querySelector('[data-uid]') as HTMLElement | null;
+  if (supportUserBtn) {
+    supportUserBtn.onclick = () => void openDrawer(supportUserBtn.dataset.uid!);
+  }
 
   const msgBox = drawer.querySelector('#st-msg') as HTMLElement;
   const setMsg = (text: string) => {
