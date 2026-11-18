@@ -11,6 +11,7 @@ import '../../core/auth/auth_cubit.dart';
 import '../../core/auth/home_route.dart';
 import '../../core/auth/install_login_store.dart';
 import '../../core/auth/phone_utils.dart';
+import '../../core/auth/profile_cubit.dart';
 import '../../core/auth/role_gate.dart';
 import '../../core/auth/terms_acceptance_store.dart';
 import '../../core/models/notification_model.dart';
@@ -21,6 +22,7 @@ import '../../features/auth/otp_screen.dart';
 import '../../features/auth/set_new_password_screen.dart';
 import '../../features/auth/signup_owner_screen.dart';
 import '../../features/auth/signup_provider_screen.dart';
+import '../../features/account_status/account_frozen_screen.dart';
 import '../../features/splash_onboarding/onboarding_screen.dart';
 import '../../features/select_user_type/select_user_type_screen.dart';
 import '../../features/splash_onboarding/splash_screen.dart';
@@ -32,6 +34,7 @@ import '../../features/provider_offer_price/provider_offer_price_screen.dart';
 import '../../features/provider_offer_price/provider_location_map_screen.dart';
 import '../../features/orders_history/orders_history_screen.dart';
 import '../../features/orders/provider_order_details_screen.dart';
+import '../../features/more_services/more_services_screen.dart';
 import '../../features/provider_selection/nearby_providers_screen.dart';
 import '../../features/provider_selection/provider_details_screen.dart';
 import '../../features/provider_map/providers_map_screen.dart';
@@ -169,6 +172,29 @@ Future<String?> termsAcceptanceRedirect(
   return '/terms-acceptance';
 }
 
+/// بوابة الحساب المجمّد: أي جلسة صالحة يخصّها `profiles.frozen_at` غير فارغ
+/// تُحوَّل إلى `/account-frozen` قبل أي مسار محمي، فلا يدخل التطبيق مجمّد.
+///
+/// تعتمد على الحالة المخزّنة في [ProfileCubit] (بلا شبكة داخل التوجيه). وصول
+/// بروفايل مجمّد متأخرًا بعد التوجيه يُعالَج في [MahwarApp] بمستمع الحالة.
+Future<String?> frozenAccountRedirect(
+  AuthCubit authCubit,
+  ProfileCubit? profileCubit,
+  GoRouterState state,
+) async {
+  final path = state.matchedLocation;
+  if (path == '/account-frozen') return null;
+  if (isPhoneGatePublicPath(path)) return null;
+  if (!authCubit.hasSession) return null;
+  if (profileCubit == null) return null;
+
+  final profileState = profileCubit.state;
+  if (profileState is ProfileLoaded && profileState.profile.isFrozen) {
+    return '/account-frozen';
+  }
+  return null;
+}
+
 /// البوابة الموحّدة للتوجيه: بوابة توثيق الهاتف أولًا، ثم حارس الدور على
 /// مسارات الرئيسية. حارس الدور يمنع بقاء جلسة دور داخل رئيسية الدور الآخر
 /// (تبديل حسابات على نفس الجهاز / مسار قديم مدفوع) بإعادة التوجيه إلى رئيسية
@@ -176,6 +202,15 @@ Future<String?> termsAcceptanceRedirect(
 /// نعيد لشاشة الإقلاع حيث حالة خطأ واضحة بخيارَي المحاولة والخروج.
 Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
   final cubit = context.read<AuthCubit>();
+  // بعض اختبارات التوجيه تبني الراوتر بـ AuthCubit وحده؛ غياب ProfileCubit
+  // يفتح البوابة (fail-open) — الحارس الحقيقي على الخادم (trigger الطلبات +
+  // استبعاد المجمّد من الأهلية والخريطة).
+  ProfileCubit? profileCubit;
+  try {
+    profileCubit = context.read<ProfileCubit>();
+  } catch (_) {
+    profileCubit = null;
+  }
   final phoneRedirect = await phoneVerificationRedirect(context, state);
   if (phoneRedirect != null) return phoneRedirect;
 
@@ -184,6 +219,9 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
 
   final termsRedirect = await termsAcceptanceRedirect(cubit, state);
   if (termsRedirect != null) return termsRedirect;
+
+  final frozenRedirect = await frozenAccountRedirect(cubit, profileCubit, state);
+  if (frozenRedirect != null) return frozenRedirect;
 
   // بوابة الموقع: بعد تسجيل الدخول لا يُستخدم التطبيق وخدمة الموقع مطفأة أو
   // إذنها مرفوض (صفحات الدخول/القانوني مستثناة). الحالة مخزّنة من فحص دوري
@@ -553,6 +591,11 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const LocationRequiredScreen(),
     ),
     GoRoute(
+      path: '/account-frozen',
+      name: 'account-frozen',
+      builder: (context, state) => const AccountFrozenScreen(),
+    ),
+    GoRoute(
       path: '/support/ticket',
       name: 'support-ticket',
       redirect: (context, state) =>
@@ -590,6 +633,12 @@ final GoRouter appRouter = GoRouter(
       name: 'blocked-providers',
       pageBuilder: (context, state) =>
           smoothPage(state, const BlockedProvidersScreen()),
+    ),
+    GoRoute(
+      path: '/more-services',
+      name: 'more-services',
+      pageBuilder: (context, state) =>
+          smoothPage(state, const MoreServicesScreen()),
     ),
   ],
 );

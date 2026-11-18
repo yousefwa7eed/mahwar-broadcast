@@ -117,8 +117,11 @@ class FakeAuthService extends AuthService {
   /// إن كان مضبوطًا فإن `changePassword` يرميه.
   Object? changePasswordError;
 
-  /// إن كان مضبوطًا فإن `requestDeleteAccountOtp` يرميه.
+  /// إن كان مضبوطًا فإن `requestAccountOtp` يرميه.
   Object? deleteAccountOtpError;
+
+  /// إن كان مضبوطًا فإن `freezeAccount` يرميه.
+  Object? freezeAccountError;
 
   /// إن كان مضبوطًا فإن `deleteAccount` يرميه.
   Object? deleteAccountError;
@@ -136,11 +139,17 @@ class FakeAuthService extends AuthService {
   int setPasswordCount = 0;
   int changePasswordCount = 0;
   int deleteAccountOtpCount = 0;
+  int freezeAccountCount = 0;
   int deleteAccountCount = 0;
 
   String? lastChangeCurrentPassword;
   String? lastChangeNewPassword;
   String? lastDeleteOtp;
+  String? lastFreezeOtp;
+  String? lastDeleteReasonCode;
+  String? lastDeleteReasonText;
+  String? lastFreezeReasonCode;
+  String? lastFreezeReasonText;
 
   String? attachedPhone;
   String? lastVerifiedPhone;
@@ -421,15 +430,34 @@ class FakeAuthService extends AuthService {
   }
 
   @override
-  Future<void> requestDeleteAccountOtp() async {
+  Future<void> requestAccountOtp() async {
     deleteAccountOtpCount++;
     if (deleteAccountOtpError != null) throw deleteAccountOtpError!;
   }
 
   @override
-  Future<void> deleteAccount({required String otp}) async {
+  Future<void> freezeAccount({
+    required String otp,
+    String? reasonCode,
+    String? reasonText,
+  }) async {
+    freezeAccountCount++;
+    lastFreezeOtp = otp;
+    lastFreezeReasonCode = reasonCode;
+    lastFreezeReasonText = reasonText;
+    if (freezeAccountError != null) throw freezeAccountError!;
+  }
+
+  @override
+  Future<void> deleteAccount({
+    required String otp,
+    String? reasonCode,
+    String? reasonText,
+  }) async {
     deleteAccountCount++;
     lastDeleteOtp = otp;
+    lastDeleteReasonCode = reasonCode;
+    lastDeleteReasonText = reasonText;
     if (deleteAccountError != null) throw deleteAccountError!;
   }
 

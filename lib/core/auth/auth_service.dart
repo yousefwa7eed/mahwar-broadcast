@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
+import 'account_exit_params.dart';
 import 'change_password_error.dart';
 import 'last_account_store.dart';
 import 'phone_availability_params.dart';
@@ -132,15 +133,30 @@ abstract class AuthService {
   Future<String?> getUserName();
 
   /// يرسل رمز تحقق (OTP) إلى رقم هاتف المستخدم الحالي — نفس مسار الدخول —
-  /// لتأكيد ملكية الرقم قبل حذف الحساب. الحسابات كلها هاتفية، فلا معنى
-  /// لاشتراط كلمة مرور غير موجودة (شرط حذف الحساب في المتجرين).
-  Future<void> requestDeleteAccountOtp();
+  /// لتأكيد ملكية الرقم قبل تجميد الحساب أو حذفه. الحسابات كلها هاتفية، فلا
+  /// معنى لاشتراط كلمة مرور غير موجودة (شرط حذف الحساب في المتجرين).
+  Future<void> requestAccountOtp();
+
+  /// يجمّد الحساب بعد التحقق من [otp] **على الخادم** داخل دالة `freeze-account`.
+  /// التجميد قابل للتراجع وبياناته باقية؛ السبب اختياري. ترمي
+  /// [DeleteAccountException] برمز الخطأ (INVALID_OTP / RATE_LIMITED /
+  /// ACTIVE_ORDER_EXISTS / ALREADY_FROZEN) عند الرفض. عند النجاح تُغلق الجلسة
+  /// محليًا لأن الحساب المجمّد لا يبقى داخل التطبيق.
+  Future<void> freezeAccount({
+    required String otp,
+    String? reasonCode,
+    String? reasonText,
+  });
 
   /// يحذف حساب المستخدم الحالي بعد التحقق من [otp] **على الخادم** داخل دالة
   /// `delete-account` — التحقق في العميل وحده لا يكفي. ترمي
   /// [DeleteAccountException] برمز الخطأ (OTP_REQUIRED / INVALID_OTP /
   /// RATE_LIMITED) عند رفض التحقق.
-  Future<void> deleteAccount({required String otp});
+  Future<void> deleteAccount({
+    required String otp,
+    String? reasonCode,
+    String? reasonText,
+  });
 
   /// يغيّر كلمة مرور المستخدم الحالي بعد التحقق من كلمة المرور الحالية.
   ///
@@ -582,7 +598,7 @@ class SupabaseAuthService extends AuthService {
   }
 
   @override
-  Future<void> requestDeleteAccountOtp() async {
+  Future<void> requestAccountOtp() async {
     final phone = _client.auth.currentUser?.phone;
     if (phone == null || phone.isEmpty) {
       throw const DeleteAccountException('PHONE_REQUIRED');
@@ -595,7 +611,40 @@ class SupabaseAuthService extends AuthService {
   }
 
   @override
-  Future<void> deleteAccount({required String otp}) async {
+  Future<void> freezeAccount({
+    required String otp,
+    String? reasonCode,
+    String? reasonText,
+  }) async {
+    final session = _client.auth.currentSession;
+    if (session == null) throw const DeleteAccountException('NO_SESSION');
+
+    try {
+      await _client.functions.invoke(
+        'freeze-account',
+        headers: {'Authorization': 'Bearer ${session.accessToken}'},
+        body: buildAccountExitBody(
+          otp: otp,
+          reasonCode: reasonCode,
+          reasonText: reasonText,
+        ),
+      );
+    } on FunctionException catch (e) {
+      throw DeleteAccountException(deleteAccountErrorCode(e));
+    }
+
+    // الحساب تجمّد فعليًا على الخادم — نغلق الجلسة محليًا فلا يبقى داخله.
+    // لا نمسح [LastAccountStore] عن قصد: تلميح «العودة إلى حسابك» يبقى صالحًا
+    // لأن التجميد مؤقت وقابل للعكس.
+    await _client.auth.signOut();
+  }
+
+  @override
+  Future<void> deleteAccount({
+    required String otp,
+    String? reasonCode,
+    String? reasonText,
+  }) async {
     final session = _client.auth.currentSession;
     if (session == null) throw const DeleteAccountException('NO_SESSION');
 
@@ -607,7 +656,11 @@ class SupabaseAuthService extends AuthService {
       await _client.functions.invoke(
         'delete-account',
         headers: {'Authorization': 'Bearer ${session.accessToken}'},
-        body: {'otp': otp},
+        body: buildAccountExitBody(
+          otp: otp,
+          reasonCode: reasonCode,
+          reasonText: reasonText,
+        ),
       );
     } on FunctionException catch (e) {
       throw DeleteAccountException(deleteAccountErrorCode(e));

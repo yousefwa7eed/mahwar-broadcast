@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/auth/profile_cubit.dart';
+import '../../core/auth/role_gate.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/avatar_config.dart';
+import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/models/provider_review.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/services/service_type_directory.dart';
+import '../../core/services/user_block_params.dart';
+import '../../core/widgets/block_reason_sheet.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../l10n/app_localizations.dart';
 import 'provider_profile_params.dart';
+import 'widgets/review_report_sheet.dart';
 import '../../core/services/app_messenger.dart';
 
 /// الملف العام للمزوّد: ورشته وتخصصاته ومتوسط تقييمه وعدد طلباته المكتملة،
@@ -41,6 +48,9 @@ class _ProviderPublicProfileScreenState
   int _completedOrders = 0;
   bool _isLoading = true;
   bool _isLoadingMore = false;
+  bool _isBlocking = false;
+  /// تعليقات أرسل المستخدم بلاغًا عنها في هذه الجلسة — يُخفى زر الإبلاغ منها.
+  final Set<String> _reportedReviewIds = {};
   LoadFailure? _failure;
 
   @override
@@ -157,6 +167,53 @@ class _ProviderPublicProfileScreenState
     }
   }
 
+  /// الحظر يُنفَّذ على الخادم (`block_user`) فيُسقط المزوّد من القوائم
+  /// والخريطة، ثم نرجع `true` للشاشة السابقة حتى تعيد التحميل فورًا.
+  Future<void> _blockProvider() async {
+    if (_isBlocking) return;
+    final l10n = AppLocalizations.of(context);
+
+    final choice = await showBlockReasonSheet(context);
+    if (choice == null || !mounted) return;
+
+    setState(() => _isBlocking = true);
+    try {
+      await _client.rpc(
+        'block_user',
+        params: buildBlockUserParams(
+          targetId: widget.providerId,
+          reasonCode: choice.code,
+          reasonText: choice.text,
+        ),
+      );
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        l10n?.blockProviderDone ?? 'تم حظر المزوّد',
+      );
+      context.pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isBlocking = false);
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    }
+  }
+
+  /// بلاغ تعليق: يروح لإدارة محور فقط؛ لو نجح نخفي زر الإبلاغ من التعليق
+  /// نفسه في هذه الجلسة حتى لا يتكرر نفس البلاغ.
+  Future<void> _reportReview(ProviderReview review) async {
+    final ratingId = review.ratingId;
+    if (ratingId == null) return;
+    final reported = await showReviewReportSheet(context, ratingId: ratingId);
+    if (reported == true && mounted) {
+      setState(() => _reportedReviewIds.add(ratingId));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -213,6 +270,15 @@ class _ProviderPublicProfileScreenState
             );
     }
 
+    // زر الحظر لمالك السيارة فقط، وليس لصاحب الملف نفسه (شاشته «ملفي العام»).
+    final profileState = context.watch<ProfileCubit>().state;
+    final viewerRole = profileState is ProfileLoaded
+        ? AppRole.tryParse(profileState.profile.role)
+        : null;
+    final canBlock =
+        viewerRole == AppRole.carOwner &&
+        _client.auth.currentUser?.id != widget.providerId;
+
     return RefreshIndicator(
       onRefresh: _load,
       color: AppColors.orangePrimary,
@@ -220,6 +286,35 @@ class _ProviderPublicProfileScreenState
         padding: const EdgeInsets.all(20),
         children: [
           _buildHeader(provider, isDark, l10n),
+          if (canBlock)
+            Center(
+              child: TextButton.icon(
+                onPressed: _isBlocking ? null : _blockProvider,
+                icon: _isBlocking
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.error,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.block_rounded,
+                        size: 18,
+                        color: AppColors.error,
+                      ),
+                label: Text(
+                  l10n?.blockProviderAction ?? 'حظر هذا المزوّد',
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.error,
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: 20),
           _buildReviewsHeader(isDark, l10n),
           const SizedBox(height: 10),
@@ -229,7 +324,12 @@ class _ProviderPublicProfileScreenState
             ..._reviews.map(
               (review) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: _ReviewCard(review: review, isDark: isDark),
+                child: _ReviewCard(
+                  review: review,
+                  isDark: isDark,
+                  onReport: () => _reportReview(review),
+                  reported: _reportedReviewIds.contains(review.ratingId),
+                ),
               ),
             ),
           if (_reviews.length < _totalReviews) _buildLoadMore(isDark, l10n),
@@ -482,10 +582,17 @@ class _ProviderPublicProfileScreenState
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review, required this.isDark});
+  const _ReviewCard({
+    required this.review,
+    required this.isDark,
+    this.onReport,
+    this.reported = false,
+  });
 
   final ProviderReview review;
   final bool isDark;
+  final VoidCallback? onReport;
+  final bool reported;
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +678,55 @@ class _ReviewCard extends StatelessWidget {
                   ],
                 ),
               ),
+              // قائمة ⋯ على كل تعليق — تفتح خيارات التعليق، أولها الإبلاغ.
+              // الإبلاغ متاح لأي تعليق له معرّف (بعد تطبيق هجرة البلاغات)
+              // ويختفي بعد الإرسال في نفس الجلسة حتى لا يتكرر.
+              if (onReport != null && review.ratingId != null)
+                reported
+                    ? Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 4),
+                        child: Text(
+                          l10n?.reviewReported ?? 'تم الإبلاغ',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 11,
+                            color: secondary,
+                          ),
+                        ),
+                      )
+                    : PopupMenuButton<String>(
+                        tooltip: l10n?.reviewActionsTooltip ?? 'خيارات التعليق',
+                        icon: Icon(
+                          Icons.more_vert_rounded,
+                          size: 20,
+                          color: secondary,
+                        ),
+                        onSelected: (_) => onReport!(),
+                        itemBuilder: (context) => [
+                          PopupMenuItem<String>(
+                            value: 'report',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.flag_outlined,
+                                  size: 18,
+                                  color: secondary,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  l10n?.reviewReportMenuItem ??
+                                      'الإبلاغ عن التعليق',
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 13,
+                                    color: primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
             ],
           ),
           if (review.hasComment) ...[

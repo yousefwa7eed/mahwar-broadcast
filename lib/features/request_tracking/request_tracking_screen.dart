@@ -1090,6 +1090,33 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
     }
   }
 
+  /// يفتح الملف العام للمزوّد — متاح للمالك من أول إسناد الطلب وحتى بعد
+  /// انتهائه، فيراجع تعليقاته قبل التقييم أو بعد إتمام المعاملة.
+  Future<void> _openProviderProfile() async {
+    final providerId = _order?.providerId;
+    if (providerId == null || providerId.isEmpty) return;
+    await context.push('/provider/profile?providerId=$providerId');
+  }
+
+  /// زر «عرض ملف المزوّد» — يُعاد استخدامه في المسار الجاري وفي ملخّص
+  /// المعاملة المنتهية بنفس الشكل.
+  Widget _buildProviderProfileButton(AppLocalizations? l10n) {
+    return Center(
+      child: TextButton.icon(
+        onPressed: _openProviderProfile,
+        icon: const Icon(Icons.storefront_outlined, size: 17),
+        label: Text(
+          l10n?.openProviderProfileAction ?? 'عرض ملف المزوّد',
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _submitRating() async {
     if (_rating == 0) {
       AppMessenger.showToast(
@@ -1387,6 +1414,15 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
               ],
             ],
 
+            // ملف المزوّد متاح طوال الطلب الجاري — قبل قرار الشراء وبعده.
+            if (!isSos &&
+                !order.isFinalized &&
+                _isOwner(order) &&
+                (order.providerId ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _buildProviderProfileButton(l10n),
+            ],
+
             // المزوّد وحده يحتاج التحرّك نحو العميل بعد تأكيد السعر — نقترح
             // عليه فتح الاتجاهات مباشرة بدل البحث عن العنوان يدويًا.
             if (order.status == OrderStatus.confirmed && !_isOwner(order)) ...[
@@ -1435,6 +1471,12 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 avatarUrl: _providerAvatarUrl,
                 revision: _revision,
               ),
+              // حتى بعد انتهاء الطلب يظل الملف متاحًا من نفس الملخص.
+              if (_isOwner(order) &&
+                  (order.providerId ?? '').isNotEmpty) ...[
+                const SizedBox(height: 4),
+                _buildProviderProfileButton(l10n),
+              ],
               const SizedBox(height: 8),
               Center(
                 child: TextButton.icon(

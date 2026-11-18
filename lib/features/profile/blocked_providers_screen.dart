@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/avatar_config.dart';
 import '../../core/errors/rpc_error_translator.dart';
 import '../../core/services/app_messenger.dart';
+import '../../core/utils/link_opener.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -155,21 +157,72 @@ class _BlockedProvidersScreenState extends State<BlockedProvidersScreen> {
         ),
         centerTitle: true,
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.orangePrimary),
-            )
-          : _error != null
-          ? _buildMessage(context, isDark, icon: Icons.error_outline, text: _error!)
-          : _providers.isEmpty
-          ? _buildEmpty(context, isDark, l10n)
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              itemCount: _providers.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) =>
-                  _buildRow(context, isDark, _providers[index]),
+      body: Column(
+        children: [
+          Expanded(
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.orangePrimary,
+                    ),
+                  )
+                : _error != null
+                ? _buildMessage(
+                    context,
+                    isDark,
+                    icon: Icons.error_outline,
+                    text: _error!,
+                  )
+                : _providers.isEmpty
+                ? _buildEmpty(context, isDark, l10n)
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                    itemCount: _providers.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) =>
+                        _buildRow(context, isDark, _providers[index]),
+                  ),
+          ),
+          // تفاصيل سياسة الإبلاغ والحظر بنصّها الكامل على الموقع، تُفتح داخل
+          // المتصفح المضمّن بدل الخروج من التطبيق.
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 12),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () {
+                  final isEnglish =
+                      Localizations.localeOf(context).languageCode == 'en';
+                  LinkOpener.openInApp(
+                    '${AppConfig.siteBaseUrl}'
+                    '${isEnglish ? '/en' : ''}/standards#report',
+                  );
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.orangePrimary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: Text(
+                  l10n?.blockedLearnMore ?? 'تفاصيل الإبلاغ والحظر',
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppColors.orangePrimary,
+                  ),
+                ),
+              ),
             ),
+          ),
+        ],
+      ),
     );
   }
 

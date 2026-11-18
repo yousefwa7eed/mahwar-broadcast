@@ -1862,6 +1862,156 @@ abstract class AppLocalizations {
   /// **'تم الحفظ بنجاح'**
   String get savedSuccessfully;
 
+  /// No description provided for @avatarSaveFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر حفظ الصورة، حاول مرة أخرى'**
+  String get avatarSaveFailed;
+
+  /// No description provided for @settingsSectionAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب'**
+  String get settingsSectionAccount;
+
+  /// No description provided for @settingsSectionWorkshop.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملفي والورشة'**
+  String get settingsSectionWorkshop;
+
+  /// No description provided for @settingsSectionApp.
+  ///
+  /// In ar, this message translates to:
+  /// **'التطبيق'**
+  String get settingsSectionApp;
+
+  /// No description provided for @settingsSectionSupportLegal.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدعم والقانون'**
+  String get settingsSectionSupportLegal;
+
+  /// No description provided for @reviewReportAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إبلاغ'**
+  String get reviewReportAction;
+
+  /// No description provided for @reviewReportMenuItem.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن التعليق'**
+  String get reviewReportMenuItem;
+
+  /// No description provided for @reviewActionsTooltip.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات التعليق'**
+  String get reviewActionsTooltip;
+
+  /// No description provided for @reviewReported.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الإبلاغ'**
+  String get reviewReported;
+
+  /// No description provided for @reviewReportTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن تعليق'**
+  String get reviewReportTitle;
+
+  /// No description provided for @reviewReportSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلاغك يصل لإدارة محور فقط. صاحب التعليق والمزوّد مش هيعرفوا بيه، والإدارة هي اللي تقرر.'**
+  String get reviewReportSubtitle;
+
+  /// No description provided for @reviewReportReasonLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الإبلاغ'**
+  String get reviewReportReasonLabel;
+
+  /// No description provided for @reviewReasonAbuse.
+  ///
+  /// In ar, this message translates to:
+  /// **'سب أو إهانة'**
+  String get reviewReasonAbuse;
+
+  /// No description provided for @reviewReasonSpam.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعلان أو تكرار'**
+  String get reviewReasonSpam;
+
+  /// No description provided for @reviewReasonFalseInfo.
+  ///
+  /// In ar, this message translates to:
+  /// **'معلومات مضلّلة'**
+  String get reviewReasonFalseInfo;
+
+  /// No description provided for @reviewReasonContactInfo.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاركة رقم أو رابط تواصل'**
+  String get reviewReasonContactInfo;
+
+  /// No description provided for @reviewReasonOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب آخر'**
+  String get reviewReasonOther;
+
+  /// No description provided for @reviewReportNoteLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل إضافية (اختياري)'**
+  String get reviewReportNoteLabel;
+
+  /// No description provided for @reviewReportNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: التعليق فيه رقم واتساب لدعوة العملاء للتواصل خارج التطبيق.'**
+  String get reviewReportNoteHint;
+
+  /// No description provided for @reviewReportSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال البلاغ'**
+  String get reviewReportSubmit;
+
+  /// No description provided for @reviewReportSentTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا بلاغك'**
+  String get reviewReportSentTitle;
+
+  /// No description provided for @reviewReportSentBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هنراجع التعليق بهدوء، والقرار هيبان في أقرب وقت. صاحب التعليق مش هيعرف مين بلّغ.'**
+  String get reviewReportSentBody;
+
+  /// No description provided for @rpcErrorReviewNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'التعليق مش متاح للإبلاغ عنه (ربما اتشال).'**
+  String get rpcErrorReviewNotFound;
+
+  /// No description provided for @rpcErrorCannotReportOwnReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش هينفع تبلّغ عن تعليقك أنت.'**
+  String get rpcErrorCannotReportOwnReview;
+
+  /// No description provided for @rpcErrorReviewReportAlreadySubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبق إنك بلّغت عن التعليق ده، وهو عند الإدارة.'**
+  String get rpcErrorReviewReportAlreadySubmitted;
+
   /// No description provided for @autoCancelTitle.
   ///
   /// In ar, this message translates to:
@@ -3260,6 +3410,42 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'قريباً المزيد من الخدمات'**
   String get comingSoonMoreServices;
+
+  /// No description provided for @moreServicesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزيد من الخدمات'**
+  String get moreServicesTitle;
+
+  /// No description provided for @moreServicesBetaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التطبيق تحت الاختبار'**
+  String get moreServicesBetaTitle;
+
+  /// No description provided for @moreServicesBetaBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'بنفتح الخدمات واحدة واحدة عشان كل خدمة توصلك بالجودة اللي تستحقها. لما نستقر وناخد الاعتماد، هنضيف خدمات أكتر في أقرب فرصة.'**
+  String get moreServicesBetaBody;
+
+  /// No description provided for @moreServicesFollowTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول ما تنزل خدمة جديدة تعرفها من هنا'**
+  String get moreServicesFollowTitle;
+
+  /// No description provided for @moreServicesFollowBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل إعلان عن خدمة جديدة، وأخبار محور، بننشرها على حساب إنستجرام أولًا.'**
+  String get moreServicesFollowBody;
+
+  /// No description provided for @moreServicesFollowAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تابعنا @mahwar_app'**
+  String get moreServicesFollowAction;
 
   /// No description provided for @homeHowItWorksTitle.
   ///
@@ -5305,6 +5491,18 @@ abstract class AppLocalizations {
   /// **'إذا كان لديك أي استفسارات أو شكاوى، يرجى التواصل معنا عبر البريد الإلكتروني:\nsupport@mahwar.app'**
   String get legalContactBody;
 
+  /// No description provided for @legalReadFullOnSite.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأ النص الكامل على الموقع'**
+  String get legalReadFullOnSite;
+
+  /// No description provided for @blockedLearnMore.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الإبلاغ والحظر'**
+  String get blockedLearnMore;
+
   /// No description provided for @legalTermsIntro.
   ///
   /// In ar, this message translates to:
@@ -6102,6 +6300,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ملف المزوّد'**
   String get providerPublicProfileTitle;
+
+  /// No description provided for @openProviderProfileAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض ملف المزوّد'**
+  String get openProviderProfileAction;
 
   /// No description provided for @viewProviderProfileAndReviews.
   ///
@@ -7651,24 +7855,6 @@ abstract class AppLocalizations {
   /// **'حظر هذا المزوّد'**
   String get blockProviderAction;
 
-  /// No description provided for @blockProviderConfirmTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'حظر المزوّد؟'**
-  String get blockProviderConfirmTitle;
-
-  /// No description provided for @blockProviderConfirmBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'لن يظهر لك هذا المزوّد في القوائم والخريطة، ولن تستطيع إرسال طلب له. تقدر تلغي الحظر في أي وقت من الإعدادات.'**
-  String get blockProviderConfirmBody;
-
-  /// No description provided for @blockAction.
-  ///
-  /// In ar, this message translates to:
-  /// **'حظر'**
-  String get blockAction;
-
   /// No description provided for @blockProviderDone.
   ///
   /// In ar, this message translates to:
@@ -7800,6 +7986,336 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ردّت الإدارة على تذكرتك. اضغط لعرض الرد.'**
   String get notificationBodySupportReplyNoSubject;
+
+  /// No description provided for @blockReasonTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر المزوّد'**
+  String get blockReasonTitle;
+
+  /// No description provided for @blockReasonSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيختفي المزوّد من القوائم والخريطة ومش هتقدر تطلب منه. السبب اختياري وبيوصل إدارة محور بس — المزوّد مش هيعرفه.'**
+  String get blockReasonSubtitle;
+
+  /// No description provided for @blockReasonPrompt.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيه اللي حصل؟ (اختياري)'**
+  String get blockReasonPrompt;
+
+  /// No description provided for @blockReasonBehavior.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعامل غير لائق'**
+  String get blockReasonBehavior;
+
+  /// No description provided for @blockReasonNoShow.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش بيحضر في الميعاد'**
+  String get blockReasonNoShow;
+
+  /// No description provided for @blockReasonPriceDispute.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر مختلف عن المتفق'**
+  String get blockReasonPriceDispute;
+
+  /// No description provided for @blockReasonQuality.
+  ///
+  /// In ar, this message translates to:
+  /// **'جودة شغل غير مرضية'**
+  String get blockReasonQuality;
+
+  /// No description provided for @blockReasonSpam.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزعاج أو رسائل متكررة'**
+  String get blockReasonSpam;
+
+  /// No description provided for @blockReasonSafety.
+  ///
+  /// In ar, this message translates to:
+  /// **'خطر على السلامة'**
+  String get blockReasonSafety;
+
+  /// No description provided for @blockReasonOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب آخر'**
+  String get blockReasonOther;
+
+  /// No description provided for @blockReasonNoteLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل إضافية (اختياري)'**
+  String get blockReasonNoteLabel;
+
+  /// No description provided for @blockReasonNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: اتأخر ساعتين وطلب مبلغ زيادة في الآخر.'**
+  String get blockReasonNoteHint;
+
+  /// No description provided for @blockReasonConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'حظر المزوّد'**
+  String get blockReasonConfirm;
+
+  /// No description provided for @blockReasonCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get blockReasonCancel;
+
+  /// No description provided for @rpcErrorInvalidBlockReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الحظر غير صالح. اختر سببًا من القائمة.'**
+  String get rpcErrorInvalidBlockReason;
+
+  /// No description provided for @rpcErrorBlockReasonTooLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل السبب طويلة. اختصرها في 300 حرف.'**
+  String get rpcErrorBlockReasonTooLong;
+
+  /// No description provided for @accountExitTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل ما تمشي'**
+  String get accountExitTitle;
+
+  /// No description provided for @accountExitBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش لازم تحذف حسابك عشان تاخد بريك. جمّده بدل ما تحذفه، وارجع في أي وقت بنفس الرقم.'**
+  String get accountExitBody;
+
+  /// No description provided for @accountExitFreezeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جمّد حسابي مؤقتًا'**
+  String get accountExitFreezeTitle;
+
+  /// No description provided for @accountExitFreezeSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل بياناتك وتقييماتك وتاريخك تفضل زي ما هي، ومش هتظهر في القوائم لحد ما ترجع.'**
+  String get accountExitFreezeSubtitle;
+
+  /// No description provided for @accountExitDeleteTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو احذف الحساب نهائيًا'**
+  String get accountExitDeleteTitle;
+
+  /// No description provided for @accountExitCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رجعت في كلامي'**
+  String get accountExitCancel;
+
+  /// No description provided for @accountReasonFreezeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل التجميد'**
+  String get accountReasonFreezeTitle;
+
+  /// No description provided for @accountReasonDeleteTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل الحذف النهائي'**
+  String get accountReasonDeleteTitle;
+
+  /// No description provided for @accountReasonFreezeSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقدر تجمّد من غير ما تقول السبب. لو حبيت تشاركه، بيوصل إدارة محور بس ومش بيأثر على أي حاجة.'**
+  String get accountReasonFreezeSubtitle;
+
+  /// No description provided for @accountReasonDeleteSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب اختياري وبيوصل إدارة محور بس — وفاهم إن الحذف نهائي وبيتمسح كل حاجة.'**
+  String get accountReasonDeleteSubtitle;
+
+  /// No description provided for @accountReasonPrompt.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيه اللي خلّاك تعمل كده؟ (اختياري)'**
+  String get accountReasonPrompt;
+
+  /// No description provided for @accountReasonNotUsing.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش محتاج الخدمة دلوقتي'**
+  String get accountReasonNotUsing;
+
+  /// No description provided for @accountReasonTooExpensive.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأسعار غالية'**
+  String get accountReasonTooExpensive;
+
+  /// No description provided for @accountReasonBadExperience.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجربة سيئة مع الخدمة'**
+  String get accountReasonBadExperience;
+
+  /// No description provided for @accountReasonPrivacy.
+  ///
+  /// In ar, this message translates to:
+  /// **'قلق على خصوصية بياناتي'**
+  String get accountReasonPrivacy;
+
+  /// No description provided for @accountReasonDuplicate.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندي حساب تاني'**
+  String get accountReasonDuplicate;
+
+  /// No description provided for @accountReasonOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب آخر'**
+  String get accountReasonOther;
+
+  /// No description provided for @accountReasonNoteLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل إضافية (اختياري)'**
+  String get accountReasonNoteLabel;
+
+  /// No description provided for @accountReasonNoteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أي حاجة تحب تقولها عن تجربتك مع محور.'**
+  String get accountReasonNoteHint;
+
+  /// No description provided for @accountExitFreezeCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'جمّد حسابي'**
+  String get accountExitFreezeCta;
+
+  /// No description provided for @accountExitDeleteCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة الحذف'**
+  String get accountExitDeleteCta;
+
+  /// No description provided for @freezeAccountTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجميد الحساب مؤقتًا'**
+  String get freezeAccountTitle;
+
+  /// No description provided for @freezeOtpIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك هيتجمّد ومش هيظهر في القوائم لحد ما ترجع. بياناتك وتقييماتك وتاريخك هتفضل محفوظة، وتقدر ترجع في أي وقت بنفس الرقم.'**
+  String get freezeOtpIntro;
+
+  /// No description provided for @freezeOtpPrompt.
+  ///
+  /// In ar, this message translates to:
+  /// **'لتأكيد التجميد سنرسل رمز تحقق إلى رقم هاتفك المسجّل.'**
+  String get freezeOtpPrompt;
+
+  /// No description provided for @freezeSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجميد الحساب'**
+  String get freezeSubmit;
+
+  /// No description provided for @freezeDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تجميد حسابك — نورّيك في أي وقت'**
+  String get freezeDone;
+
+  /// No description provided for @freezeFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تجميد الحساب. حاول مرة أخرى.'**
+  String get freezeFailed;
+
+  /// No description provided for @freezeAlreadyFrozen.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب متجمّد بالفعل.'**
+  String get freezeAlreadyFrozen;
+
+  /// No description provided for @freezeBlockedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك طلب لسه مخلصش — خلّصه الأول وبعدها تقدر تجمّد حسابك في أي وقت.'**
+  String get freezeBlockedBody;
+
+  /// No description provided for @freezeInvalidReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب المختار غير صالح.'**
+  String get freezeInvalidReason;
+
+  /// No description provided for @freezeReasonTooLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل السبب طويلة. اختصرها في 300 حرف.'**
+  String get freezeReasonTooLong;
+
+  /// No description provided for @verificationUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر التحقق من الرمز دلوقتي. حاول تاني بعد شوية.'**
+  String get verificationUnavailable;
+
+  /// No description provided for @sessionExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت الجلسة. سجّل الدخول من جديد.'**
+  String get sessionExpired;
+
+  /// No description provided for @frozenGateTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك متجمّد مؤقتًا'**
+  String get frozenGateTitle;
+
+  /// No description provided for @frozenGateBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'جمّدت حسابك بنفسك. بياناتك وتقييماتك وتاريخك محفوظة زي ما هي — اضغط «رجّع حسابي» عشان ترجع تستخدم محور تاني.'**
+  String get frozenGateBody;
+
+  /// No description provided for @frozenGateReactivate.
+  ///
+  /// In ar, this message translates to:
+  /// **'رجّع حسابي'**
+  String get frozenGateReactivate;
+
+  /// No description provided for @frozenGateReactivateFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تفعيل الحساب. حاول مرة أخرى.'**
+  String get frozenGateReactivateFailed;
+
+  /// No description provided for @frozenGateSuccess.
+  ///
+  /// In ar, this message translates to:
+  /// **'أهلًا بيك تاني في محور'**
+  String get frozenGateSuccess;
+
+  /// No description provided for @frozenGateSignOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الخروج'**
+  String get frozenGateSignOut;
 }
 
 class _AppLocalizationsDelegate

@@ -24,13 +24,16 @@ void main() {
       );
   }
 
-  /// يعرض [showDeleteAccountDialog] فوق خدمة وهمية ويسجّل الناتج في [captured]
+  /// يعرض [showAccountExitOtpDialog] فوق خدمة وهمية ويسجّل الناتج في [captured]
   /// بعد إغلاق الحوار.
   Future<void> openDialog(
     WidgetTester tester,
     FakeAuthService fake,
-    List<bool?> captured,
-  ) async {
+    List<bool?> captured, {
+    AccountExitMode mode = AccountExitMode.delete,
+    String? reasonCode,
+    String? reasonText,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
@@ -42,9 +45,12 @@ void main() {
               child: ElevatedButton(
                 onPressed: () async {
                   captured.add(
-                    await showDeleteAccountDialog(
+                    await showAccountExitOtpDialog(
                       context,
                       authService: fake,
+                      mode: mode,
+                      reasonCode: reasonCode,
+                      reasonText: reasonText,
                     ),
                   );
                 },
@@ -169,5 +175,63 @@ void main() {
 
     expect(fake.deleteAccountCount, 0);
     expect(find.text('Enter the 6-digit verification code'), findsOneWidget);
+  });
+
+  testWidgets('التجميد: يمرّر السبب إلى freezeAccount ولا يحذف',
+      (tester) async {
+    final fake = fakeWithPhone();
+    final captured = <bool?>[];
+
+    await openDialog(
+      tester,
+      fake,
+      captured,
+      mode: AccountExitMode.freeze,
+      reasonCode: 'too_expensive',
+      reasonText: 'غلاء',
+    );
+    expect(find.text('Freeze account temporarily'), findsOneWidget);
+
+    await sendCode(tester);
+    expect(fake.deleteAccountOtpCount, 1);
+
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Freeze account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(fake.freezeAccountCount, 1);
+    expect(fake.deleteAccountCount, 0);
+    expect(fake.lastFreezeOtp, '123456');
+    expect(fake.lastFreezeReasonCode, 'too_expensive');
+    expect(fake.lastFreezeReasonText, 'غلاء');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(captured, [true]);
+  });
+
+  testWidgets('التجميد مرفوض لوجود طلب شغّال: رسالة لبقة ويبقى الحوار',
+      (tester) async {
+    final fake = fakeWithPhone()
+      ..freezeAccountError = const DeleteAccountException('ACTIVE_ORDER_EXISTS');
+    final captured = <bool?>[];
+
+    await openDialog(tester, fake, captured, mode: AccountExitMode.freeze);
+    await sendCode(tester);
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Freeze account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(
+      find.text(
+        'You have an order that isn\'t finished — wrap it up first, then you can freeze your account any time.',
+      ),
+      findsOneWidget,
+    );
+    expect(fake.deleteAccountCount, 0);
+    expect(captured, isEmpty);
   });
 }

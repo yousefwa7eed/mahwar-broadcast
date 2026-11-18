@@ -17,6 +17,10 @@ class ProfileData extends Equatable {
   final String? avatarId;
   final String? avatarUrl;
 
+  /// وقت تجميد الحساب (null = غير مجمّد). يُقرأ من `profiles.frozen_at` ولا
+  /// يُحسب محليًا — الخادم هو مصدر الحقيقة.
+  final DateTime? frozenAt;
+
   const ProfileData({
     this.fullName = '',
     this.phoneNumber,
@@ -25,9 +29,12 @@ class ProfileData extends Equatable {
     this.role,
     this.avatarId,
     this.avatarUrl,
+    this.frozenAt,
   });
 
   const ProfileData.empty() : this();
+
+  bool get isFrozen => frozenAt != null;
 
   ProfileData copyWith({
     String? fullName,
@@ -37,6 +44,7 @@ class ProfileData extends Equatable {
     String? role,
     String? avatarId,
     String? avatarUrl,
+    DateTime? frozenAt,
   }) {
     return ProfileData(
       fullName: fullName ?? this.fullName,
@@ -46,11 +54,36 @@ class ProfileData extends Equatable {
       role: role ?? this.role,
       avatarId: avatarId ?? this.avatarId,
       avatarUrl: avatarUrl ?? this.avatarUrl,
+      frozenAt: frozenAt ?? this.frozenAt,
+    );
+  }
+
+  /// نسخة بصورة رمزية محددة — تسمح بالرجوع إلى `null` (لا صورة)، بخلاف
+  /// [copyWith] الذي يتجاهل القيم الفارغة.
+  ProfileData withAvatar(String? avatarId) {
+    return ProfileData(
+      fullName: fullName,
+      phoneNumber: phoneNumber,
+      email: email,
+      nationalId: nationalId,
+      role: role,
+      avatarId: avatarId,
+      avatarUrl: avatarUrl,
+      frozenAt: frozenAt,
     );
   }
 
   @override
-  List<Object?> get props => [fullName, phoneNumber, email, nationalId, role, avatarId, avatarUrl];
+  List<Object?> get props => [
+    fullName,
+    phoneNumber,
+    email,
+    nationalId,
+    role,
+    avatarId,
+    avatarUrl,
+    frozenAt,
+  ];
 }
 
 abstract class ProfileEvent extends Equatable {
@@ -142,7 +175,9 @@ class ProfileCubit extends Cubit<ProfileState> {
     try {
       final response = await _client
           .from('profiles')
-          .select('full_name, phone_number, email, national_id, role, avatar_id, avatar_url')
+          .select(
+            'full_name, phone_number, email, national_id, role, avatar_id, avatar_url, frozen_at',
+          )
           .eq('id', userId)
           .maybeSingle()
           .timeout(const Duration(seconds: 12));
@@ -152,6 +187,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         return;
       }
 
+      final frozenRaw = response['frozen_at'];
       final profile = ProfileData(
         fullName: response['full_name'] ?? '',
         phoneNumber: response['phone_number'],
@@ -160,6 +196,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         role: response['role'],
         avatarId: response['avatar_id'],
         avatarUrl: response['avatar_url'],
+        frozenAt: frozenRaw is String ? DateTime.tryParse(frozenRaw) : null,
       );
       emit(ProfileLoaded(profile));
       // تحميل مسبق لصورة الأفاتار: تظهر فوراً عند فتح شاشة الحساب.

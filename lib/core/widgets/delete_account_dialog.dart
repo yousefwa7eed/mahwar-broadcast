@@ -8,34 +8,57 @@ import '../auth/auth_service.dart';
 import '../auth/change_password_error.dart';
 import '../constants/app_colors.dart';
 
-/// يعرض حوار تأكيد حذف الحساب برمز تحقق يُرسل إلى هاتف المستخدم. يعيد `true`
-/// عند نجاح الحذف (ليتولّى المستدعي التوجيه)، و`null` عند الإلغاء/الإغلاق.
-Future<bool?> showDeleteAccountDialog(
+/// ماذا يحدث للحساب في نهاية تدفق «قبل ما تمشي».
+enum AccountExitMode { freeze, delete }
+
+/// يعرض حوار رمز التحقق لإنهاء الجلسة (تجميد أو حذف). يعيد `true` عند نجاح
+/// العملية (ليتولّى المستدعي التوجيه)، و`null` عند الإلغاء/الإغلاق.
+Future<bool?> showAccountExitOtpDialog(
   BuildContext context, {
   required AuthService authService,
+  required AccountExitMode mode,
+  String? reasonCode,
+  String? reasonText,
 }) {
   return showDialog<bool>(
     context: context,
-    builder: (_) => DeleteAccountDialog(authService: authService),
+    builder: (_) => AccountExitOtpDialog(
+      authService: authService,
+      mode: mode,
+      reasonCode: reasonCode,
+      reasonText: reasonText,
+    ),
   );
 }
 
-/// حوار تأكيد حذف الحساب — مشترك بين شاشة الملف الشخصي ورئيسية المزوّد.
+/// حوار إتمام الخروج من الحساب — مشترك بين التجميد والحذف.
 ///
 /// كل الحسابات هاتفية (دخول OTP بلا كلمة مرور)، فالتأكيد يتم برمز يُرسل إلى
-/// رقم المستخدم نفسه: زر «إرسال رمز التحقق» ثم حقل الرمز ثم «حذف». التحقق
-/// النهائي من الرمز يقع على الخادم داخل دالة `delete-account`، ولا يُقبل مجرد
-/// إثبات العميل. الخدمة قابلة للحقن لتسهيل الاختبار.
-class DeleteAccountDialog extends StatefulWidget {
-  const DeleteAccountDialog({super.key, required this.authService});
+/// رقم المستخدم نفسه: زر «إرسال رمز التحقق» ثم حقل الرمز ثم الزر النهائي.
+/// التحقق النهائي من الرمز يقع على الخادم داخل `freeze-account` /
+/// `delete-account`، ولا يُقبل مجرد إثبات العميل. الخدمة قابلة للحقن للاختبار.
+class AccountExitOtpDialog extends StatefulWidget {
+  const AccountExitOtpDialog({
+    super.key,
+    required this.authService,
+    required this.mode,
+    this.reasonCode,
+    this.reasonText,
+  });
 
   final AuthService authService;
+  final AccountExitMode mode;
+  final String? reasonCode;
+  final String? reasonText;
 
   @override
-  State<DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+  State<AccountExitOtpDialog> createState() => _AccountExitOtpDialogState();
 }
 
-class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
+class _AccountExitOtpDialogState extends State<AccountExitOtpDialog> {
+  bool get _isFreeze => widget.mode == AccountExitMode.freeze;
+  Color get _accent => _isFreeze ? AppColors.orangePrimary : AppColors.error;
+
   static const int _codeLength = 6;
   static const int _resendSeconds = 60;
 
@@ -96,7 +119,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       _errorText = null;
     });
     try {
-      await widget.authService.requestDeleteAccountOtp();
+      await widget.authService.requestAccountOtp();
       if (!mounted) return;
       setState(() {
         _sendingOtp = false;
@@ -128,7 +151,19 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       _errorText = null;
     });
     try {
-      await widget.authService.deleteAccount(otp: otp);
+      if (_isFreeze) {
+        await widget.authService.freezeAccount(
+          otp: otp,
+          reasonCode: widget.reasonCode,
+          reasonText: widget.reasonText,
+        );
+      } else {
+        await widget.authService.deleteAccount(
+          otp: otp,
+          reasonCode: widget.reasonCode,
+          reasonText: widget.reasonText,
+        );
+      }
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
@@ -152,8 +187,24 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       case 'PHONE_VERIFICATION_UNAVAILABLE':
         return l10n?.deleteAccountPhoneMissing ??
             'لا يوجد رقم هاتف مرتبط بالحساب. تواصل مع الدعم لحذف الحساب.';
+      case 'VERIFICATION_UNAVAILABLE':
+        return l10n?.verificationUnavailable ??
+            'تعذّر التحقق من الرمز دلوقتي. حاول تاني بعد شوية.';
+      case 'ACTIVE_ORDER_EXISTS':
+        return l10n?.freezeBlockedBody ??
+            'عندك طلب لسه مخلصش — خلّصه الأول وبعدها تقدر تجمّد حسابك في أي وقت.';
+      case 'ALREADY_FROZEN':
+        return l10n?.freezeAlreadyFrozen ?? 'الحساب متجمّد بالفعل.';
+      case 'INVALID_FREEZE_REASON':
+        return l10n?.freezeInvalidReason ?? 'السبب المختار غير صالح.';
+      case 'FREEZE_REASON_TOO_LONG':
+        return l10n?.freezeReasonTooLong ?? 'تفاصيل السبب طويلة أكثر من اللازم.';
+      case 'NO_SESSION':
+        return l10n?.sessionExpired ?? 'انتهت الجلسة. سجّل الدخول من جديد.';
     }
-    return l10n?.deleteAccountFailed ?? 'تعذّر حذف الحساب. حاول مرة أخرى.';
+    return _isFreeze
+        ? (l10n?.freezeFailed ?? 'تعذّر تجميد الحساب. حاول مرة أخرى.')
+        : (l10n?.deleteAccountFailed ?? 'تعذّر حذف الحساب. حاول مرة أخرى.');
   }
 
   @override
@@ -170,11 +221,13 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       backgroundColor: isDark ? AppColors.darkCard : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        l10n?.deleteAccount ?? 'حذف الحساب',
-        style: const TextStyle(
+        _isFreeze
+            ? (l10n?.freezeAccountTitle ?? 'تجميد الحساب مؤقتًا')
+            : (l10n?.deleteAccount ?? 'حذف الحساب'),
+        style: TextStyle(
           fontFamily: 'Zain',
           fontSize: 20,
-          color: AppColors.error,
+          color: _accent,
         ),
       ),
       content: Column(
@@ -182,8 +235,11 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n?.deleteAccountConfirm ??
-                'هل أنت متأكد من حذف حسابك نهائياً؟ لن تتمكن من استعادته.',
+            _isFreeze
+                ? (l10n?.freezeOtpIntro ??
+                    'حسابك هيتجمّد ومش هيظهر في القوائم لحد ما ترجع. بياناتك وتقييماتك وتاريخك هتفضل محفوظة، وتقدر ترجع في أي وقت بنفس الرقم.')
+                : (l10n?.deleteAccountConfirm ??
+                    'هل أنت متأكد من حذف حسابك نهائياً؟ لن تتمكن من استعادته.'),
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 14,
@@ -196,8 +252,11 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             _codeSent
                 ? (l10n?.deleteAccountOtpSentTo(_maskedPhone) ??
                     'أدخل الرمز المكوّن من 6 أرقام المرسل إلى $_maskedPhone')
-                : (l10n?.deleteAccountOtpPrompt ??
-                    'لتأكيد الحذف سنرسل رمز تحقق إلى رقم هاتفك المسجّل.'),
+                : (_isFreeze
+                    ? (l10n?.freezeOtpPrompt ??
+                        'لتأكيد التجميد سنرسل رمز تحقق إلى رقم هاتفك المسجّل.')
+                    : (l10n?.deleteAccountOtpPrompt ??
+                        'لتأكيد الحذف سنرسل رمز تحقق إلى رقم هاتفك المسجّل.')),
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 13,
@@ -287,19 +346,19 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           TextButton(
             onPressed: busy ? null : () => _sendCode(l10n),
             child: _sendingOtp
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.orangePrimary,
+                      color: _accent,
                     ),
                   )
                 : Text(
                     l10n?.deleteAccountSendOtp ?? 'إرسال رمز التحقق',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Cairo',
-                      color: AppColors.orangePrimary,
+                      color: _accent,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -308,19 +367,21 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           TextButton(
             onPressed: busy ? null : () => _submit(l10n),
             child: _submitting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.error,
+                      color: _accent,
                     ),
                   )
                 : Text(
-                    l10n?.delete ?? 'حذف',
-                    style: const TextStyle(
+                    _isFreeze
+                        ? (l10n?.freezeSubmit ?? 'تجميد الحساب')
+                        : (l10n?.delete ?? 'حذف'),
+                    style: TextStyle(
                       fontFamily: 'Cairo',
-                      color: AppColors.error,
+                      color: _accent,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

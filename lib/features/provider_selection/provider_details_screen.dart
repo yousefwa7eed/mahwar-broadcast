@@ -11,7 +11,8 @@ import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/services/image_compression_service.dart';
 import '../../core/services/sound_effects_service.dart';
-import '../../core/widgets/confirm_dialog.dart';
+import '../../core/services/user_block_params.dart';
+import '../../core/widgets/block_reason_sheet.dart';
 import '../../features/service_request/service_request_draft.dart';
 import '../../l10n/app_localizations.dart';
 import 'order_rpc_params.dart';
@@ -242,22 +243,18 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
     if (_isBlocking) return;
     final l10n = AppLocalizations.of(context);
 
-    final confirmed = await showConfirmDialog(
-      context,
-      title: l10n?.blockProviderConfirmTitle ?? 'حظر المزوّد؟',
-      message:
-          l10n?.blockProviderConfirmBody ??
-          'لن يظهر لك هذا المزوّد في القوائم والخريطة، ولن تستطيع إرسال طلب له. تقدر تلغي الحظر في أي وقت من الإعدادات.',
-      confirmLabel: l10n?.blockAction ?? 'حظر',
-      confirmColor: AppColors.error,
-    );
-    if (!confirmed || !mounted) return;
+    final choice = await showBlockReasonSheet(context);
+    if (choice == null || !mounted) return;
 
     setState(() => _isBlocking = true);
     try {
       await _client.rpc(
         'block_user',
-        params: {'p_target': widget.providerId},
+        params: buildBlockUserParams(
+          targetId: widget.providerId,
+          reasonCode: choice.code,
+          reasonText: choice.text,
+        ),
       );
       if (!mounted) return;
       AppMessenger.showToast(
@@ -368,8 +365,14 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
           // الملف العام: التخصصات + عدد الطلبات المكتملة + آراء العملاء.
           // شاشة منفصلة لأنها تُفتح أيضًا من رابط QR خارجي ومن ملف المزوّد.
           TextButton.icon(
-            onPressed: () =>
-                context.push('/provider/profile?providerId=${p.providerId}'),
+            onPressed: () async {
+              final blocked = await context.push<bool>(
+                '/provider/profile?providerId=${p.providerId}',
+              );
+              // حظر من الملف العام: نغلق التفاصيل نفسها أيضًا لتعيد القائمة
+              // أو الخريطة تحميلها فورًا.
+              if (blocked == true && context.mounted) context.pop(true);
+            },
             icon: const Icon(
               Icons.reviews_outlined,
               size: 18,

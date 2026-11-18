@@ -131,7 +131,12 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
     // الدَّور يُحسم من الخادم عبر ProfileCubit، فنجلب طلبات الجلسة بمجرد
     // وصوله — سجل الطلبات يصبح جاهزًا قبل أن يفتح المستخدم التبويب.
     _profileSubscription = context.read<ProfileCubit>().stream.listen((state) {
-      if (state is ProfileLoaded) _prefetchOrders();
+      if (state is ProfileLoaded) {
+        _prefetchOrders();
+        // بروفايل مجمّد يصل بعد اكتمال التوجيه: ننقله لبوابة التجميد فورًا بدل
+        // أن يبقى داخل رئيسية لا يخدمها.
+        if (state.profile.isFrozen) appRouter.go('/account-frozen');
+      }
     });
     // رسالة ضغط فتح بها التطبيق وهو مغلق → يتوجه مباشرة للطلب/الإشعارات.
     WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mahwar/l10n/app_localizations.dart';
 import '../../core/auth/profile_cubit.dart';
 import '../../core/auth/role_gate.dart';
+import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../core/settings/app_settings_state.dart';
+import '../../core/utils/link_opener.dart';
 import '../../core/widgets/support_dialog.dart';
 
 // ──────────────────────────────────────────
@@ -20,12 +22,17 @@ class _LegalScreen extends StatelessWidget {
   final Color accentColor;
   final IconData headerIcon;
 
+  /// مسار الصفحة المقابلة على الموقع (terms / privacy / standards) — يُفتح
+  /// داخل المتصفح المضمّن لعرض النص الكامل والتفاصيل.
+  final String sitePath;
+
   const _LegalScreen({
     required this.title,
     required this.intro,
     required this.sections,
     required this.accentColor,
     required this.headerIcon,
+    required this.sitePath,
   });
 
   @override
@@ -35,6 +42,8 @@ class _LegalScreen extends StatelessWidget {
       builder: (context, settings) {
         final isArabic = settings.locale.languageCode == 'ar';
         final isDark = settings.themeMode == ThemeMode.dark;
+        final siteUrl =
+            '${AppConfig.siteBaseUrl}${isArabic ? '' : '/en'}/$sitePath';
 
         final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
         final surface = isDark ? AppColors.darkSurface : Colors.white;
@@ -186,7 +195,38 @@ class _LegalScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 4),
+                      // النص داخل التطبيق ملخّص؛ التفاصيل الكاملة على الموقع
+                      // تُفتح داخل المتصفح المضمّن حتى لا يخرج المستخدم من
+                      // سياق التطبيق.
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () => LinkOpener.openInApp(siteUrl),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.orangePrimary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                          label: Text(
+                            l10n?.legalReadFullOnSite ??
+                                'اقرأ النص الكامل على الموقع',
+                            style: TextStyle(
+                              fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              decoration: TextDecoration.underline,
+                              decorationColor: AppColors.orangePrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
 
                       // Sections
                       ...sections.map((section) => _buildSectionCard(
@@ -459,6 +499,7 @@ class TermsScreen extends StatelessWidget {
       ],
       accentColor: const Color(0xFFFF6B00),
       headerIcon: Icons.gavel_rounded,
+      sitePath: 'terms',
     );
   }
 }
@@ -529,6 +570,7 @@ class PrivacyScreen extends StatelessWidget {
       ],
       accentColor: const Color(0xFF1E1E1E),
       headerIcon: Icons.shield_rounded,
+      sitePath: 'privacy',
     );
   }
 }
@@ -659,6 +701,7 @@ class StandardsScreen extends StatelessWidget {
       sections: sections,
       accentColor: AppColors.orangePrimary,
       headerIcon: Icons.rule_rounded,
+      sitePath: 'standards',
     );
   }
 }

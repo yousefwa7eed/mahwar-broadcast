@@ -40,4 +40,31 @@ void main() {
       expect(params['p_provider_id'], 'p-3');
     });
   });
+
+  // التوقيع الحي:
+  //   submit_review_report(p_rating_id uuid, p_reason text,
+  //                        p_body text default null) returns uuid
+  group('buildSubmitReviewReportParams', () {
+    test('يبني مفاتيح p_rating_id و p_reason و p_body فقط', () {
+      final params = buildSubmitReviewReportParams(
+        ratingId: 'r-1',
+        reason: 'abuse',
+        body: 'سب واضح',
+      );
+
+      expect(params.keys.toSet(), {'p_rating_id', 'p_reason', 'p_body'});
+      expect(params['p_rating_id'], 'r-1');
+      expect(params['p_reason'], 'abuse');
+      expect(params['p_body'], 'سب واضح');
+    });
+
+    test('الملاحظة اختيارية وتُمرَّر null عند غيابها', () {
+      final params = buildSubmitReviewReportParams(
+        ratingId: 'r-2',
+        reason: 'spam',
+      );
+
+      expect(params['p_body'], isNull);
+    });
+  });
 }

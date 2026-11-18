@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../router/app_router.dart';
 import 'app_messenger.dart';
 import 'device_identity.dart';
+import 'order_alarm_service.dart';
 
 /// ينسّق كل ما يخص إشعارات الدفع (FCM) على مستوى التطبيق كامل:
 ///  - طلب إذن الإشعارات + تسجيل توكن الجهاز في `device_tokens`
@@ -239,6 +240,20 @@ class PushNotificationService {
     final data = message.data;
     final type = data['type'] as String?;
     final orderId = data['order_id'] as String?;
+
+    // طلب جديد والتطبيق مفتوح: النظام لا يعرض صوت الإشعار في المقدمة، فنشعل
+    // منبّهًا محليًا بقناة «طلب جديد». الخادم يعيد دفع الرسالة كل دقيقة، وكل
+    // وصول يعيد الرنين حتى يردّ المزوّد (يُوقف عند فتح شاشة السعر/الرفض).
+    if (type == 'new_order' && orderId != null && orderId.isNotEmpty) {
+      unawaited(
+        OrderAlarmService.instance.ringNewOrder(
+          orderId: orderId,
+          title: message.notification?.title,
+          body: message.notification?.body,
+        ),
+      );
+    }
+
     if (type == 'sos_request' &&
         data['screen'] == 'sos_incoming' &&
         orderId != null &&

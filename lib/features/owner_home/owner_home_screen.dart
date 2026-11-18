@@ -26,8 +26,8 @@ import '../../core/settings/app_settings_cubit.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_version_label.dart';
 import '../../core/widgets/avatar_edit_badge.dart';
+import '../../core/widgets/account_exit_flow.dart';
 import '../../core/widgets/confirm_dialog.dart';
-import '../../core/widgets/delete_account_dialog.dart';
 import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
@@ -1047,6 +1047,10 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             ),
           ),
           const SizedBox(height: 32),
+          _buildSectionLabel(
+            l10n?.settingsSectionAccount ?? 'الحساب',
+            isDark,
+          ),
           _buildProfileCardGroup(
             isDark: isDark,
             children: [
@@ -1065,20 +1069,33 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                 title:
                     '${l10n?.languageLabel ?? 'اللغة'}: ${l10n?.currentLanguage ?? (isArabic ? 'العربية' : 'English')}',
                 isDark: isDark,
+                showArrow: false,
                 onTap: () => settingsCubit.toggleLocale(),
               ),
               _buildProfileOptionItem(
                 context,
                 icon: isDark
-                    ? Icons.light_mode_rounded
-                    : Icons.dark_mode_rounded,
+                    ? Icons.dark_mode_rounded
+                    : Icons.light_mode_rounded,
                 gradient: AppColors.iconPurpleTile,
-                title: isArabic
-                    ? (l10n?.lightMode ?? 'الوضع الفاتح')
-                    : (l10n?.darkMode ?? 'الوضع الداكن'),
+                // القيمة المعروضة هي الوضع الحالي فعلًا، لا لغة الواجهة.
+                title: isDark
+                    ? (l10n?.darkMode ?? 'الوضع الداكن')
+                    : (l10n?.lightMode ?? 'الوضع الفاتح'),
                 isDark: isDark,
+                showArrow: false,
                 onTap: () => settingsCubit.toggleTheme(),
               ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _buildSectionLabel(
+            l10n?.settingsSectionSupportLegal ?? 'الدعم والقانون',
+            isDark,
+          ),
+          _buildProfileCardGroup(
+            isDark: isDark,
+            children: [
               _buildProfileOptionItem(
                 context,
                 icon: Icons.headset_mic_outlined,
@@ -1087,6 +1104,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                     ? 'الدعم والشكاوى والاقتراحات'
                     : 'Support & Complaints',
                 isDark: isDark,
+                showArrow: false,
                 onTap: () => showSupportDialog(context),
               ),
               _buildProfileOptionItem(
@@ -1182,6 +1200,9 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
               ),
             ),
           ),
+          // رقم الإصدار يخص الصفحة كلها لا زر الحذف — مسافة تفصله عن أفعال
+          // الحساب الحساسة حتى لا يُقرأ كجزء منها.
+          const SizedBox(height: 40),
           const AppVersionLabel(),
         ],
       ),
@@ -1209,13 +1230,19 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   }
 
   Future<void> _showDeleteAccountDialog(BuildContext context) async {
-    final deleted = await showDeleteAccountDialog(
+    final outcome = await showAccountExitFlow(
       context,
       authService: SupabaseAuthService(),
     );
-    if (deleted == true && context.mounted) {
-      context.go('/select-user-type');
+    if (outcome == null || !context.mounted) return;
+    if (outcome == AccountExitOutcome.frozen) {
+      AppMessenger.showToast(
+        context,
+        AppLocalizations.of(context)?.freezeDone ??
+            'تم تجميد حسابك — نورّيك في أي وقت',
+      );
     }
+    context.go('/select-user-type');
   }
 
   Widget _buildProfileCardGroup({
@@ -1248,6 +1275,27 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     );
   }
 
+  /// عنوان قسم صغير فوق كارت الإعدادات — يفصل «الحساب» عن «الدعم والقانون».
+  Widget _buildSectionLabel(String text, bool isDark) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontFamily: 'Zain',
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.lightTextSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildProfileOptionItem(
     BuildContext context, {
     required IconData icon,
@@ -1255,6 +1303,8 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     required String title,
     required bool isDark,
     required VoidCallback onTap,
+    // السهم يعني «الصف بيفتح شاشة»؛ يُخفى لصفوف التبديل والنوافذ.
+    bool showArrow = true,
   }) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -1283,13 +1333,15 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
               : AppColors.lightTextPrimary,
         ),
       ),
-      trailing: Icon(
-        Icons.arrow_forward_ios_rounded,
-        size: 14,
-        color: isDark
-            ? AppColors.darkTextSecondary
-            : AppColors.lightTextSecondary,
-      ),
+      trailing: showArrow
+          ? Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 14,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+            )
+          : null,
       onTap: onTap,
     );
   }

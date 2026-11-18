@@ -15,8 +15,10 @@ void main() {
         'reviewer_avatar_id': 'car_owner_5',
         'reviewer_avatar_url': null,
         'total_count': 7,
+        'rating_id': 'rate-1',
       });
 
+      expect(review.ratingId, 'rate-1');
       expect(review.rating, 4);
       expect(review.comment, 'خدمة سريعة');
       expect(review.createdAt?.toUtc().year, 2026);
@@ -42,6 +44,7 @@ void main() {
       expect(review.createdAt, isNull);
       expect(review.reviewerName, isNull);
       expect(review.totalCount, 0);
+      expect(review.ratingId, isNull);
     });
   });
 

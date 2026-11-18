@@ -852,47 +852,40 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _resolveServiceTitle(l10n),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Zain',
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n?.createOrderHeaderSubtitle ??
-                          'حدّد الموقع والعربية واوصف العطل عشان نوصّلك بأقرب مزوّد',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: subtitleStyle,
-                    ),
-                  ],
+                child: Text(
+                  _resolveServiceTitle(l10n),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Zain',
+                    fontSize: 21,
+                    fontWeight: FontWeight.bold,
+                    height: 1.25,
+                    color: Colors.white,
+                  ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              // سيارة 3D بلغة الواجهة: نسخة إنجليزية ونسخة عربية (اتجاه الرسم
+              // نفسه يتبع اللغة). تقف أسفل «الخطوة 1 من 2» في الطرف المقابل
+              // لاسم الخدمة، فيتوزّع الهيدر يميناً ويساراً.
+              Image.asset(
+                Localizations.localeOf(context).languageCode == 'en'
+                    ? 'assets/3d car/3d car ceow.png'
+                    : 'assets/3d car/3d car ceow2.png',
+                width: 180,
+                height: 108,
+                fit: BoxFit.contain,
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          // سيارة 3D بلغة الواجهة: نسخة إنجليزية ونسخة عربية (اتجاه الرسم
-          // نفسه يتبع اللغة)، ملتصقة ببداية السطر تحت النص.
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Image.asset(
-              Localizations.localeOf(context).languageCode == 'en'
-                  ? 'assets/3d car/3d car ceow.png'
-                  : 'assets/3d car/3d car ceow2.png',
-              width: 132,
-              height: 74,
-              fit: BoxFit.contain,
-              alignment: AlignmentDirectional.centerStart,
-            ),
+          const SizedBox(height: 6),
+          Text(
+            l10n?.createOrderHeaderSubtitle ??
+                'حدّد الموقع والعربية واوصف العطل عشان نوصّلك بأقرب مزوّد',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: subtitleStyle,
           ),
         ],
       ),

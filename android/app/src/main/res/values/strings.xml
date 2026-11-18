@@ -2,4 +2,6 @@
 <resources>
     <string name="sos_channel_name">نداء نجدة فوري</string>
     <string name="sos_channel_description">نداءات النجدة الفورية (ونش) — بأقصى أهمية ليرنّ حتى تستجيب</string>
+    <string name="new_order_channel_name">طلب جديد</string>
+    <string name="new_order_channel_description">طلبات جديدة تصل لك — منبّه بأقصى صوت واهتزاز يتكرر حتى ترد على الطلب</string>
 </resources>

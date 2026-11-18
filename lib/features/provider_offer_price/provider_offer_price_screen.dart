@@ -13,6 +13,7 @@ import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/order.dart';
 import '../../core/services/input_lock.dart';
 import '../../core/services/location_service.dart';
+import '../../core/services/order_alarm_service.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/widgets/attachments_gallery.dart';
 import '../../l10n/app_localizations.dart';
@@ -53,11 +54,14 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
   @override
   void initState() {
     super.initState();
+    // شاشة القرار ظهرت للمزوّد — منبّه الطلب الجديد أدّى غرضه، ولا يرنّ فوقها.
+    unawaited(OrderAlarmService.instance.openDecisionScreen(widget.orderId));
     _loadOrder();
   }
 
   @override
   void dispose() {
+    OrderAlarmService.instance.closeDecisionScreen(widget.orderId);
     _priceController.dispose();
     _timeController.dispose();
     _notesController.dispose();

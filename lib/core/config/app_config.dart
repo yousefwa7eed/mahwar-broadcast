@@ -15,6 +15,10 @@ class AppConfig {
     defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyZ2VzZnpvamFvaXJ1dGtrZmNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwNTIwMTMsImV4cCI6MjEwMTYyODAxM30.FtFVE8KilYJqU9hATPT1ylrVTjkmVx6UbQMIb_QvcXI',
   );
 
+  /// الموقع العام لمحور — الشروط والسياسة والمعايير بنصّها الكامل. تُفتح
+  /// صفحاته داخل المتصفح المضمّن من شاشات التطبيق (LinkOpener).
+  static const String siteBaseUrl = 'https://mahwar.app';
+
   /// تجاوز خطوة التحقق من رقم الهاتف (كود OTP) في وضع التطوير فقط.
   ///
   /// - [kDebugMode] يضمن أن التجاوز مستحيل في إصدارات Release: في البناء

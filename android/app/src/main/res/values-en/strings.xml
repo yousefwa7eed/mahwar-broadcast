@@ -2,4 +2,6 @@
 <resources>
     <string name="sos_channel_name">Urgent rescue call</string>
     <string name="sos_channel_description">Instant rescue (tow) calls — maximum importance so it keeps ringing until you respond</string>
+    <string name="new_order_channel_name">New job</string>
+    <string name="new_order_channel_description">New job requests — loud alarm that repeats until you respond</string>
 </resources>

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -106,7 +108,11 @@ class ServicesGrid extends StatelessWidget {
               itemCount: kServiceCategories.length + 1,
               itemBuilder: (context, index) {
                 if (index == kServiceCategories.length) {
-                  return _ComingSoonCard(isDark: isDark, l10n: l10n);
+                  return _ComingSoonCard(
+                    isDark: isDark,
+                    l10n: l10n,
+                    onTap: () => context.push('/more-services'),
+                  );
                 }
                 final service = kServiceCategories[index];
                 return _ServiceCard(
@@ -233,8 +239,9 @@ class _TileSurface extends StatelessWidget {
 class _ComingSoonCard extends StatelessWidget {
   final bool isDark;
   final AppLocalizations? l10n;
+  final VoidCallback? onTap;
 
-  const _ComingSoonCard({required this.isDark, required this.l10n});
+  const _ComingSoonCard({required this.isDark, required this.l10n, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -242,47 +249,55 @@ class _ComingSoonCard extends StatelessWidget {
         ? AppColors.darkTextSecondary
         : AppColors.lightTextSecondary;
 
-    return _TileSurface(
-      isDark: isDark,
-      child: LayoutBuilder(
-        builder: (context, constraints) => FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: constraints.maxWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        muted.withValues(alpha: isDark ? 0.18 : 0.12),
-                        muted.withValues(alpha: 0.05),
-                      ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: _TileSurface(
+        isDark: isDark,
+        child: LayoutBuilder(
+          builder: (context, constraints) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: constraints.maxWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(13),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          muted.withValues(alpha: isDark ? 0.18 : 0.12),
+                          muted.withValues(alpha: 0.05),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: muted.withValues(alpha: isDark ? 0.18 : 0.12),
+                      ),
                     ),
-                    border: Border.all(
-                      color: muted.withValues(alpha: isDark ? 0.18 : 0.12),
+                    child: Icon(
+                      Icons.more_horiz_rounded,
+                      color: muted,
+                      size: 28,
                     ),
                   ),
-                  child: Icon(Icons.more_horiz_rounded, color: muted, size: 28),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n?.comingSoonMoreServices ?? 'قريباً المزيد من الخدمات',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: muted,
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n?.comingSoonMoreServices ?? 'قريباً المزيد من الخدمات',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: muted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

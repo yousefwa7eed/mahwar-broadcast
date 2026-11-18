@@ -26,32 +26,53 @@ class OrderResultCard extends StatefulWidget {
 }
 
 class _OrderResultCardState extends State<OrderResultCard>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const int _seconds = 5;
 
   late final AnimationController _countdown = AnimationController(
     vsync: this,
     duration: const Duration(seconds: _seconds),
-  )..forward();
+  );
 
-  Timer? _ticker;
+  Timer? _visibilityTimer;
+  AppLifecycleState _lifecycle = AppLifecycleState.resumed;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _countdown.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
         widget.onFinished();
       }
     });
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    // البطاقة تعيش داخل الرئيسية وقد تكون تحت شاشة أخرى أو التطبيق في
+    // الخلفية — لا يبدأ العدّ ولا تُغلق البطاقة إلا حين يراها العميل فعلًا.
+    _visibilityTimer = Timer.periodic(
+      const Duration(milliseconds: 250),
+      (_) => _startWhenVisible(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startWhenVisible());
+  }
+
+  void _startWhenVisible() {
+    if (!mounted || _countdown.isAnimating || _countdown.isCompleted) return;
+    final routeVisible = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!routeVisible || _lifecycle != AppLifecycleState.resumed) return;
+    _visibilityTimer?.cancel();
+    _visibilityTimer = null;
+    _countdown.forward();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
   }
 
   @override
   void dispose() {
-    _ticker?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _visibilityTimer?.cancel();
     _countdown.dispose();
     super.dispose();
   }
@@ -68,8 +89,6 @@ class _OrderResultCardState extends State<OrderResultCard>
         isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final secondary =
         isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    final remaining =
-        (_seconds * (1 - _countdown.value)).ceil().clamp(0, _seconds);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -158,91 +177,114 @@ class _OrderResultCardState extends State<OrderResultCard>
               ],
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                // حلقة العدّ: الرقم في المركز يكفي عن شريط التقدّم — لحظة
-                // النتيجة أقصر من قراءة نص «بعد كم ثانية».
-                SizedBox(
-                  width: 54,
-                  height: 54,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 50,
-                        height: 50,
-                        child: CircularProgressIndicator(
-                          value: 1 - _countdown.value,
-                          strokeWidth: 4,
-                          strokeCap: StrokeCap.round,
-                          color: color,
-                          backgroundColor: color.withValues(alpha: 0.15),
-                        ),
+            AnimatedBuilder(
+              animation: _countdown,
+              builder: (context, _) {
+                final remaining = (_seconds * (1 - _countdown.value))
+                    .ceil()
+                    .clamp(0, _seconds);
+                return Row(
+                  children: [
+                    // دائرة مصمتة بلون النتيجة ورقم أبيض سميك فوقها — أوضح
+                    // تباينًا من رقم ملوّن على خلفية البطاقة، والحلقة نفسها
+                    // تسير بإطار الرسم فلا تقفز كل ثانية.
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: color.withValues(alpha: 0.32),
+                            blurRadius: 12,
+                            spreadRadius: -2,
+                          ),
+                        ],
                       ),
-                      Text(
-                        '$remaining',
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: color,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n?.orderResultClosesIn('$remaining') ??
-                            'تُغلق هذه البطاقة بعد $remaining ثوانٍ',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 11,
-                          height: 1.4,
-                          color: secondary,
-                        ),
-                      ),
-                      if (widget.onOpenDetails != null) ...[
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          height: 36,
-                          child: FilledButton.icon(
-                            onPressed: widget.onOpenDetails,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: color,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Icon(
-                              Icons.receipt_long_rounded,
-                              size: 15,
-                            ),
-                            label: Text(
-                              l10n?.orderResultDetails ?? 'تفاصيل الطلب',
-                              style: const TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 50,
+                            height: 50,
+                            child: CircularProgressIndicator(
+                              value: 1 - _countdown.value,
+                              strokeWidth: 3.5,
+                              strokeCap: StrokeCap.round,
+                              color: Colors.white.withValues(alpha: 0.9),
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.25,
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
+                          Text(
+                            '$remaining',
+                            style: const TextStyle(
+                              fontFamily: 'Zain',
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n?.orderResultClosesIn('$remaining') ??
+                                'تُغلق هذه البطاقة بعد $remaining ثوانٍ',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11,
+                              height: 1.4,
+                              color: secondary,
+                            ),
+                          ),
+                          if (widget.onOpenDetails != null) ...[
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: 36,
+                              child: FilledButton.icon(
+                                onPressed: widget.onOpenDetails,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: color,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.receipt_long_rounded,
+                                  size: 15,
+                                ),
+                                label: Text(
+                                  l10n?.orderResultDetails ?? 'تفاصيل الطلب',
+                                  style: const TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ),

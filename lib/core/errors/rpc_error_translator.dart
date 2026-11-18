@@ -83,6 +83,12 @@ class RpcErrorTranslator {
     'INVALID_RATING_DECISION',
     // حظر المزوّدين
     'CANNOT_BLOCK_SELF',
+    'INVALID_BLOCK_REASON',
+    'BLOCK_REASON_TOO_LONG',
+    // بلاغات التعليقات
+    'REVIEW_NOT_FOUND',
+    'CANNOT_REPORT_OWN_REVIEW',
+    'REVIEW_REPORT_ALREADY_SUBMITTED',
   };
 
   /// ترجمة أي خطأ Supabase معكوس من دالة RPC إلى رسالة واضحة حسب [l10n].
@@ -296,6 +302,21 @@ class RpcErrorTranslator {
             'قرار المراجعة غير صحيح.';
       case 'CANNOT_BLOCK_SELF':
         return l10n?.errCannotBlockSelf ?? 'لا يمكنك حظر نفسك.';
+      case 'INVALID_BLOCK_REASON':
+        return l10n?.rpcErrorInvalidBlockReason ??
+            'سبب الحظر غير صالح. اختر سببًا من القائمة.';
+      case 'BLOCK_REASON_TOO_LONG':
+        return l10n?.rpcErrorBlockReasonTooLong ??
+            'تفاصيل السبب طويلة. اختصرها في 300 حرف.';
+      case 'REVIEW_NOT_FOUND':
+        return l10n?.rpcErrorReviewNotFound ??
+            'التعليق مش متاح للإبلاغ عنه (ربما اتشال).';
+      case 'CANNOT_REPORT_OWN_REVIEW':
+        return l10n?.rpcErrorCannotReportOwnReview ??
+            'مش هينفع تبلّغ عن تعليقك أنت.';
+      case 'REVIEW_REPORT_ALREADY_SUBMITTED':
+        return l10n?.rpcErrorReviewReportAlreadySubmitted ??
+            'سبق إنك بلّغت عن التعليق ده، وهو عند الإدارة.';
       default:
         return null;
     }

@@ -3,6 +3,8 @@
 /// الخادم لا يُرجع سوى الاسم الثنائي وavatar — لا هاتف ولا معرّف حساب ولا
 /// بقية أجزاء الاسم. أي غياب للاسم يُعرض كعميل مجهول في الشاشة.
 class ProviderReview {
+  /// معرّف صف التقييم نفسه (`ratings.id`) — لازم للإبلاغ عن تعليق بعينه.
+  final String? ratingId;
   final int rating;
   final String? comment;
   final DateTime? createdAt;
@@ -15,6 +17,7 @@ class ProviderReview {
   final int totalCount;
 
   const ProviderReview({
+    this.ratingId,
     required this.rating,
     this.comment,
     this.createdAt,
@@ -29,6 +32,7 @@ class ProviderReview {
 
   factory ProviderReview.fromJson(Map<String, dynamic> json) {
     return ProviderReview(
+      ratingId: json['rating_id'] as String?,
       rating: (json['rating'] as num?)?.toInt() ?? 0,
       comment: (json['comment'] as String?)?.trim(),
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),

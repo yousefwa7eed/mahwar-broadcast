@@ -950,6 +950,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedSuccessfully => 'Saved Successfully';
 
   @override
+  String get avatarSaveFailed => 'Couldn\'t save the photo. Please try again.';
+
+  @override
+  String get settingsSectionAccount => 'Account';
+
+  @override
+  String get settingsSectionWorkshop => 'My profile & workshop';
+
+  @override
+  String get settingsSectionApp => 'App';
+
+  @override
+  String get settingsSectionSupportLegal => 'Support & legal';
+
+  @override
+  String get reviewReportAction => 'Report';
+
+  @override
+  String get reviewReportMenuItem => 'Report this review';
+
+  @override
+  String get reviewActionsTooltip => 'Review options';
+
+  @override
+  String get reviewReported => 'Reported';
+
+  @override
+  String get reviewReportTitle => 'Report a review';
+
+  @override
+  String get reviewReportSubtitle =>
+      'Your report goes only to the Mahwar team. Neither the reviewer nor the provider will know, and the team decides.';
+
+  @override
+  String get reviewReportReasonLabel => 'Reason';
+
+  @override
+  String get reviewReasonAbuse => 'Abuse or insult';
+
+  @override
+  String get reviewReasonSpam => 'Spam or repetition';
+
+  @override
+  String get reviewReasonFalseInfo => 'Misleading information';
+
+  @override
+  String get reviewReasonContactInfo => 'Contact details shared';
+
+  @override
+  String get reviewReasonOther => 'Something else';
+
+  @override
+  String get reviewReportNoteLabel => 'More details (optional)';
+
+  @override
+  String get reviewReportNoteHint =>
+      'e.g. the review shares a WhatsApp number to move customers off the app.';
+
+  @override
+  String get reviewReportSubmit => 'Send report';
+
+  @override
+  String get reviewReportSentTitle => 'Report received';
+
+  @override
+  String get reviewReportSentBody =>
+      'We\'ll review it quietly and the decision will show soon. The reviewer won\'t know who reported.';
+
+  @override
+  String get rpcErrorReviewNotFound =>
+      'This review isn\'t available to report (it may have been removed).';
+
+  @override
+  String get rpcErrorCannotReportOwnReview =>
+      'You can\'t report your own review.';
+
+  @override
+  String get rpcErrorReviewReportAlreadySubmitted =>
+      'You already reported this review and it\'s with the team.';
+
+  @override
   String get autoCancelTitle => 'Auto-cancel order after 5 minutes';
 
   @override
@@ -1768,6 +1849,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingSoonMoreServices => 'More services coming soon';
+
+  @override
+  String get moreServicesTitle => 'More services';
+
+  @override
+  String get moreServicesBetaTitle => 'The app is in beta';
+
+  @override
+  String get moreServicesBetaBody =>
+      'We open services one at a time so each one reaches you at the quality it deserves. Once we settle and get approval, more services will follow at the earliest chance.';
+
+  @override
+  String get moreServicesFollowTitle => 'New services are announced here first';
+
+  @override
+  String get moreServicesFollowBody =>
+      'Every new service announcement, plus Mahwar news, goes out on our Instagram account first.';
+
+  @override
+  String get moreServicesFollowAction => 'Follow @mahwar_app';
 
   @override
   String get homeHowItWorksTitle => 'How Mahwar works';
@@ -2971,6 +3072,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'If you have any questions or complaints, please contact us at:\nsupport@mahwar.app';
 
   @override
+  String get legalReadFullOnSite => 'Read the full text on the website';
+
+  @override
+  String get blockedLearnMore => 'Reporting and blocking details';
+
+  @override
   String get legalTermsIntro =>
       'Welcome to Mahwar, a marketplace connecting car owners with roadside-assistance providers. These Terms govern your relationship with the Mahwar platform, its app and its website. The full text is published at mahwar.app/terms, and the Arabic version is authoritative. By using the Platform you agree to these Terms and the Privacy Policy.';
 
@@ -3421,6 +3528,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerPublicProfileTitle => 'Provider profile';
+
+  @override
+  String get openProviderProfileAction => 'View provider profile';
 
   @override
   String get viewProviderProfileAndReviews => 'Profile & reviews';
@@ -4321,16 +4431,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get blockProviderAction => 'Block this provider';
 
   @override
-  String get blockProviderConfirmTitle => 'Block this provider?';
-
-  @override
-  String get blockProviderConfirmBody =>
-      'This provider will no longer appear in your lists or on the map, and you cannot send them a request. You can unblock them from Settings at any time.';
-
-  @override
-  String get blockAction => 'Block';
-
-  @override
   String get blockProviderDone => 'Provider blocked';
 
   @override
@@ -4403,4 +4503,185 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationBodySupportReplyNoSubject =>
       'The team replied to your ticket. Tap to see the reply.';
+
+  @override
+  String get blockReasonTitle => 'Block provider';
+
+  @override
+  String get blockReasonSubtitle =>
+      'This provider will disappear from your lists and the map, and you won\'t be able to request them. The reason is optional and goes to Mahwar\'s team only — the provider won\'t see it.';
+
+  @override
+  String get blockReasonPrompt => 'What happened? (optional)';
+
+  @override
+  String get blockReasonBehavior => 'Rude or unprofessional';
+
+  @override
+  String get blockReasonNoShow => 'Didn\'t show up on time';
+
+  @override
+  String get blockReasonPriceDispute => 'Price differed from what was agreed';
+
+  @override
+  String get blockReasonQuality => 'Unsatisfactory work quality';
+
+  @override
+  String get blockReasonSpam => 'Nuisance or repeated messages';
+
+  @override
+  String get blockReasonSafety => 'Safety risk';
+
+  @override
+  String get blockReasonOther => 'Something else';
+
+  @override
+  String get blockReasonNoteLabel => 'Extra details (optional)';
+
+  @override
+  String get blockReasonNoteHint =>
+      'e.g. arrived two hours late and asked for more money at the end.';
+
+  @override
+  String get blockReasonConfirm => 'Block provider';
+
+  @override
+  String get blockReasonCancel => 'Cancel';
+
+  @override
+  String get rpcErrorInvalidBlockReason =>
+      'That block reason isn\'t valid. Pick one from the list.';
+
+  @override
+  String get rpcErrorBlockReasonTooLong =>
+      'The reason details are too long. Keep them within 300 characters.';
+
+  @override
+  String get accountExitTitle => 'Before you go';
+
+  @override
+  String get accountExitBody =>
+      'You don\'t have to delete your account to take a break. Freeze it instead and come back any time with the same number.';
+
+  @override
+  String get accountExitFreezeTitle => 'Freeze my account temporarily';
+
+  @override
+  String get accountExitFreezeSubtitle =>
+      'Your data, ratings and history stay exactly as they are, and you won\'t appear in lists until you come back.';
+
+  @override
+  String get accountExitDeleteTitle => 'Or delete the account permanently';
+
+  @override
+  String get accountExitCancel => 'Never mind';
+
+  @override
+  String get accountReasonFreezeTitle => 'Before freezing';
+
+  @override
+  String get accountReasonDeleteTitle => 'Before deleting';
+
+  @override
+  String get accountReasonFreezeSubtitle =>
+      'You can freeze without giving a reason. If you share one, only Mahwar\'s team sees it and it affects nothing.';
+
+  @override
+  String get accountReasonDeleteSubtitle =>
+      'The reason is optional and goes to Mahwar\'s team only — and you understand deletion is permanent and erases everything.';
+
+  @override
+  String get accountReasonPrompt => 'What made you do this? (optional)';
+
+  @override
+  String get accountReasonNotUsing => 'I don\'t need the service right now';
+
+  @override
+  String get accountReasonTooExpensive => 'Prices are too high';
+
+  @override
+  String get accountReasonBadExperience => 'Bad experience with the service';
+
+  @override
+  String get accountReasonPrivacy => 'Worried about my data privacy';
+
+  @override
+  String get accountReasonDuplicate => 'I have another account';
+
+  @override
+  String get accountReasonOther => 'Something else';
+
+  @override
+  String get accountReasonNoteLabel => 'Extra details (optional)';
+
+  @override
+  String get accountReasonNoteHint =>
+      'Anything you\'d like to tell us about your experience with Mahwar.';
+
+  @override
+  String get accountExitFreezeCta => 'Freeze my account';
+
+  @override
+  String get accountExitDeleteCta => 'Continue deleting';
+
+  @override
+  String get freezeAccountTitle => 'Freeze account temporarily';
+
+  @override
+  String get freezeOtpIntro =>
+      'Your account will be frozen and hidden from lists until you come back. Your data, ratings and history stay saved, and you can return any time with the same number.';
+
+  @override
+  String get freezeOtpPrompt =>
+      'To confirm the freeze we\'ll send a verification code to your registered phone.';
+
+  @override
+  String get freezeSubmit => 'Freeze account';
+
+  @override
+  String get freezeDone => 'Your account is frozen — see you any time';
+
+  @override
+  String get freezeFailed => 'Could not freeze the account. Try again.';
+
+  @override
+  String get freezeAlreadyFrozen => 'The account is already frozen.';
+
+  @override
+  String get freezeBlockedBody =>
+      'You have an order that isn\'t finished — wrap it up first, then you can freeze your account any time.';
+
+  @override
+  String get freezeInvalidReason => 'The selected reason isn\'t valid.';
+
+  @override
+  String get freezeReasonTooLong =>
+      'The reason details are too long. Keep them within 300 characters.';
+
+  @override
+  String get verificationUnavailable =>
+      'Could not verify the code right now. Try again shortly.';
+
+  @override
+  String get sessionExpired => 'Your session has ended. Please sign in again.';
+
+  @override
+  String get frozenGateTitle => 'Your account is temporarily frozen';
+
+  @override
+  String get frozenGateBody =>
+      'You froze your own account. Your data, ratings and history are saved as they are — tap “Bring my account back” to use Mahwar again.';
+
+  @override
+  String get frozenGateReactivate => 'Bring my account back';
+
+  @override
+  String get frozenGateReactivateFailed =>
+      'Could not reactivate the account. Try again.';
+
+  @override
+  String get frozenGateSuccess => 'Welcome back to Mahwar';
+
+  @override
+  String get frozenGateSignOut => 'Sign out';
 }

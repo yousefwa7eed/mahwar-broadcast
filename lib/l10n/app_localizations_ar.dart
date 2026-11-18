@@ -933,6 +933,86 @@ class AppLocalizationsAr extends AppLocalizations {
   String get savedSuccessfully => 'تم الحفظ بنجاح';
 
   @override
+  String get avatarSaveFailed => 'تعذّر حفظ الصورة، حاول مرة أخرى';
+
+  @override
+  String get settingsSectionAccount => 'الحساب';
+
+  @override
+  String get settingsSectionWorkshop => 'ملفي والورشة';
+
+  @override
+  String get settingsSectionApp => 'التطبيق';
+
+  @override
+  String get settingsSectionSupportLegal => 'الدعم والقانون';
+
+  @override
+  String get reviewReportAction => 'إبلاغ';
+
+  @override
+  String get reviewReportMenuItem => 'الإبلاغ عن التعليق';
+
+  @override
+  String get reviewActionsTooltip => 'خيارات التعليق';
+
+  @override
+  String get reviewReported => 'تم الإبلاغ';
+
+  @override
+  String get reviewReportTitle => 'الإبلاغ عن تعليق';
+
+  @override
+  String get reviewReportSubtitle =>
+      'بلاغك يصل لإدارة محور فقط. صاحب التعليق والمزوّد مش هيعرفوا بيه، والإدارة هي اللي تقرر.';
+
+  @override
+  String get reviewReportReasonLabel => 'سبب الإبلاغ';
+
+  @override
+  String get reviewReasonAbuse => 'سب أو إهانة';
+
+  @override
+  String get reviewReasonSpam => 'إعلان أو تكرار';
+
+  @override
+  String get reviewReasonFalseInfo => 'معلومات مضلّلة';
+
+  @override
+  String get reviewReasonContactInfo => 'مشاركة رقم أو رابط تواصل';
+
+  @override
+  String get reviewReasonOther => 'سبب آخر';
+
+  @override
+  String get reviewReportNoteLabel => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get reviewReportNoteHint =>
+      'مثال: التعليق فيه رقم واتساب لدعوة العملاء للتواصل خارج التطبيق.';
+
+  @override
+  String get reviewReportSubmit => 'إرسال البلاغ';
+
+  @override
+  String get reviewReportSentTitle => 'وصلنا بلاغك';
+
+  @override
+  String get reviewReportSentBody =>
+      'هنراجع التعليق بهدوء، والقرار هيبان في أقرب وقت. صاحب التعليق مش هيعرف مين بلّغ.';
+
+  @override
+  String get rpcErrorReviewNotFound =>
+      'التعليق مش متاح للإبلاغ عنه (ربما اتشال).';
+
+  @override
+  String get rpcErrorCannotReportOwnReview => 'مش هينفع تبلّغ عن تعليقك أنت.';
+
+  @override
+  String get rpcErrorReviewReportAlreadySubmitted =>
+      'سبق إنك بلّغت عن التعليق ده، وهو عند الإدارة.';
+
+  @override
   String get autoCancelTitle => 'إلغاء الطلب تلقائياً بعد 5 دقائق';
 
   @override
@@ -1728,6 +1808,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get comingSoonMoreServices => 'قريباً المزيد من الخدمات';
+
+  @override
+  String get moreServicesTitle => 'المزيد من الخدمات';
+
+  @override
+  String get moreServicesBetaTitle => 'التطبيق تحت الاختبار';
+
+  @override
+  String get moreServicesBetaBody =>
+      'بنفتح الخدمات واحدة واحدة عشان كل خدمة توصلك بالجودة اللي تستحقها. لما نستقر وناخد الاعتماد، هنضيف خدمات أكتر في أقرب فرصة.';
+
+  @override
+  String get moreServicesFollowTitle => 'أول ما تنزل خدمة جديدة تعرفها من هنا';
+
+  @override
+  String get moreServicesFollowBody =>
+      'كل إعلان عن خدمة جديدة، وأخبار محور، بننشرها على حساب إنستجرام أولًا.';
+
+  @override
+  String get moreServicesFollowAction => 'تابعنا @mahwar_app';
 
   @override
   String get homeHowItWorksTitle => 'كيف يعمل محور؟';
@@ -2900,6 +3000,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'إذا كان لديك أي استفسارات أو شكاوى، يرجى التواصل معنا عبر البريد الإلكتروني:\nsupport@mahwar.app';
 
   @override
+  String get legalReadFullOnSite => 'اقرأ النص الكامل على الموقع';
+
+  @override
+  String get blockedLearnMore => 'تفاصيل الإبلاغ والحظر';
+
+  @override
   String get legalTermsIntro =>
       'مرحبًا بك في «محور»، منصة ربط مالكي السيارات بمزوّدي خدمات المساعدة على الطريق. تحكم هذه الشروط علاقتك بمنصة محور وتطبيقها وموقعها. النص الكامل منشور على mahwar.app/terms، والنسخة العربية هي المعتمدة. باستخدامك المنصة فأنت توافق على هذه الشروط وسياسة الخصوصية.';
 
@@ -3347,6 +3453,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get providerPublicProfileTitle => 'ملف المزوّد';
+
+  @override
+  String get openProviderProfileAction => 'عرض ملف المزوّد';
 
   @override
   String get viewProviderProfileAndReviews => 'الملف الشخصي والتقييمات';
@@ -4235,16 +4344,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get blockProviderAction => 'حظر هذا المزوّد';
 
   @override
-  String get blockProviderConfirmTitle => 'حظر المزوّد؟';
-
-  @override
-  String get blockProviderConfirmBody =>
-      'لن يظهر لك هذا المزوّد في القوائم والخريطة، ولن تستطيع إرسال طلب له. تقدر تلغي الحظر في أي وقت من الإعدادات.';
-
-  @override
-  String get blockAction => 'حظر';
-
-  @override
   String get blockProviderDone => 'تم حظر المزوّد';
 
   @override
@@ -4316,4 +4415,182 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get notificationBodySupportReplyNoSubject =>
       'ردّت الإدارة على تذكرتك. اضغط لعرض الرد.';
+
+  @override
+  String get blockReasonTitle => 'حظر المزوّد';
+
+  @override
+  String get blockReasonSubtitle =>
+      'هيختفي المزوّد من القوائم والخريطة ومش هتقدر تطلب منه. السبب اختياري وبيوصل إدارة محور بس — المزوّد مش هيعرفه.';
+
+  @override
+  String get blockReasonPrompt => 'إيه اللي حصل؟ (اختياري)';
+
+  @override
+  String get blockReasonBehavior => 'تعامل غير لائق';
+
+  @override
+  String get blockReasonNoShow => 'مش بيحضر في الميعاد';
+
+  @override
+  String get blockReasonPriceDispute => 'سعر مختلف عن المتفق';
+
+  @override
+  String get blockReasonQuality => 'جودة شغل غير مرضية';
+
+  @override
+  String get blockReasonSpam => 'إزعاج أو رسائل متكررة';
+
+  @override
+  String get blockReasonSafety => 'خطر على السلامة';
+
+  @override
+  String get blockReasonOther => 'سبب آخر';
+
+  @override
+  String get blockReasonNoteLabel => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get blockReasonNoteHint =>
+      'مثال: اتأخر ساعتين وطلب مبلغ زيادة في الآخر.';
+
+  @override
+  String get blockReasonConfirm => 'حظر المزوّد';
+
+  @override
+  String get blockReasonCancel => 'إلغاء';
+
+  @override
+  String get rpcErrorInvalidBlockReason =>
+      'سبب الحظر غير صالح. اختر سببًا من القائمة.';
+
+  @override
+  String get rpcErrorBlockReasonTooLong =>
+      'تفاصيل السبب طويلة. اختصرها في 300 حرف.';
+
+  @override
+  String get accountExitTitle => 'قبل ما تمشي';
+
+  @override
+  String get accountExitBody =>
+      'مش لازم تحذف حسابك عشان تاخد بريك. جمّده بدل ما تحذفه، وارجع في أي وقت بنفس الرقم.';
+
+  @override
+  String get accountExitFreezeTitle => 'جمّد حسابي مؤقتًا';
+
+  @override
+  String get accountExitFreezeSubtitle =>
+      'كل بياناتك وتقييماتك وتاريخك تفضل زي ما هي، ومش هتظهر في القوائم لحد ما ترجع.';
+
+  @override
+  String get accountExitDeleteTitle => 'أو احذف الحساب نهائيًا';
+
+  @override
+  String get accountExitCancel => 'رجعت في كلامي';
+
+  @override
+  String get accountReasonFreezeTitle => 'قبل التجميد';
+
+  @override
+  String get accountReasonDeleteTitle => 'قبل الحذف النهائي';
+
+  @override
+  String get accountReasonFreezeSubtitle =>
+      'تقدر تجمّد من غير ما تقول السبب. لو حبيت تشاركه، بيوصل إدارة محور بس ومش بيأثر على أي حاجة.';
+
+  @override
+  String get accountReasonDeleteSubtitle =>
+      'السبب اختياري وبيوصل إدارة محور بس — وفاهم إن الحذف نهائي وبيتمسح كل حاجة.';
+
+  @override
+  String get accountReasonPrompt => 'إيه اللي خلّاك تعمل كده؟ (اختياري)';
+
+  @override
+  String get accountReasonNotUsing => 'مش محتاج الخدمة دلوقتي';
+
+  @override
+  String get accountReasonTooExpensive => 'الأسعار غالية';
+
+  @override
+  String get accountReasonBadExperience => 'تجربة سيئة مع الخدمة';
+
+  @override
+  String get accountReasonPrivacy => 'قلق على خصوصية بياناتي';
+
+  @override
+  String get accountReasonDuplicate => 'عندي حساب تاني';
+
+  @override
+  String get accountReasonOther => 'سبب آخر';
+
+  @override
+  String get accountReasonNoteLabel => 'تفاصيل إضافية (اختياري)';
+
+  @override
+  String get accountReasonNoteHint => 'أي حاجة تحب تقولها عن تجربتك مع محور.';
+
+  @override
+  String get accountExitFreezeCta => 'جمّد حسابي';
+
+  @override
+  String get accountExitDeleteCta => 'متابعة الحذف';
+
+  @override
+  String get freezeAccountTitle => 'تجميد الحساب مؤقتًا';
+
+  @override
+  String get freezeOtpIntro =>
+      'حسابك هيتجمّد ومش هيظهر في القوائم لحد ما ترجع. بياناتك وتقييماتك وتاريخك هتفضل محفوظة، وتقدر ترجع في أي وقت بنفس الرقم.';
+
+  @override
+  String get freezeOtpPrompt =>
+      'لتأكيد التجميد سنرسل رمز تحقق إلى رقم هاتفك المسجّل.';
+
+  @override
+  String get freezeSubmit => 'تجميد الحساب';
+
+  @override
+  String get freezeDone => 'تم تجميد حسابك — نورّيك في أي وقت';
+
+  @override
+  String get freezeFailed => 'تعذّر تجميد الحساب. حاول مرة أخرى.';
+
+  @override
+  String get freezeAlreadyFrozen => 'الحساب متجمّد بالفعل.';
+
+  @override
+  String get freezeBlockedBody =>
+      'عندك طلب لسه مخلصش — خلّصه الأول وبعدها تقدر تجمّد حسابك في أي وقت.';
+
+  @override
+  String get freezeInvalidReason => 'السبب المختار غير صالح.';
+
+  @override
+  String get freezeReasonTooLong => 'تفاصيل السبب طويلة. اختصرها في 300 حرف.';
+
+  @override
+  String get verificationUnavailable =>
+      'تعذّر التحقق من الرمز دلوقتي. حاول تاني بعد شوية.';
+
+  @override
+  String get sessionExpired => 'انتهت الجلسة. سجّل الدخول من جديد.';
+
+  @override
+  String get frozenGateTitle => 'حسابك متجمّد مؤقتًا';
+
+  @override
+  String get frozenGateBody =>
+      'جمّدت حسابك بنفسك. بياناتك وتقييماتك وتاريخك محفوظة زي ما هي — اضغط «رجّع حسابي» عشان ترجع تستخدم محور تاني.';
+
+  @override
+  String get frozenGateReactivate => 'رجّع حسابي';
+
+  @override
+  String get frozenGateReactivateFailed => 'تعذّر تفعيل الحساب. حاول مرة أخرى.';
+
+  @override
+  String get frozenGateSuccess => 'أهلًا بيك تاني في محور';
+
+  @override
+  String get frozenGateSignOut => 'تسجيل الخروج';
 }

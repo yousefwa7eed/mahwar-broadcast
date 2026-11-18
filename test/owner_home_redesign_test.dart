@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:mahwar/core/constants/avatar_config.dart';
@@ -114,15 +115,24 @@ void main() {
     tester,
   ) async {
     final tapped = <ServiceCategory>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: ServicesGrid(onServiceTap: tapped.add),
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: SingleChildScrollView(
+              child: ServicesGrid(onServiceTap: tapped.add),
+            ),
           ),
         ),
-      ),
+        GoRoute(
+          path: '/more-services',
+          builder: (context, state) => const Text('more-services-page'),
+        ),
+      ],
     );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
 
     expect(find.text('خدمات الطوارئ'), findsOneWidget);
     expect(find.text('قريباً المزيد من الخدمات'), findsOneWidget);
@@ -131,9 +141,11 @@ void main() {
     await tester.tap(find.text('Fuel Delivery'));
     expect(tapped.single.id, 'fuel');
 
-    // مربع «قريباً» للعرض فقط: لا يضيف خدمة عند النقر.
+    // مربع «قريباً» يفتح صفحة الخدمات القادمة ولا يضيف خدمة.
     await tester.tap(find.text('قريباً المزيد من الخدمات'));
+    await tester.pumpAndSettle();
     expect(tapped, hasLength(1));
+    expect(find.text('more-services-page'), findsOneWidget);
   });
 
   testWidgets('ذيل الرئيسية: خطوات «كيف تعمل محور؟» وصف الدعم', (tester) async {
