@@ -26,6 +26,14 @@
 - [الدعم والإبلاغ](https://mahwar.app/support) / [Support & Reporting](https://mahwar.app/en/support)
 - [حذف الحساب](https://mahwar.app/delete-account) / [Delete your account](https://mahwar.app/en/delete-account)
 
+## الأدلة — Guides
+
+- [أدلة المساعدة على الطريق](https://mahwar.app/guides/): خطوات عملية للتعطل، والبطارية، والإطار
+- [Roadside guides (English)](https://mahwar.app/en/guides/): breakdown, battery and tyre guidance
+- [التعطل وسحب العربية](https://mahwar.app/guides/towing) / [Breakdown & towing](https://mahwar.app/en/guides/towing)
+- [البطارية والكهرباء](https://mahwar.app/guides/battery) / [Battery & electrical](https://mahwar.app/en/guides/battery)
+- [الإطار على الطريق](https://mahwar.app/guides/tire) / [Tyres on the road](https://mahwar.app/en/guides/tire)
+
 ## حقائق أساسية — Key facts
 
 - محور وسيط تقني بين مالك السيارة ومزوّد الخدمة، وليست طرفًا في عقد الخدمة.

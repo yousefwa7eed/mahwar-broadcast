@@ -8,6 +8,7 @@
 <link rel="canonical" href="https://mahwar.app/en/">
 <link rel="alternate" hreflang="ar" href="https://mahwar.app/">
 <link rel="alternate" hreflang="en" href="https://mahwar.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://mahwar.app/">
 <link rel="icon" href="/assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/icon.png">
 <meta name="theme-color" content="#14181B">
@@ -26,8 +27,8 @@
 <meta name="twitter:title" content="Mahwar — Roadside help, and the choice stays with you">
 <meta name="twitter:description" content="An Egyptian platform connecting car owners with the nearest roadside-assistance providers. You request, providers bid a price, and you choose.">
 <meta name="twitter:image" content="https://mahwar.app/assets/og-1200x630.png">
-<link rel="stylesheet" href="/assets/site.css?v=20261118b">
-<link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=20261118b">
+<link rel="stylesheet" href="/assets/site.css?v=20261118c">
+<link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=20261118c">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -410,15 +411,19 @@
         <div class="coverage-side">
           <div class="stats-row">
             <div class="stat">
-              <strong data-stat="completed_orders">19</strong>
+              <strong data-stat="total_orders">—</strong>
+              <span>requests on Mahwar</span>
+            </div>
+            <div class="stat">
+              <strong data-stat="completed_orders">—</strong>
               <span>completed requests</span>
             </div>
             <div class="stat">
-              <strong data-stat="ratings_count">6</strong>
+              <strong data-stat="ratings_count">—</strong>
               <span>verified ratings</span>
             </div>
             <div class="stat">
-              <strong data-stat="services_count">5</strong>
+              <strong data-stat="services_count">—</strong>
               <span>roadside services</span>
             </div>
           </div>
@@ -483,7 +488,8 @@
         </div>
 
         <div class="store-card">
-          <span class="store-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 1.4c0 1.1-.4 2.2-1.3 3-.9.9-2 1.4-3.2 1.3 0-1.1.5-2.2 1.3-3 .9-.9 2.1-1.4 3.2-1.3zM20.9 17.1c-.5 1.3-.8 1.8-1.5 3-1 1.6-2.4 3.5-4.1 3.5-1.5 0-1.9-1-4-1-2.1 0-2.5 1-4.1 1-1.7 0-3-1.8-4-3.3-2.8-4.4-3.1-9.5-1.1-12.2C3.6 6.2 5.9 5 8 5c1.9 0 3.5 1.1 5.2 1.1 1.6 0 2.6-1.2 5.1-1.2 1.8 0 3.8 1 5.3 2.7-4.7 2.6-3.9 9.3-2.7 9.5z"/></svg></span>
+          <span class="store-icon" aria-hidden="true"><!-- Apple glyph, official artwork from Apple's "Download on the App Store" badge (tools.applemediaservices.com) -->
+<svg viewBox="10.03 8.72 17.66 21.77" fill="currentColor"><path d="M24.76888,20.30068a4.94881,4.94881,0,0,1,2.35656-4.15206,5.06566,5.06566,0,0,0-3.99116-2.15768c-1.67924-.17626-3.30719,1.00483-4.1629,1.00483-.87227,0-2.18977-.98733-3.6085-.95814a5.31529,5.31529,0,0,0-4.47292,2.72787c-1.934,3.34842-.49141,8.26947,1.3612,10.97608.9269,1.32535,2.01018,2.8058,3.42763,2.7533,1.38706-.05753,1.9051-.88448,3.5794-.88448,1.65876,0,2.14479.88448,3.591.8511,1.48838-.02416,2.42613-1.33124,3.32051-2.66914a10.962,10.962,0,0,0,1.51842-3.09251A4.78205,4.78205,0,0,1,24.76888,20.30068Z"/><path d="M22.03725,12.21089a4.87248,4.87248,0,0,0,1.11452-3.49062,4.95746,4.95746,0,0,0-3.20758,1.65961,4.63634,4.63634,0,0,0-1.14371,3.36139A4.09905,4.09905,0,0,0,22.03725,12.21089Z"/></svg></span>
           <div class="store-text">
             <span class="store-kicker">App Store</span>
             <strong>iPhone app</strong>
@@ -577,6 +583,33 @@
     </div>
   </section>
 
+  <section class="section" id="guides">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Practical guides</span>
+        <h2>If the car stops, start here</h2>
+        <p>Ordered steps for the three most common roadside situations: a breakdown, a dead battery and a burst tyre — and how to ask for help safely. <a href="/en/guides/">All guides</a></p>
+      </div>
+      <div class="doc-grid">
+        <a class="doc-card" href="/en/guides/towing">
+          <span class="doc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h9"/><path d="M3 17v-4h5l2-3h4"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 10h4l3 4h2"/><path d="M16 7h4"/></svg></span>
+          <strong>Car stopped? How to request a tow properly</strong>
+          <span>The first minutes, the location details that help, and when a tow is the right call.</span>
+        </a>
+        <a class="doc-card" href="/en/guides/battery">
+          <span class="doc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="15" height="10" rx="2"/><path d="M21 10v4"/><path d="M7 10v4"/><path d="M11 10l-2 4h3l-2 4"/></svg></span>
+          <strong>Dead battery? What to do, in order</strong>
+          <span>How to confirm it is the battery, and how to jump-start safely.</span>
+        </a>
+        <a class="doc-card" href="/en/guides/tire">
+          <span class="doc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5"/><path d="M12 16v5"/><path d="M3 12h5"/><path d="M16 12h5"/></svg></span>
+          <strong>Tyre burst while driving? Safe steps</strong>
+          <span>What to do in the first seconds, and how to change a spare safely.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <section class="section-tight">
     <div class="container">
       <div class="cta-band">
@@ -636,7 +669,7 @@
     </div>
   </div>
 </footer>
-<script src="/assets/vendor/leaflet/leaflet.js?v=20261118b" defer></script>
-<script src="/assets/site-map.js?v=20261118b" defer></script>
+<script src="/assets/vendor/leaflet/leaflet.js?v=20261118c" defer></script>
+<script src="/assets/site-map.js?v=20261118c" defer></script>
 </body>
 </html>

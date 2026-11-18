@@ -95,6 +95,7 @@
   function renderStats(stats) {
     if (!stats) return;
     const values = {
+      total_orders: stats.total_orders,
       completed_orders: stats.completed_orders,
       ratings_count: stats.ratings_count,
       services_count: stats.services_count,

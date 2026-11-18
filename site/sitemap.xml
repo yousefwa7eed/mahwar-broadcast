@@ -126,4 +126,76 @@
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
+  <url>
+    <loc>https://mahwar.app/guides/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/guides/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/guides/towing</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/towing"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/towing"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/towing"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/guides/towing</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/towing"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/towing"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/towing"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/guides/battery</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/battery"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/battery"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/battery"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/guides/battery</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/battery"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/battery"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/battery"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/guides/tire</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/tire"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/tire"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/tire"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/guides/tire</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/guides/tire"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/guides/tire"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/guides/tire"/>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
