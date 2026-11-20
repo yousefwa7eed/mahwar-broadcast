@@ -14,6 +14,7 @@ import '../../core/utils/distance_format.dart';
 import '../../core/utils/map_camera_flyer.dart';
 import '../../core/utils/map_launcher.dart';
 import '../../core/utils/supabase_time.dart';
+import '../../core/widgets/osm_tile_layer.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/services/app_messenger.dart';
 
@@ -422,10 +423,7 @@ class _ProviderLocationMapScreenState extends State<ProviderLocationMapScreen>
                     .addPostFrameCallback((_) => _flyToOverview()),
               ),
             children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.mahwar.app',
-              ),
+              const OsmTileLayer(),
               if (hasProvider)
                 PolylineLayer(
                   polylines: [

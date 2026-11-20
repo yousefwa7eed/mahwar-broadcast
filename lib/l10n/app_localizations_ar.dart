@@ -606,6 +606,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get emergencyServices => 'خدمات الطوارئ';
 
   @override
+  String get homeTourSosTitle => 'نجدة فورية';
+
+  @override
+  String get homeTourSosBody =>
+      'لو عربيتك وقفت في مكان مقلق، الزرار ده يطلّب لك أقرب ونش على طول. مش محتاج تحدد سعر ولا تختار من قائمة — الخادم يبعت لخمسة أقرب وناشين، وأول واحد يقبل يجيلك ويتصل بيك.';
+
+  @override
+  String get homeTourServicesTitle => 'خدمات الطوارئ';
+
+  @override
+  String get homeTourServicesBody =>
+      'دي الخدمات اللي تنقذك على الطريق: ونش S.O.S، تغيير إطار، تزويد بنزين، بطارية وكهرباء، وميكانيكي طوارئ. أي خدمة تختارها، بتشوف أقرب مزوّدين وسعرهم قبل ما تأكد الطلب.';
+
+  @override
+  String get homeTourMapTitle => 'خريطة المزوّدين';
+
+  @override
+  String get homeTourMapBody =>
+      'النافذة دي بتوريك مكانك والورش والمزوّدين القريبين منك على الخريطة، عشان تعرف مين أقرب لك قبل ما تطلب. بتتحدّث لوحدها مع تحرّكك.';
+
+  @override
+  String get homeTourSkip => 'تخطي';
+
+  @override
+  String get homeTourNext => 'التالي';
+
+  @override
+  String get homeTourDone => 'تم';
+
+  @override
   String get providerLabel => 'المزود:';
 
   @override
@@ -877,6 +907,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get markAllRead => 'قراءة الكل';
+
+  @override
+  String get markAllReadHint => 'تمييز كمقروءة';
+
+  @override
+  String get markAllReadDone => 'تم تمييز الإشعارات كمقروءة';
+
+  @override
+  String get markAllReadFailed => 'تعذّر تمييز الإشعارات كمقروءة';
 
   @override
   String get notificationDetails => 'تفاصيل الإشعار';
@@ -1728,9 +1767,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providerDataUnavailable => 'بيانات المزوّد غير متاحة';
 
   @override
-  String providerLoadFailed(String error) {
-    return 'تعذّر تحميل بيانات المزوّد: $error';
-  }
+  String get providerLoadFailed =>
+      'تعذّر تحميل بيانات المزوّد. تأكد من اتصالك وحاول تاني.';
 
   @override
   String get mustLoginToSend => 'يجب تسجيل الدخول لإرسال الطلب';
@@ -1747,6 +1785,110 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get providerDetailsTitle => 'بيانات المزوّد';
+
+  @override
+  String get requestSummaryTitle => 'طلبك';
+
+  @override
+  String get editRequestAction => 'تعديل';
+
+  @override
+  String get summaryServiceLabel => 'نوع الخدمة';
+
+  @override
+  String get summaryCarLabel => 'السيارة';
+
+  @override
+  String get summaryPhotosLabel => 'الصور المرفقة';
+
+  @override
+  String get providerContactSection => 'بيانات التواصل';
+
+  @override
+  String get providerServiceSection => 'تفاصيل الخدمة';
+
+  @override
+  String get providerActionsSection => 'الإجراءات';
+
+  @override
+  String get providerCompletedStat => 'طلب مكتمل';
+
+  @override
+  String get providerRatingsStat => 'تقييم';
+
+  @override
+  String get fileComplaintAction => 'تقديم شكوى';
+
+  @override
+  String get complaintTicketTitle => 'تذكرة شكوى ضد مزوّد';
+
+  @override
+  String get complaintTicketSubtitle =>
+      'شكوتك توصل لفريق محور مباشرة، وتقدر تتابع الرد من «تذاكراتي».';
+
+  @override
+  String get complaintTicketStamp => 'شكوى';
+
+  @override
+  String get complaintReasonSection => 'سبب الشكوى';
+
+  @override
+  String get complaintReasonNoShow => 'تأخر أو لم يحضر';
+
+  @override
+  String get complaintReasonOvercharge => 'طلب مبلغ أكبر من المتفق عليه';
+
+  @override
+  String get complaintReasonBehavior => 'سلوك غير لائق';
+
+  @override
+  String get complaintReasonPoorService => 'خدمة سيئة أو غير مكتملة';
+
+  @override
+  String get complaintReasonRefused => 'رفض إكمال الخدمة';
+
+  @override
+  String get complaintReasonSafety => 'مشكلة في السلامة أو سيارة الخدمة';
+
+  @override
+  String get complaintReasonOther => 'سبب آخر';
+
+  @override
+  String get complaintReasonRequired => 'اختر سبب الشكوى الأول';
+
+  @override
+  String get complaintDetailsSection => 'تفاصيل الشكوى';
+
+  @override
+  String get complaintDetailsHint =>
+      'اكتب اللي حصل: الوقت، المكان، والاتفاق اللي كان قبل الشغل.';
+
+  @override
+  String get complaintDetailsTooShort =>
+      'اكتب 15 حرف على الأقل عشان فريقنا يفهم المشكلة.';
+
+  @override
+  String get complaintNotice =>
+      'الشكاوى الكاذبة أو المتكررة بدون سبب واضح ممكن تتسبب في إيقاف الحساب.';
+
+  @override
+  String get complaintSubmit => 'إرسال الشكوى';
+
+  @override
+  String get complaintSuccessTitle => 'وصلت شكوتك';
+
+  @override
+  String get complaintSuccessBody =>
+      'فريق محور هيراجع الشكوى، وتقدر تتابع الرد من «تذاكراتي» في أي وقت.';
+
+  @override
+  String get complaintDone => 'تمام';
+
+  @override
+  String get viewProviderProfile => 'عرض الملف الشخصي';
+
+  @override
+  String get serviceVehicle => 'سيارة الخدمة';
 
   @override
   String get hasServiceVehicle => 'لديه سيارة خدمة';
@@ -1810,24 +1952,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get comingSoonMoreServices => 'قريباً المزيد من الخدمات';
 
   @override
-  String get moreServicesTitle => 'المزيد من الخدمات';
-
-  @override
   String get moreServicesBetaTitle => 'التطبيق تحت الاختبار';
 
   @override
-  String get moreServicesBetaBody =>
-      'بنفتح الخدمات واحدة واحدة عشان كل خدمة توصلك بالجودة اللي تستحقها. لما نستقر وناخد الاعتماد، هنضيف خدمات أكتر في أقرب فرصة.';
-
-  @override
-  String get moreServicesFollowTitle => 'أول ما تنزل خدمة جديدة تعرفها من هنا';
-
-  @override
-  String get moreServicesFollowBody =>
-      'كل إعلان عن خدمة جديدة، وأخبار محور، بننشرها على حساب إنستجرام أولًا.';
+  String get moreServicesBetaBody => 'الخدمات الجديدة بنعلنها على إنستجرام.';
 
   @override
   String get moreServicesFollowAction => 'تابعنا @mahwar_app';
+
+  @override
+  String get moreServicesVisitSite => 'زور موقعنا';
 
   @override
   String get homeHowItWorksTitle => 'كيف يعمل محور؟';
@@ -1891,7 +2025,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providersMapRecenter => 'العودة لموقعي';
 
   @override
-  String get providersMapViewProfile => 'تفاصيل وطلب';
+  String get providersMapViewProfile => 'عرض التفاصيل';
 
   @override
   String get providersMapDirections => 'الاتجاهات';
@@ -1915,6 +2049,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String mapLoadFailed(String error) {
     return 'تعذّر تحميل بيانات الخريطة: $error';
   }
+
+  @override
+  String get mapTilesUnavailable => 'تعذّر تحميل الخريطة';
 
   @override
   String get noMapAppsAvailable => 'لا توجد تطبيقات خرائط متاحة على جهازك';
@@ -3716,6 +3853,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosConsentAgree => 'موافق، ابحث عن مزوّد';
 
   @override
+  String get sosGuideTitle => 'إزاي بتشتغل نجدة فورية؟';
+
+  @override
+  String get sosGuideIntro =>
+      'نجدة فورية مش طلب عادي — هي أسرع طريق لونش وقتي في لحظة انك محتاجه فعلًا.';
+
+  @override
+  String get sosGuidePoint1 =>
+      'بتوافق إن التطبيق يبعت موقعك ورقمك، والموقع لازم يكون حديث عشان الونش يلاقيك على الطريق.';
+
+  @override
+  String get sosGuidePoint2 =>
+      'الخادم يختار أقرب ونش مناسب ويبعتله الطلب — مش انت اللي بتدور على حد.';
+
+  @override
+  String get sosGuidePoint3 =>
+      'لو مردّش خلال دقيقتين، الطلب يروح تلقائي لمزوّد تاني، ومحاولتين قبل ما يظهرلك أرقام أوناش مسجّلة.';
+
+  @override
+  String get sosGuidePoint4 =>
+      'أول ما حد يقبل: اسمه ورقمه يظهروا وتكلمه على طول. السعر يتفق عليه بينكم — التطبيق مش بياخد رسوم.';
+
+  @override
+  String get sosGuideClose => 'فهمت';
+
+  @override
   String get sosLocatingBody => 'جارٍ تحديد موقعك بدقة…';
 
   @override
@@ -4421,25 +4584,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get blockReasonSubtitle =>
-      'هيختفي المزوّد من القوائم والخريطة ومش هتقدر تطلب منه. السبب اختياري وبيوصل إدارة محور بس — المزوّد مش هيعرفه.';
+      'هيختفي المزوّد من القوائم والخريطة. السبب اختياري ويوصل الإدارة فقط.';
 
   @override
-  String get blockReasonPrompt => 'إيه اللي حصل؟ (اختياري)';
+  String get blockReasonPrompt => 'السبب (اختياري)';
 
   @override
   String get blockReasonBehavior => 'تعامل غير لائق';
 
   @override
-  String get blockReasonNoShow => 'مش بيحضر في الميعاد';
+  String get blockReasonNoShow => 'عدم الالتزام بالمواعيد';
 
   @override
-  String get blockReasonPriceDispute => 'سعر مختلف عن المتفق';
+  String get blockReasonPriceDispute => 'سعر مختلف عن المتفق عليه';
 
   @override
-  String get blockReasonQuality => 'جودة شغل غير مرضية';
+  String get blockReasonQuality => 'جودة غير مرضية';
 
   @override
-  String get blockReasonSpam => 'إزعاج أو رسائل متكررة';
+  String get blockReasonSpam => 'رسائل متكررة أو إزعاج';
 
   @override
   String get blockReasonSafety => 'خطر على السلامة';
@@ -4448,11 +4611,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get blockReasonOther => 'سبب آخر';
 
   @override
-  String get blockReasonNoteLabel => 'تفاصيل إضافية (اختياري)';
+  String get blockReasonNoteLabel => 'ملاحظة (اختياري)';
 
   @override
-  String get blockReasonNoteHint =>
-      'مثال: اتأخر ساعتين وطلب مبلغ زيادة في الآخر.';
+  String get blockReasonNoteHint => 'اكتب ملاحظتك باختصار.';
 
   @override
   String get blockReasonConfirm => 'حظر المزوّد';
@@ -4469,24 +4631,23 @@ class AppLocalizationsAr extends AppLocalizations {
       'تفاصيل السبب طويلة. اختصرها في 300 حرف.';
 
   @override
-  String get accountExitTitle => 'قبل ما تمشي';
+  String get accountExitTitle => 'إدارة الحساب';
 
   @override
-  String get accountExitBody =>
-      'مش لازم تحذف حسابك عشان تاخد بريك. جمّده بدل ما تحذفه، وارجع في أي وقت بنفس الرقم.';
+  String get accountExitBody => 'اختار الطريقة اللي تناسبك.';
 
   @override
-  String get accountExitFreezeTitle => 'جمّد حسابي مؤقتًا';
+  String get accountExitFreezeTitle => 'تجميد مؤقت';
 
   @override
   String get accountExitFreezeSubtitle =>
-      'كل بياناتك وتقييماتك وتاريخك تفضل زي ما هي، ومش هتظهر في القوائم لحد ما ترجع.';
+      'بياناتك وتقييماتك تفضل زي ما هي، وترجع في أي وقت.';
 
   @override
-  String get accountExitDeleteTitle => 'أو احذف الحساب نهائيًا';
+  String get accountExitDeleteTitle => 'حذف الحساب نهائيًا';
 
   @override
-  String get accountExitCancel => 'رجعت في كلامي';
+  String get accountExitCancel => 'إلغاء';
 
   @override
   String get accountReasonFreezeTitle => 'قبل التجميد';
@@ -4496,38 +4657,38 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountReasonFreezeSubtitle =>
-      'تقدر تجمّد من غير ما تقول السبب. لو حبيت تشاركه، بيوصل إدارة محور بس ومش بيأثر على أي حاجة.';
+      'السبب اختياري ويوصل إدارة محور فقط.';
 
   @override
   String get accountReasonDeleteSubtitle =>
-      'السبب اختياري وبيوصل إدارة محور بس — وفاهم إن الحذف نهائي وبيتمسح كل حاجة.';
+      'السبب اختياري ويوصل إدارة محور فقط. الحذف نهائي.';
 
   @override
-  String get accountReasonPrompt => 'إيه اللي خلّاك تعمل كده؟ (اختياري)';
+  String get accountReasonPrompt => 'السبب (اختياري)';
 
   @override
-  String get accountReasonNotUsing => 'مش محتاج الخدمة دلوقتي';
+  String get accountReasonNotUsing => 'لم أعد أحتاج الخدمة';
 
   @override
-  String get accountReasonTooExpensive => 'الأسعار غالية';
+  String get accountReasonTooExpensive => 'الأسعار مرتفعة';
 
   @override
-  String get accountReasonBadExperience => 'تجربة سيئة مع الخدمة';
+  String get accountReasonBadExperience => 'تجربة غير مرضية';
 
   @override
-  String get accountReasonPrivacy => 'قلق على خصوصية بياناتي';
+  String get accountReasonPrivacy => 'مخاوف على الخصوصية';
 
   @override
-  String get accountReasonDuplicate => 'عندي حساب تاني';
+  String get accountReasonDuplicate => 'لدي حساب آخر';
 
   @override
   String get accountReasonOther => 'سبب آخر';
 
   @override
-  String get accountReasonNoteLabel => 'تفاصيل إضافية (اختياري)';
+  String get accountReasonNoteLabel => 'ملاحظة (اختياري)';
 
   @override
-  String get accountReasonNoteHint => 'أي حاجة تحب تقولها عن تجربتك مع محور.';
+  String get accountReasonNoteHint => 'اكتب ملاحظتك باختصار.';
 
   @override
   String get accountExitFreezeCta => 'جمّد حسابي';

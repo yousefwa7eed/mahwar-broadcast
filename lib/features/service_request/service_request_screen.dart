@@ -34,7 +34,8 @@ class ServiceRequestScreen extends StatefulWidget {
   State<ServiceRequestScreen> createState() => _ServiceRequestScreenState();
 }
 
-class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
+class _ServiceRequestScreenState extends State<ServiceRequestScreen>
+    with TickerProviderStateMixin {
   final SupabaseClient _client = Supabase.instance.client;
 
   /// خريطة تحويل من معرّف الخدمة المستخدم في واجهة اختيار الخدمة
@@ -64,6 +65,14 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   VehicleSummary? _selectedVehicle;
   final _notesController = TextEditingController();
   final _notesFocusNode = FocusNode();
+
+  /// اهتزاز خفيف للقلم عند فتح الشاشة (تلميح بصري أن هذا المكان للكتابة).
+  late final AnimationController _pencilShakeController;
+  late final Animation<double> _pencilShake;
+
+  /// اهتزاز المنبّه كرنين عند كل تبديل للخيار (تفعيل/تعطيل).
+  late final AnimationController _alarmShakeController;
+  late final Animation<double> _alarmShake;
 
   /// وصف العطل إجباري: كلمتان على الأقل تكفي ليفهم المزوّد المشكلة، ولا
   /// نطالب بعدد أحرف يجعل العميل يكتب حشواً.
@@ -251,6 +260,35 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   @override
   void initState() {
     super.initState();
+    _pencilShakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _pencilShake = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -0.16), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: -0.16, end: 0.16), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 0.16, end: -0.12), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -0.12, end: 0.09), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 0.09, end: 0.0), weight: 1),
+    ]).animate(
+      CurvedAnimation(parent: _pencilShakeController, curve: Curves.easeInOut),
+    );
+    _alarmShakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _alarmShake = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -0.28), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: -0.28, end: 0.28), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 0.28, end: -0.22), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -0.22, end: 0.18), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 0.18, end: -0.10), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -0.10, end: 0.0), weight: 1),
+    ]).animate(
+      CurvedAnimation(parent: _alarmShakeController, curve: Curves.easeInOut),
+    );
+    // الاهتزاز مرة واحدة عند الدخول فقط — لا يتكرر.
+    _pencilShakeController.forward();
     _notesController.addListener(_onNotesChanged);
     _initForm();
     // بدء تحديد دقيق في الخلفية (pre-warm) ليكون جاهزاً عند ضغط «موقعي»
@@ -281,6 +319,8 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
 
   @override
   void dispose() {
+    _alarmShakeController.dispose();
+    _pencilShakeController.dispose();
     _draftSaveTimer?.cancel();
     _notesController.removeListener(_onNotesChanged);
     _notesFocusNode.dispose();
@@ -523,6 +563,9 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   }
 
   Future<void> _submitRequest() async {
+    // حارس التكرار قبل أي await: نقرتان سريعتان كانتا تفتحان شاشة المزوّدين
+    // مرتين، فيصل المستخدم لاحقًا لإنشاء طلبين لنفس المشكلة.
+    if (_isSubmitting) return;
     final l10n = AppLocalizations.of(context);
 
     if (_selectedLocation == null) {
@@ -574,17 +617,22 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     // بوابة الرقم القومي: لا يُرسَل طلب خدمة إلا بوجود رقم قومي صالح لدى
     // العميل (فحص طازج). يُوجَّه المستخدم لبياناته الشخصية عند نقصه أو
     // عدم صحته — والرجوع يعيد الفحص حتى يلتزم الشرط أو يُلغى الإرسال.
-    if (!await _confirmNationalIdGate(userId)) return;
-
-    // لا يُنشأ أي صف في قاعدة البيانات هنا: يُحفظ النموذج كمسودة محلية فقط ثم
-    // ننتقل لاختيار المزوّد. الطلب الحقيقي يُنشأ ذرّياً في شاشة تفاصيل المزوّد
-    // لحظة التأكيد (RPC create_order_for_provider) — فإن أُغلق التطبيق الآن لا
-    // يوجد أي طلب معلّق يتيم في قاعدة البيانات.
+    // القفل يبدأ قبل أول await: كل الفحوصات أعلاه متزامنة، فيظهر تجميد
+    // الشاشة مع نفس النقرة بدل أن ينتظر فحص الرقم القومي.
     setState(() {
       _isSubmitting = true;
       _submitStatusText = l10n?.preparingYourRequest ?? 'جاري تجهيز طلبك...';
     });
 
+    if (!await _confirmNationalIdGate(userId)) {
+      if (mounted) setState(() => _isSubmitting = false);
+      return;
+    }
+
+    // لا يُنشأ أي صف في قاعدة البيانات هنا: يُحفظ النموذج كمسودة محلية فقط ثم
+    // ننتقل لاختيار المزوّد. الطلب الحقيقي يُنشأ ذرّياً في شاشة تفاصيل المزوّد
+    // لحظة التأكيد (RPC create_order_for_provider) — فإن أُغلق التطبيق الآن لا
+    // يوجد أي طلب معلّق يتيم في قاعدة البيانات.
     try {
       // حفظ نهائي (يمرّ عبر سلسلة الكتابات فينتظر أي حفظ مؤجل جارٍ) لضمان
       // توفّر المسودة في شاشة المزوّد حتى لو انتقل المستخدم بسرعة.
@@ -657,33 +705,55 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     }
   }
 
-  /// مؤشر تقدم واضح أثناء حفظ الطلب / ضغط الصور / الرفع.
+  /// تجميد فوري للنموذج عند الضغط: تعتيم يتلاشى للداخل مع البطاقة بدل ظهور
+  /// مفاجئ، حتى يُقرأ القفل كاستجابة لا كومیض.
   Widget _buildSubmittingOverlay(BuildContext context, bool isDark) {
     final l10n = AppLocalizations.of(context);
+    final accent = _resolveServiceColor();
+
     return Positioned.fill(
       child: AbsorbPointer(
-        child: Container(
-          color: Colors.black54,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          builder: (context, value, child) => ColoredBox(
+            color: Colors.black.withValues(alpha: 0.45 * value),
+            child: Opacity(
+              opacity: value,
+              child: Transform.scale(
+                scale: 0.96 + 0.04 * value,
+                child: child,
+              ),
+            ),
+          ),
           child: Center(
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 40),
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+                    color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.18),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
                   ),
                 ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircularProgressIndicator(color: _resolveServiceColor()),
-                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.6,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   Text(
                     _submitStatusText,
                     textAlign: TextAlign.center,
@@ -691,7 +761,9 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
                       fontFamily: 'Cairo',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -700,7 +772,9 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 12,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
                     ),
                   ),
                 ],
@@ -709,8 +783,8 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
           ),
         ),
       ),
-  );
-}
+    );
+  }
 
   IconData _resolveServiceIcon() {
     switch (widget.serviceId) {
@@ -1042,6 +1116,8 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
                     borderRadius: BorderRadius.circular(16),
                     child: LocationPickerWidget(
                       accentColor: _resolveServiceColor(),
+                      // هزة من الهاتف لحظة تثبيت موقع العميل على الخريطة.
+                      hapticFeedback: true,
                       // الموقع المختار/المستعاد يُمرَّر كموقع أولي — يشمل طلباً
                       // معلّقاً أو مسودة مستعادة. لا يُفعَّل التحديد التلقائي إن
                       // كان الموقع محدداً مسبقاً حتى لا تُستبدل قيمتها بموقع الجهاز.
@@ -1239,53 +1315,70 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _notesController,
-            focusNode: _notesFocusNode,
-            minLines: 4,
-            maxLines: 5,
-            textInputAction: TextInputAction.newline,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 13.5,
-              height: 1.5,
-              color: primary,
-            ),
-            decoration: InputDecoration(
-              hintText:
-                  l10n?.faultDescriptionPencilHint ??
-                  'اكتب كلمتين على الأقل عن المشكلة...',
-              hintStyle: TextStyle(fontFamily: 'Cairo', color: secondary),
-              // القلم يوضّح أن هذا المكان للكتابة، ولونه يتبع حالة التحقق.
-              prefixIcon: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 12, end: 2),
-                child: Icon(
-                  Icons.edit_rounded,
-                  size: 17,
-                  color: _notesMissing
-                      ? AppColors.error
-                      : (_notesValid ? AppColors.success : secondary),
+          Stack(
+            children: [
+              TextField(
+                controller: _notesController,
+                focusNode: _notesFocusNode,
+                minLines: 4,
+                maxLines: 5,
+                textInputAction: TextInputAction.newline,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 13.5,
+                  height: 1.5,
+                  color: primary,
+                ),
+                decoration: InputDecoration(
+                  hintText:
+                      l10n?.faultDescriptionPencilHint ??
+                      'اكتب كلمتين على الأقل عن المشكلة...',
+                  hintStyle: TextStyle(fontFamily: 'Cairo', color: secondary),
+                  filled: true,
+                  fillColor: fill,
+                  // مساحة سفلية إضافية حتى لا يلمس آخر سطر أيقونة القلم.
+                  contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                    14,
+                    14,
+                    14,
+                    30,
+                  ),
+                  border: border,
+                  enabledBorder: _notesValid ? validBorder : border,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: _notesMissing
+                          ? AppColors.error
+                          : (_notesValid ? AppColors.success : accent),
+                      width: 1.5,
+                    ),
+                  ),
                 ),
               ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 0,
-                minHeight: 0,
-              ),
-              filled: true,
-              fillColor: fill,
-              contentPadding: const EdgeInsets.all(14),
-              border: border,
-              enabledBorder: _notesValid ? validBorder : border,
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: _notesMissing
-                      ? AppColors.error
-                      : (_notesValid ? AppColors.success : accent),
-                  width: 1.5,
+              // القلم في الزاوية السفلية يوضّح أن هذا المكان للكتابة،
+              // ويهتز مرة واحدة عند فتح الشاشة لجذب الانتباه إليه.
+              PositionedDirectional(
+                bottom: 8,
+                start: 12,
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: _pencilShake,
+                    builder: (context, child) => Transform.rotate(
+                      angle: _pencilShake.value,
+                      child: child,
+                    ),
+                    child: Icon(
+                      Icons.edit_rounded,
+                      size: 17,
+                      color: _notesMissing
+                          ? AppColors.error
+                          : (_notesValid ? AppColors.success : secondary),
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
           const SizedBox(height: 6),
           Row(
@@ -1501,10 +1594,18 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
               color: accent.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              Icons.timer_outlined,
-              size: 19,
-              color: accent,
+            child: AnimatedBuilder(
+              animation: _alarmShake,
+              builder: (context, child) => Transform.rotate(
+                angle: _alarmShake.value,
+                alignment: Alignment.topCenter,
+                child: child,
+              ),
+              child: Icon(
+                Icons.timer_outlined,
+                size: 19,
+                color: accent,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -1543,6 +1644,8 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
             value: _autoCancel,
             onChanged: (val) {
               setState(() => _autoCancel = val);
+              // رنين المنبّه عند كل تبديل حتى يُلاحظ تغيّر الخيار.
+              _alarmShakeController.forward(from: 0);
               _scheduleDraftSave();
             },
             activeThumbColor: Colors.white,

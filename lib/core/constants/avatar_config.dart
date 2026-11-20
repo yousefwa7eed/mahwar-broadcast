@@ -265,7 +265,13 @@ class AvatarWidget extends StatelessWidget {
         : _buildGradientAvatar(displayAvatar, radius);
 
     if (heroTag == null) return content;
-    return Hero(tag: heroTag!, child: content);
+    // رحلة الـ Hero تُعاد بناؤها داخل Overlay الملاح بلا أي Material فوقها،
+    // فيرث نص الشاتل نمط widgetsApp الافتراضي (أحمر بخط أصفر مزدوج). هذا
+    // الـ Material الشفاف يمنح الشاتل نمط الثيم الصحيح أثناء الطيران.
+    return Hero(
+      tag: heroTag!,
+      child: Material(type: MaterialType.transparency, child: content),
+    );
   }
 
   Widget _buildGradientAvatar(AvatarOption avatar, BorderRadius radius) {

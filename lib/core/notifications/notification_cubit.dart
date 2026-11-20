@@ -254,9 +254,10 @@ class NotificationCubit extends Cubit<NotificationsState> {
     }
   }
 
-  Future<void> markAllAsRead() async {
+  /// [bool] هل نجح التحديث على الخادم — الشاشة تعرض تأكيداً أو خطأً بناءً عليه.
+  Future<bool> markAllAsRead() async {
     final userId = _userId;
-    if (userId == null) return;
+    if (userId == null) return false;
 
     try {
       await _client
@@ -278,8 +279,10 @@ class NotificationCubit extends Cubit<NotificationsState> {
       }).toList();
 
       emit(state.copyWith(notifications: updated, unreadCount: 0));
+      return true;
     } catch (_) {
       emit(state.copyWith(errorCode: errorFailed));
+      return false;
     }
   }
 

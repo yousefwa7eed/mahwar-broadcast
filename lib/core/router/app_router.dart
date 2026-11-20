@@ -79,6 +79,31 @@ bool isPhoneGatePublicPath(String location) => phoneGatePublicPaths.any(
   (p) => location == p || location.startsWith('$p/'),
 );
 
+/// شاشات الحرّاس (البوابات) نفسها. لا بوابة تحوّل المستخدم بعيدًا عن شاشة
+/// بوابة أخرى: كلاهما "ممنوع" في نفس اللحظة (شروط غير مقرّة + موقع محجوب)
+/// فتحوّل كل واحدة إلى الأخرى بلا نهاية — وهي الحلقة الواقعية
+/// `/terms-acceptance ⇄ /location-required` التي أسقطت التطبيق بشاشة
+/// `redirect loop detected`. الشرط الذي يجعل البوابة لازمة يبقى قائمًا بعد
+/// الانتهاء من شاشة البوابة الأخرى، فيلتقطه التوجيه الجديد لأن الشاشة تنتقل
+/// للرئيسية عند اكتمالها.
+///
+/// مستثنى منها المسارات العامة في [phoneGatePublicPaths] تلقائيًا؛ الصفحات
+/// القانونية مذكورة صراحةً لأن `/standards` خارج قائمة العامة.
+const List<String> gateScreenPaths = <String>[
+  '/otp-verify',
+  '/terms-acceptance',
+  '/location-required',
+  '/account-frozen',
+  '/terms',
+  '/privacy',
+  '/standards',
+];
+
+/// هل [location] شاشة بوابة (الإقرار/الموقع/التجميد/OTP) أو صفحة قانونية؟
+bool isGateScreenPath(String location) => gateScreenPaths.any(
+  (p) => location == p || location.startsWith('$p/'),
+);
+
 /// بوابة توثيق الهاتف: أي جلسة مصادَقة لكن رقمها غير موثّق تُحوَّل إلى
 /// `/otp-verify` قبل الوصول لأي مسار محمي — فلا يصل مستخدم غير موثّق للرئيسية.
 /// تُقرأ الحالة من [AuthCubit] (مخزّنة، تُحلّ مرة واحدة عبر
@@ -148,8 +173,9 @@ Future<String?> installVerificationRedirect(
 /// بوابة إقرار قواعد الاستخدام: أول دخول لكل حساب على هذا الجهاز يمرّ
 /// بشاشة الإقرار. الإقرار محلي لكل `userId` (لا تغيير على الخادم).
 ///
-/// شاشة الإقرار والصفحات القانونية مستثناة حتى لا تحدث حلقة تحويل، وكذلك
-/// المسارات العامة (الدخول/التسجيل) لأن التحويل إليها يأتي من حارس الدور.
+/// شاشات البوابات كلها (وفيها شاشة الإقرار والصفحات القانونية) مستثناة حتى لا
+/// تحدث حلقة تحويل بين بوابة وبوابة، وكذلك المسارات العامة (الدخول/التسجيل)
+/// لأن التحويل إليها يأتي من حارس الدور.
 Future<String?> termsAcceptanceRedirect(
   AuthCubit cubit,
   GoRouterState state,
@@ -157,12 +183,7 @@ Future<String?> termsAcceptanceRedirect(
   if (!cubit.hasSession) return null;
 
   final path = state.matchedLocation;
-  if (path == '/terms-acceptance' ||
-      path == '/terms' ||
-      path == '/privacy' ||
-      path == '/standards') {
-    return null;
-  }
+  if (isGateScreenPath(path)) return null;
   if (isPhoneGatePublicPath(path)) return null;
 
   final userId = cubit.currentUserId;
@@ -183,7 +204,8 @@ Future<String?> frozenAccountRedirect(
   GoRouterState state,
 ) async {
   final path = state.matchedLocation;
-  if (path == '/account-frozen') return null;
+  // شاشات البوابات الأخرى مستثناة: بروفايل مجمّد يُلتقط عند الانتقال للرئيسية.
+  if (isGateScreenPath(path)) return null;
   if (isPhoneGatePublicPath(path)) return null;
   if (!authCubit.hasSession) return null;
   if (profileCubit == null) return null;
@@ -224,9 +246,9 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
   if (frozenRedirect != null) return frozenRedirect;
 
   // بوابة الموقع: بعد تسجيل الدخول لا يُستخدم التطبيق وخدمة الموقع مطفأة أو
-  // إذنها مرفوض (صفحات الدخول/القانوني مستثناة). الحالة مخزّنة من فحص دوري
-  // فلا يُنتظر فحص صلاحية داخل التوجيه.
-  if (state.matchedLocation != '/location-required' &&
+  // إذنها مرفوض (صفحات الدخول/القانوني وشاشات البوابات مستثناة). الحالة مخزّنة
+  // من فحص دوري فلا يُنتظر فحص صلاحية داخل التوجيه.
+  if (!isGateScreenPath(state.matchedLocation) &&
       cubit.hasSession &&
       !isPhoneGatePublicPath(state.matchedLocation) &&
       LocationGateService.instance.isBlocked) {

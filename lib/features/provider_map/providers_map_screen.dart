@@ -8,13 +8,14 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/avatar_config.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/services/location_service.dart';
 import '../../core/utils/distance_format.dart';
 import '../../core/utils/map_camera_flyer.dart';
 import '../../core/utils/map_launcher.dart';
+import '../../core/widgets/osm_tile_layer.dart';
 import '../../l10n/app_localizations.dart';
+import 'widgets/provider_map_sheet.dart';
 import '../provider_selection/map_providers_params.dart';
 import '../../core/services/app_messenger.dart';
 
@@ -188,6 +189,20 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
     }
   }
 
+  /// مركز الخريطة قبل وصول التحديد: آخر موقع عرفه التطبيق، وإلا القاهرة —
+  /// تظهر البلاطات فوراً بدل سبينر ينتظر GPS حتى 10 ثوانٍ. الكاميرا تُطابَق
+  /// على التحديد الحقيقي أول ما يصل.
+  LatLng get _startingCenter {
+    final cached = LocationService.instance.cachedPosition;
+    if (cached != null) return LatLng(cached.latitude, cached.longitude);
+    return const LatLng(30.0444, 31.2357);
+  }
+
+  double get _startingZoom =>
+      _myLocation != null || LocationService.instance.cachedPosition != null
+          ? 14
+          : 12;
+
   /// يُلائم الكاميرا مع المستخدم وكل المزوّدين الظاهرين.
   void _fitCamera() {
     final origin = _myLocation;
@@ -359,18 +374,23 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.orangePrimary),
-            )
-          : _error != null
+      // الخريطة تُبنى فوراً: انتظار التحديد (حتى 10 ثوانٍ) خلف دوّار تحميل
+      // يجعل الفتح يبدو معطلاً، بينما بلاطات المكان نفسه تُحمَّل مسبقاً.
+      // لا نعرض سبينر للقائمة إلا لأنها بيانات تحل مكان الخريطة.
+      body: _error != null
           ? _buildError(isDark)
           : Column(
               children: [
                 _buildFilterBar(isDark),
                 Expanded(
                   child: _showList
-                      ? _buildProviderList(isDark)
+                      ? (_isLoading
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.orangePrimary,
+                              ),
+                            )
+                          : _buildProviderList(isDark))
                       : _buildMap(isDark),
                 ),
               ],
@@ -481,11 +501,13 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
 
   Widget _buildMap(bool isDark) {
     final l10n = AppLocalizations.of(context);
-    final origin = _myLocation!;
+    final origin = _myLocation;
     final points = [
-      origin,
+      ?origin,
       ..._providers.map((p) => LatLng(p.latitude, p.longitude)),
     ];
+    // يكفي أن تكون هناك نتيجة سابقة؛ التحديث اليدوي لا يُخفي العدّاد.
+    final hasData = !(_isLoading && _providers.isEmpty);
 
     return Stack(
       children: [
@@ -495,11 +517,13 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
             child: FlutterMap(
               mapController: _mapController,
               options: MapOptions(
-                initialCenter: origin,
-                initialZoom: 14,
+                initialCenter: origin ?? _startingCenter,
+                // زووم أوسع قبل معرفة الموقع: بلاطات أقل حتى يصل التحديد
+                // وتُطابق الكاميرا عليه وعلى المزوّدين.
+                initialZoom: _startingZoom,
                 minZoom: 4,
                 maxZoom: 18,
-                initialCameraFit: _hasSpread(points)
+                initialCameraFit: origin != null && _hasSpread(points)
                     ? CameraFit.bounds(
                         bounds: LatLngBounds.fromPoints(points),
                         padding: const EdgeInsets.fromLTRB(56, 96, 56, 140),
@@ -513,13 +537,11 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                 },
               ),
             children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.mahwar.app',
-              ),
+              const OsmTileLayer(),
               MarkerLayer(
                 markers: [
-                  Marker(
+                  if (origin != null)
+                    Marker(
                     point: origin,
                     width: 44,
                     height: 44,
@@ -575,7 +597,7 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                                 child: SizedBox(
                                   width: 43,
                                   height: 43,
-                                  child: _avatarFace(p, size: 43),
+                                  child: providerMapAvatarFace(p, size: 43),
                                 ),
                               ),
                             ),
@@ -598,8 +620,10 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
           ),
         ),
 
-        // عدّاد المزوّدين المتاحين
-        Positioned(
+        // عدّاد المزوّدين المتاحين — يظهر بعد وصول البيانات فقط، حتى لا تقرأ
+        // «لا يوجد مزودون» أثناء التحميل وكأنها نتيجة نهائية.
+        if (hasData)
+          Positioned(
           top: 8,
           left: 16,
           right: 16,
@@ -650,7 +674,7 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
           ),
         ),
 
-        if (_providers.isEmpty)
+        if (hasData && _providers.isEmpty)
           Positioned(
             left: 16,
             right: 16,
@@ -774,7 +798,7 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                         child: SizedBox(
                           width: 52,
                           height: 52,
-                          child: _avatarFace(p, size: 52),
+                          child: providerMapAvatarFace(p, size: 52),
                         ),
                       ),
                       Positioned(
@@ -930,287 +954,22 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
     );
   }
 
-  /// وجه المزوّد: صورته المرفوعة، وإلا أفاتاره المختار، وإلا بديل عام
-  /// (دائرة رمادية بظلّ شخص أبيض على طريقة واتساب). الأعمدة تأتي مع
-  /// `get_map_providers` مباشرة من `public_provider_profiles`.
-  Widget _avatarFace(ProviderDetails p, {required double size}) {
-    final url = (p.avatarUrl ?? '').trim();
-    if (url.isNotEmpty) {
-      return Image.network(
-        url,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _defaultAvatarFace(size),
-      );
-    }
-    final avatarId = (p.avatarId ?? '').trim();
-    if (avatarId.isNotEmpty) {
-      return AvatarWidget(avatarId: avatarId, role: 'provider', size: size);
-    }
-    return _defaultAvatarFace(size);
-  }
-
-  Widget _defaultAvatarFace(double size) {
-    return Container(
-      width: size,
-      height: size,
-      color: const Color(0xFFBDBDBD),
-      child: Icon(
-        Icons.person_rounded,
-        color: Colors.white,
-        size: size * 0.58,
-      ),
-    );
-  }
-
-  Future<void> _showProviderSheet(ProviderDetails p) async {
-    final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final secondary =
-        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    final serviceLabels = p.services
-        .map((s) => _serviceNames[s] ?? s)
-        .toList();
-
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: isDark ? AppColors.darkCard : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: secondary.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.orangePrimary.withValues(alpha: 0.10),
-                    ),
-                    child: ClipOval(
-                      child: SizedBox(
-                        width: 60,
-                        height: 60,
-                        child: _avatarFace(p, size: 60),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.workshopName.isNotEmpty ? p.workshopName : p.fullName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Zain',
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: primary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          p.fullName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 13,
-                            color: secondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.success.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: AppColors.success,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          formatApproxDistance(
-                            p.distanceMeters,
-                            meterUnit: l10n?.m ?? 'م',
-                            kmUnit: l10n?.km ?? 'كم',
-                          ),
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.success,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  const Icon(Icons.star_rounded, size: 18, color: Colors.amber),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      p.ratingLabel(l10n),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12.5,
-                        color: secondary,
-                      ),
-                    ),
-                  ),
-                  if (p.isBusy)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5A623).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        l10n?.providerBusyNow ?? 'مشغول بطلب الآن',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFB87A00),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              if (serviceLabels.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: serviceLabels
-                      .map(
-                        (s) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.orangePrimary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            s,
-                            style: const TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 11,
-                              color: AppColors.orangePrimary,
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        Navigator.of(sheetContext).pop();
-                        final blocked = await context.push<bool>(
-                          '/request/provider-details?providerId=${p.providerId}',
-                        );
-                        if (blocked == true && mounted) {
-                          await _load(silent: true);
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.orangePrimary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        l10n?.providersMapViewProfile ?? 'عرض الملف',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openDirections(p),
-                      icon: const Icon(Icons.directions_rounded, size: 20),
-                      label: Text(
-                        l10n?.providersMapDirections ?? 'الاتجاهات',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.orangePrimary,
-                        side: const BorderSide(color: AppColors.orangePrimary),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+  /// بطاقة المزوّد (الملف/الاتجاهات) تعيش في `widgets/provider_map_sheet.dart`
+  /// كي تُعرض وتُختبر وحدها؛ هنا نمرر البيانات والإجراءين فقط.
+  Future<void> _showProviderSheet(ProviderDetails p) {
+    return showProviderMapSheet(
+      context,
+      provider: p,
+      serviceNames: _serviceNames,
+      onViewProfile: () async {
+        final blocked = await context.push<bool>(
+          '/request/provider-details?providerId=${p.providerId}',
+        );
+        if (blocked == true && mounted) {
+          await _load(silent: true);
+        }
+      },
+      onDirections: () => _openDirections(p),
     );
   }
 }

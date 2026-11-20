@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -10,6 +11,7 @@ import 'change_password_error.dart';
 import 'last_account_store.dart';
 import 'phone_availability_params.dart';
 import 'phone_utils.dart';
+import 'session_revocation.dart';
 
 abstract class AuthService {
   User? get currentUser;
@@ -188,13 +190,18 @@ abstract class AuthService {
   /// يزامن الرقم المؤكَّد محليًا في جدول profiles.
   Future<void> syncPhoneToProfile(String localPhone);
 
-  /// هل أُبطِلت جلسة [uid] من جهة الخادم (حظر أدمن ضبط `session_revoked_at`)؟
+  /// هل أُبطِلت **الجلسة الحالية** لـ [uid] من جهة الخادم (حظر أدمن ضبط
+  /// `session_revoked_at`)؟
+  ///
+  /// القيمة القديمة لا تكفي: عمود الإشارة يبقى بقيمته بعد انتهاء حظر مؤقت،
+  /// فالجلسة التي بدأت بعده شرعية. المقارنة في [isRevocationSignalForSession].
   ///
   /// تُرجع `null` عند تعذّر القراءة (فشل شبكة) — فالفشل لا يعني الإبطال، ولا
   /// يجوز أن يُخرج مستخدمًا بسبب انقطاع عابر.
   Future<bool?> isSessionRevoked(String uid);
 
-  /// يبثّ `true` لحظة تحديث صف [uid] في `public.profiles` بإشارة إبطال جلسة.
+  /// يبثّ `true` لحظة تحديث صف [uid] في `public.profiles` بإشارة إبطال تخصّ
+  /// الجلسة الحالية (أحدث من بدايتها — إشارة قديمة من حظر انتهى تُتجاهل).
   ///
   /// هذا هو «قاطع الجلسة» الفوري: يصل حدث Realtime خلال لحظات من الحظر عوض
   /// انتظار انتهاء صلاحية الـ JWT. إلغاء الاشتراك يُغلق قناة Realtime التابعة.
@@ -271,11 +278,41 @@ class SupabaseAuthService extends AuthService {
           .select('session_revoked_at')
           .eq('id', uid)
           .maybeSingle();
-      return row?['session_revoked_at'] != null;
+      return isRevocationSignalForSession(
+        row?['session_revoked_at'],
+        _currentSessionIssuedAt(),
+      );
     } catch (e) {
       debugPrint('[AuthService] session revocation check failed: $e');
       return null;
     }
+  }
+
+  /// بداية الجلسة الحالية بساعة الخادم — مرجع مقارنة إشارة الإبطال.
+  ///
+  /// `iat` داخل توكن الوصول هو الأدق (يتجدد مع كل refresh فيبقى دائمًا في
+  /// نفس ساعة `session_revoked_at`)، و`last_sign_in_at` احتياطًا لأنه يأتي من
+  /// نفس استجابة GoTrue. لا نستخدم ساعة الجهاز مطلقًا حتى لا يحوّل انحرافها
+  /// إشارة حظر حقيقية إلى قديمة أو العكس.
+  DateTime? _currentSessionIssuedAt() {
+    final token = _client.auth.currentSession?.accessToken;
+    if (token != null) {
+      final parts = token.split('.');
+      if (parts.length == 3) {
+        try {
+          final payload = base64Url.normalize(parts[1]);
+          final json = utf8.decode(base64Url.decode(payload));
+          final iat = (jsonDecode(json) as Map<String, dynamic>)['iat'];
+          if (iat is int) {
+            return DateTime.fromMillisecondsSinceEpoch(iat * 1000, isUtc: true);
+          }
+        } catch (_) {
+          // توكن غير متوقع — نكمل إلى last_sign_in_at.
+        }
+      }
+    }
+    final raw = _client.auth.currentUser?.lastSignInAt;
+    return raw == null ? null : DateTime.tryParse(raw)?.toUtc();
   }
 
   @override
@@ -293,7 +330,12 @@ class SupabaseAuthService extends AuthService {
         value: uid,
       ),
       callback: (payload) {
-        if (payload.newRecord['session_revoked_at'] == null) return;
+        if (!isRevocationSignalForSession(
+          payload.newRecord['session_revoked_at'],
+          _currentSessionIssuedAt(),
+        )) {
+          return;
+        }
         if (!controller.isClosed) controller.add(true);
       },
     );

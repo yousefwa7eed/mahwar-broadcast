@@ -617,6 +617,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emergencyServices => 'Emergency Services';
 
   @override
+  String get homeTourSosTitle => 'Instant rescue';
+
+  @override
+  String get homeTourSosBody =>
+      'If your car stops somewhere worrying, this button requests the nearest tow truck right away. No price haggling and no picking from a list — the server offers it to the five closest drivers, and the first to accept comes to you and calls.';
+
+  @override
+  String get homeTourServicesTitle => 'Emergency services';
+
+  @override
+  String get homeTourServicesBody =>
+      'These are the services that rescue you on the road: S.O.S tow, tire change, fuel delivery, battery and electric, and an emergency mechanic. Pick any service and you see the nearest providers and their prices before you confirm.';
+
+  @override
+  String get homeTourMapTitle => 'Providers map';
+
+  @override
+  String get homeTourMapBody =>
+      'This window shows your location and the workshops and providers near you on the map, so you know who is closest before you order. It updates by itself as you move.';
+
+  @override
+  String get homeTourSkip => 'Skip';
+
+  @override
+  String get homeTourNext => 'Next';
+
+  @override
+  String get homeTourDone => 'Got it';
+
+  @override
   String get providerLabel => 'Provider:';
 
   @override
@@ -894,6 +924,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markAllRead => 'Mark all read';
+
+  @override
+  String get markAllReadHint => 'Mark as read';
+
+  @override
+  String get markAllReadDone => 'All notifications marked as read';
+
+  @override
+  String get markAllReadFailed => 'Couldn\'t mark notifications as read';
 
   @override
   String get notificationDetails => 'Notification details';
@@ -1769,9 +1808,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerDataUnavailable => 'Provider data unavailable';
 
   @override
-  String providerLoadFailed(String error) {
-    return 'Couldn\'t load provider data: $error';
-  }
+  String get providerLoadFailed =>
+      'Couldn\'t load the provider\'s details. Check your connection and try again.';
 
   @override
   String get mustLoginToSend => 'You must log in to send the request';
@@ -1788,6 +1826,110 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerDetailsTitle => 'Provider details';
+
+  @override
+  String get requestSummaryTitle => 'Your request';
+
+  @override
+  String get editRequestAction => 'Edit';
+
+  @override
+  String get summaryServiceLabel => 'Service type';
+
+  @override
+  String get summaryCarLabel => 'Car';
+
+  @override
+  String get summaryPhotosLabel => 'Attached photos';
+
+  @override
+  String get providerContactSection => 'Contact details';
+
+  @override
+  String get providerServiceSection => 'Service details';
+
+  @override
+  String get providerActionsSection => 'Actions';
+
+  @override
+  String get providerCompletedStat => 'Completed orders';
+
+  @override
+  String get providerRatingsStat => 'Ratings';
+
+  @override
+  String get fileComplaintAction => 'File a complaint';
+
+  @override
+  String get complaintTicketTitle => 'Provider complaint ticket';
+
+  @override
+  String get complaintTicketSubtitle =>
+      'Your complaint goes straight to the Mahwar team. You can follow up from “My tickets”.';
+
+  @override
+  String get complaintTicketStamp => 'COMPLAINT';
+
+  @override
+  String get complaintReasonSection => 'Reason for the complaint';
+
+  @override
+  String get complaintReasonNoShow => 'Late or didn\'t show up';
+
+  @override
+  String get complaintReasonOvercharge => 'Asked for more than agreed';
+
+  @override
+  String get complaintReasonBehavior => 'Inappropriate behavior';
+
+  @override
+  String get complaintReasonPoorService => 'Poor or incomplete service';
+
+  @override
+  String get complaintReasonRefused => 'Refused to finish the job';
+
+  @override
+  String get complaintReasonSafety => 'Safety or service-vehicle issue';
+
+  @override
+  String get complaintReasonOther => 'Other reason';
+
+  @override
+  String get complaintReasonRequired => 'Pick a reason first';
+
+  @override
+  String get complaintDetailsSection => 'Complaint details';
+
+  @override
+  String get complaintDetailsHint =>
+      'Describe what happened: when, where, and what you agreed on beforehand.';
+
+  @override
+  String get complaintDetailsTooShort =>
+      'Write at least 15 characters so our team can understand the issue.';
+
+  @override
+  String get complaintNotice =>
+      'False or repeated complaints without a clear reason may lead to account suspension.';
+
+  @override
+  String get complaintSubmit => 'Send complaint';
+
+  @override
+  String get complaintSuccessTitle => 'Complaint received';
+
+  @override
+  String get complaintSuccessBody =>
+      'The Mahwar team will review it. You can follow up from “My tickets” anytime.';
+
+  @override
+  String get complaintDone => 'Done';
+
+  @override
+  String get viewProviderProfile => 'View profile';
+
+  @override
+  String get serviceVehicle => 'Service vehicle';
 
   @override
   String get hasServiceVehicle => 'Has a service vehicle';
@@ -1851,24 +1993,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comingSoonMoreServices => 'More services coming soon';
 
   @override
-  String get moreServicesTitle => 'More services';
-
-  @override
   String get moreServicesBetaTitle => 'The app is in beta';
 
   @override
-  String get moreServicesBetaBody =>
-      'We open services one at a time so each one reaches you at the quality it deserves. Once we settle and get approval, more services will follow at the earliest chance.';
-
-  @override
-  String get moreServicesFollowTitle => 'New services are announced here first';
-
-  @override
-  String get moreServicesFollowBody =>
-      'Every new service announcement, plus Mahwar news, goes out on our Instagram account first.';
+  String get moreServicesBetaBody => 'New services are announced on Instagram.';
 
   @override
   String get moreServicesFollowAction => 'Follow @mahwar_app';
+
+  @override
+  String get moreServicesVisitSite => 'Visit our website';
 
   @override
   String get homeHowItWorksTitle => 'How Mahwar works';
@@ -1933,7 +2067,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providersMapRecenter => 'Back to my location';
 
   @override
-  String get providersMapViewProfile => 'Details & order';
+  String get providersMapViewProfile => 'View details';
 
   @override
   String get providersMapDirections => 'Directions';
@@ -1957,6 +2091,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String mapLoadFailed(String error) {
     return 'Couldn\'t load map data: $error';
   }
+
+  @override
+  String get mapTilesUnavailable => 'Couldn\'t load the map';
 
   @override
   String get noMapAppsAvailable => 'No map apps available on your device';
@@ -3801,6 +3938,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosConsentAgree => 'Agree, find a provider';
 
   @override
+  String get sosGuideTitle => 'How instant rescue works';
+
+  @override
+  String get sosGuideIntro =>
+      'Instant rescue is not a regular order — it is the fastest path to a tow truck when you actually need one.';
+
+  @override
+  String get sosGuidePoint1 =>
+      'You agree to share your location and phone number, and the location must be fresh so the driver can find you on the road.';
+
+  @override
+  String get sosGuidePoint2 =>
+      'The server picks the nearest suitable tow truck and offers it the request — you never have to hunt for someone.';
+
+  @override
+  String get sosGuidePoint3 =>
+      'If they do not respond within two minutes, the request automatically moves to a second provider, and after two attempts you get registered tow numbers.';
+
+  @override
+  String get sosGuidePoint4 =>
+      'Once someone accepts, their name and phone appear so you can call right away. The price is agreed between you — the app charges no fees.';
+
+  @override
+  String get sosGuideClose => 'Got it';
+
+  @override
   String get sosLocatingBody => 'Getting your precise location…';
 
   @override
@@ -4509,25 +4672,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockReasonSubtitle =>
-      'This provider will disappear from your lists and the map, and you won\'t be able to request them. The reason is optional and goes to Mahwar\'s team only — the provider won\'t see it.';
+      'This provider disappears from your lists and the map. The reason is optional and goes to Mahwar\'s team only.';
 
   @override
-  String get blockReasonPrompt => 'What happened? (optional)';
+  String get blockReasonPrompt => 'Reason (optional)';
 
   @override
   String get blockReasonBehavior => 'Rude or unprofessional';
 
   @override
-  String get blockReasonNoShow => 'Didn\'t show up on time';
+  String get blockReasonNoShow => 'Missed appointments';
 
   @override
   String get blockReasonPriceDispute => 'Price differed from what was agreed';
 
   @override
-  String get blockReasonQuality => 'Unsatisfactory work quality';
+  String get blockReasonQuality => 'Unsatisfactory quality';
 
   @override
-  String get blockReasonSpam => 'Nuisance or repeated messages';
+  String get blockReasonSpam => 'Repeated messages or nuisance';
 
   @override
   String get blockReasonSafety => 'Safety risk';
@@ -4536,11 +4699,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get blockReasonOther => 'Something else';
 
   @override
-  String get blockReasonNoteLabel => 'Extra details (optional)';
+  String get blockReasonNoteLabel => 'Note (optional)';
 
   @override
-  String get blockReasonNoteHint =>
-      'e.g. arrived two hours late and asked for more money at the end.';
+  String get blockReasonNoteHint => 'Write a brief note.';
 
   @override
   String get blockReasonConfirm => 'Block provider';
@@ -4557,24 +4719,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'The reason details are too long. Keep them within 300 characters.';
 
   @override
-  String get accountExitTitle => 'Before you go';
+  String get accountExitTitle => 'Manage account';
 
   @override
-  String get accountExitBody =>
-      'You don\'t have to delete your account to take a break. Freeze it instead and come back any time with the same number.';
+  String get accountExitBody => 'Choose what works for you.';
 
   @override
-  String get accountExitFreezeTitle => 'Freeze my account temporarily';
+  String get accountExitFreezeTitle => 'Freeze temporarily';
 
   @override
   String get accountExitFreezeSubtitle =>
-      'Your data, ratings and history stay exactly as they are, and you won\'t appear in lists until you come back.';
+      'Your data and ratings stay as they are. Come back any time.';
 
   @override
-  String get accountExitDeleteTitle => 'Or delete the account permanently';
+  String get accountExitDeleteTitle => 'Delete account permanently';
 
   @override
-  String get accountExitCancel => 'Never mind';
+  String get accountExitCancel => 'Cancel';
 
   @override
   String get accountReasonFreezeTitle => 'Before freezing';
@@ -4584,26 +4745,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountReasonFreezeSubtitle =>
-      'You can freeze without giving a reason. If you share one, only Mahwar\'s team sees it and it affects nothing.';
+      'The reason is optional and goes to Mahwar\'s team only.';
 
   @override
   String get accountReasonDeleteSubtitle =>
-      'The reason is optional and goes to Mahwar\'s team only — and you understand deletion is permanent and erases everything.';
+      'The reason is optional and goes to Mahwar\'s team only. Deletion is permanent.';
 
   @override
-  String get accountReasonPrompt => 'What made you do this? (optional)';
+  String get accountReasonPrompt => 'Reason (optional)';
 
   @override
-  String get accountReasonNotUsing => 'I don\'t need the service right now';
+  String get accountReasonNotUsing => 'I no longer need the service';
 
   @override
   String get accountReasonTooExpensive => 'Prices are too high';
 
   @override
-  String get accountReasonBadExperience => 'Bad experience with the service';
+  String get accountReasonBadExperience => 'Unsatisfactory experience';
 
   @override
-  String get accountReasonPrivacy => 'Worried about my data privacy';
+  String get accountReasonPrivacy => 'Privacy concerns';
 
   @override
   String get accountReasonDuplicate => 'I have another account';
@@ -4612,11 +4773,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountReasonOther => 'Something else';
 
   @override
-  String get accountReasonNoteLabel => 'Extra details (optional)';
+  String get accountReasonNoteLabel => 'Note (optional)';
 
   @override
-  String get accountReasonNoteHint =>
-      'Anything you\'d like to tell us about your experience with Mahwar.';
+  String get accountReasonNoteHint => 'Write a brief note.';
 
   @override
   String get accountExitFreezeCta => 'Freeze my account';

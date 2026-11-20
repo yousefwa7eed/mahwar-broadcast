@@ -127,6 +127,10 @@ class AuthCubit extends Cubit<AuthState> {
   /// الاعتماد على انتهاء صلاحية الـ JWT أو محاولة refresh لاحقًا (حتى خمسين
   /// دقيقة). يُلغى عند الخروج أو عند تبديل الحساب.
   ///
+  /// الحكم على الإشارة في طبقة الخدمة ومربوط بزمن بداية الجلسة الحالية: القيمة
+  /// الباقية من حظر انتهت مدته لا تُطرد صاحبها (راجع `session_revocation.dart`)
+  /// — بدون ذلك يدخل المستخدم ويُطرد خلال ثوانٍ في كل محاولة إلى الأبد.
+  ///
   /// القناة نفسها خلف [AuthService.watchSessionRevoked] حتى يبقى الـ cubit
   /// قابلًا للاختبار عبر [FakeAuthService] بلا Supabase مُهيّأ.
   StreamSubscription<bool>? _sessionWatch;

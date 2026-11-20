@@ -115,11 +115,27 @@ class AppMessenger {
     );
   }
 
+  /// تأكيد نجاح: كارت مركزي بعلامة صح تنبض بلطف، ويبقى لثوانٍ حتى يُقرأ —
+  /// للأفعال الصريحة التي ينتظر المستخدم تأكيدها.
+  static void showSuccessToast(BuildContext context, String text) {
+    final overlay = Overlay.of(context, rootOverlay: true);
+    _insertToast(
+      overlay: overlay,
+      text: text,
+      isDark: Theme.of(context).brightness == Brightness.dark,
+      background: AppColors.success,
+      duration: const Duration(milliseconds: 2600),
+      popIcon: true,
+    );
+  }
+
   static void _insertToast({
     required OverlayState overlay,
     required String text,
     required bool? isDark,
     Color? background,
+    Duration duration = const Duration(milliseconds: 1500),
+    bool popIcon = false,
   }) {
     // رسالة جديدة تحلّ محل القديمة فوراً بدل تراكم الكروت.
     _removeToast();
@@ -130,6 +146,8 @@ class AppMessenger {
         text: text,
         background: background,
         dark: isDark ?? false,
+        duration: duration,
+        popIcon: popIcon,
         onFinished: () {
           if (identical(_toastEntry, entry)) _toastEntry = null;
           if (entry.mounted) entry.remove();
@@ -154,12 +172,18 @@ class _CenterToast extends StatefulWidget {
     required this.background,
     required this.dark,
     required this.onFinished,
+    this.duration = const Duration(milliseconds: 1500),
+    this.popIcon = false,
   });
 
   final String text;
   final Color? background;
   final bool dark;
   final VoidCallback onFinished;
+  final Duration duration;
+
+  /// نبض علامة الصح عند الظهور (توستات التأكيد فقط).
+  final bool popIcon;
 
   @override
   State<_CenterToast> createState() => _CenterToastState();
@@ -167,11 +191,12 @@ class _CenterToast extends StatefulWidget {
 
 class _CenterToastState extends State<_CenterToast>
     with SingleTickerProviderStateMixin {
-  // ١٨٠ مللي ظهور + ٩٩٠ مللي ثبات + ٣٣٠ مللي تلاشٍ ≈ ثانية كاملة مقروءة.
+  // النِسب ١٢/٦٦/٢٢ من مدة الكارت: ظهور ≈ ١٨٠ مللي وثبات ≈ ٩٩٠ مللي
+  // وتلاشٍ ≈ ٣٣٠ مللي في المدة الافتراضية (ثانية كاملة مقروءة).
   late final AnimationController _controller =
       AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 1500),
+        duration: widget.duration,
       )..addStatusListener((status) {
         if (status == AnimationStatus.completed) widget.onFinished();
       });
@@ -193,6 +218,20 @@ class _CenterToastState extends State<_CenterToast>
       weight: 22,
     ),
   ]).animate(_controller);
+
+  /// نبضة صح قصيرة في أول الكارت (١/٥ من المدة) ثم تثبت.
+  late final Animation<double> _iconScale = widget.popIcon
+      ? TweenSequence<double>([
+          TweenSequenceItem(
+            tween: Tween(
+              begin: 0.4,
+              end: 1.0,
+            ).chain(CurveTween(curve: Curves.easeOutBack)),
+            weight: 20,
+          ),
+          TweenSequenceItem(tween: ConstantTween(1.0), weight: 80),
+        ]).animate(_controller)
+      : const AlwaysStoppedAnimation<double>(1.0);
 
   @override
   void initState() {
@@ -265,7 +304,10 @@ class _CenterToastState extends State<_CenterToast>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 20, color: accent),
+                    ScaleTransition(
+                      scale: _iconScale,
+                      child: Icon(icon, size: 20, color: accent),
+                    ),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/map_camera_flyer.dart';
+import '../../../core/widgets/osm_tile_layer.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// نافذة خريطة مصغّرة تُظهر موقع العميل في صفحة تقديم عرض السعر.
@@ -83,10 +84,7 @@ class _LocationMapCardState extends State<LocationMapCard>
                       _flyer.flyTo(widget.customerLocation, zoom: 14),
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.mahwar.app',
-                  ),
+                  const OsmTileLayer(),
                   MarkerLayer(
                     markers: [
                       Marker(

@@ -49,6 +49,10 @@ class LocationService {
   Position? _lastPosition;
   String? _lastAddress;
 
+  /// آخر موقع عرفه التطبيق محليًا بلا أي طلب GPS — لبدء الخرائط عليه فورًا
+  /// ثم تحديثه عند وصول تحديد جديد. null يعني «لم يُحدَّد بعد».
+  Position? get cachedPosition => _lastPosition;
+
   /// مهلة تحديد موقع مباشر قبل اعتباره فشلاً (ثوانٍ).
   static const Duration _fixTimeout = Duration(seconds: 10);
 

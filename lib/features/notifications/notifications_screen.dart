@@ -9,6 +9,7 @@ import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../core/widgets/skeletons.dart';
+import '../../core/widgets/mark_all_read_button.dart';
 import '../../l10n/app_localizations.dart';
 import 'notification_actions.dart';
 
@@ -62,18 +63,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           BlocBuilder<NotificationCubit, NotificationsState>(
             builder: (context, state) {
               final hasUnread = state.unreadCount > 0;
-              return IconButton(
-                tooltip: l10n?.markAllRead ?? 'تعيين الكل كمقروء',
-                onPressed: hasUnread
-                    ? () => context.read<NotificationCubit>().markAllAsRead()
-                    : null,
-                icon: Icon(
-                  Icons.mark_email_read_outlined,
-                  color: hasUnread
-                      ? AppColors.orangePrimary
-                      : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                  size: 26,
-                ),
+              return MarkAllReadButton(
+                hasUnread: hasUnread,
+                isDark: isDark,
+                label: l10n?.markAllReadHint ?? 'تمييز كمقروءة',
+                onPressed: () => markAllNotificationsRead(context, l10n),
               );
             },
           ),

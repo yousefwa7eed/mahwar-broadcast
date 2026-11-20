@@ -37,6 +37,10 @@ class LocationGateService with WidgetsBindingObserver {
 
   LocationGateStatus get status => _status;
 
+  /// تثبيت الحالة يدويًا في الاختبارات بدل قراءة المنصة.
+  @visibleForTesting
+  void debugSetStatus(LocationGateStatus status) => _status = status;
+
   /// هل يجب منع الاستخدام الآن؟ جهل الحالة أو فشل الفحص لا يحجب.
   bool get isBlocked =>
       _status == LocationGateStatus.serviceOff ||

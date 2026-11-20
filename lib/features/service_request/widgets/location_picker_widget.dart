@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,6 +9,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/utils/map_camera_flyer.dart';
 import '../../../core/widgets/animated_location_marker.dart';
+import '../../../core/widgets/osm_tile_layer.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/app_messenger.dart';
 
@@ -19,12 +21,16 @@ class LocationPickerWidget extends StatefulWidget {
   /// لون الخدمة الحالية لتلوين الدبوس وأزرار التحديد.
   final Color accentColor;
 
+  /// هزة خفيفة من موتور الهاتف لحظة تثبيت الموقع (تحديد GPS أو لمسة يدوية).
+  final bool hapticFeedback;
+
   const LocationPickerWidget({
     super.key,
     this.initialLocation,
     required this.onLocationChanged,
     this.autoLocate = false,
     this.accentColor = AppColors.orangePrimary,
+    this.hapticFeedback = false,
   });
 
   @override
@@ -103,6 +109,16 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
     _watch = null;
   }
 
+  /// هزة تأكيد لحظة تثبيت الموقع: GPS جديد هزة أوضح، واللمسة اليدوية نقرة
+  /// خفيفة. فشل المنصة لا يكسر الاختيار.
+  void _hapticLocationSet({bool strong = false}) {
+    if (!widget.hapticFeedback) return;
+    unawaited(
+      (strong ? HapticFeedback.mediumImpact() : HapticFeedback.selectionClick())
+          .catchError((Object _) {}),
+    );
+  }
+
   /// يطلب صلاحية الموقع، ثم يستخدم التحديد الدقيق (refinePosition) الذي
   /// يعيد أول تحديد بدقة ≤ 50 م فوراً، وإلا أفضل تحديد خلال 30 ثانية.
   /// يعرض شارة الدقة وتحذيراً عند «الموقع تقريبي» مع زر «تحسين الدقة»
@@ -158,6 +174,7 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
       });
       _flyer.flyTo(newLocation, zoom: 16);
       widget.onLocationChanged(newLocation);
+      _hapticLocationSet(strong: true);
       // من الآن: العلامة تتابع الموقع الحقيقي كل 5 ثوانٍ حتى يلمس المستخدم
       // الخريطة بنفسه.
       if (!_userPicked) _startWatching();
@@ -228,14 +245,11 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
                     setState(() => _selectedLocation = latLng);
                     _flyer.flyTo(latLng);
                     widget.onLocationChanged(latLng);
+                    _hapticLocationSet();
                   },
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.mahwar.app',
-                  ),
+                  const OsmTileLayer(),
                   AnimatedLocationMarkerLayer(
                     point: _selectedLocation,
                     color: widget.accentColor,

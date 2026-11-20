@@ -25,8 +25,9 @@ class MapCameraFlyer {
   static const double _outEnd = 0.28;
   static const double _panEnd = 0.74;
 
-  /// مستويات الابتعاد قبل الانزلاق.
-  static const double _zoomOutLevels = 3;
+  /// مستويات الابتعاد قبل الانزلاق. مستوى واحد فقط: كل مستوى إضافي يطلب
+  /// بلاطات على زووم وسيط لن تُستخدم — بيانات وبطء بلا فائدة بصرية.
+  static const double _zoomOutLevels = 1;
 
   LatLng _startCenter = const LatLng(0, 0);
   LatLng _endCenter = const LatLng(0, 0);

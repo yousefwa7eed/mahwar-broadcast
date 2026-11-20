@@ -116,18 +116,34 @@ class NotificationListRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!notification.isRead) ...[
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 7,
-                    height: 7,
-                    margin: const EdgeInsets.only(top: 5),
-                    decoration: BoxDecoration(
-                      color: notification.color,
-                      shape: BoxShape.circle,
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 7,
+                  height: 12,
+                  // النقطة تظهر وتختفي سريعاً وناعماً عند تغيّر حالة القراءة
+                  // (تمييز الكل أو فتح إشعار من جهاز آخر).
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(scale: animation, child: child),
                     ),
+                    child: notification.isRead
+                        ? const SizedBox.shrink(key: ValueKey<bool>(true))
+                        : Container(
+                            key: const ValueKey<bool>(false),
+                            width: 7,
+                            height: 7,
+                            margin: const EdgeInsets.only(top: 5),
+                            decoration: BoxDecoration(
+                              color: notification.color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                   ),
-                ],
+                ),
               ],
             ),
           ],

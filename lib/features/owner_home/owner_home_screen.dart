@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/auth/logout_coordinator.dart';
@@ -33,12 +34,15 @@ import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../core/widgets/order_history_card.dart';
 import '../../core/widgets/profile_name_text.dart';
+import '../../core/widgets/mark_all_read_button.dart';
 import '../../core/widgets/skeletons.dart';
+import '../../core/widgets/view_all_button.dart';
 import '../../core/widgets/support_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../request_tracking/offer_rejection_params.dart';
 import '../request_tracking/widgets/reject_offer_sheet.dart';
 import 'widgets/home_header.dart';
+import 'widgets/home_tour_overlay.dart';
 import 'widgets/sos_emergency_banner.dart';
 import 'widgets/services_grid.dart';
 import 'widgets/active_order_widget.dart';
@@ -115,6 +119,13 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   /// ٥ ثوانٍ قبل أن يختفي، حتى يرى العميل نتيجة المعاملة بدل اختفاء فوري.
   final List<Order> _resultOrders = [];
 
+  /// مراسي الجولة التعريفية: بانر النجدة، شبكة الخدمات، وبطاقة الخريطة.
+  final GlobalKey _sosTourKey = GlobalKey();
+  final GlobalKey _servicesTourKey = GlobalKey();
+  final GlobalKey _mapTourKey = GlobalKey();
+  OverlayEntry? _tourEntry;
+  bool _tourCheckStarted = false;
+
   @override
   void initState() {
     super.initState();
@@ -155,7 +166,95 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
       cubit.loadNotifications();
       cubit.subscribeToNotifications();
       _revisionNotifs ??= cubit.incoming.listen(_onRevisionNotification);
+      unawaited(_maybeStartHomeTour());
     });
+  }
+
+  /// الجولة التعريفية مرة واحدة في العمر: بعد أول إطار، وبعد أن يختفي هيكل
+  /// التحميل وتُرسم العناصر الثلاثة فعلاً — لا نفتح فتحة على عنصر غير موجود.
+  Future<void> _maybeStartHomeTour() async {
+    if (_tourCheckStarted) return;
+    _tourCheckStarted = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(HomeTourOverlay.storageKey) == true) return;
+    } catch (_) {
+      // بلا تخزين محلي لا نستطيع تسجيل أن الجولة رُئيت — فلا نكرّرها كل فتحة.
+      return;
+    }
+
+    for (var attempt = 0; attempt < 40; attempt++) {
+      if (!mounted) return;
+      if (_currentIndex == 0 &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          !skeletonVisible &&
+          _sosTourKey.currentContext != null &&
+          _servicesTourKey.currentContext != null &&
+          _mapTourKey.currentContext != null) {
+        _showHomeTour();
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+  }
+
+  void _showHomeTour() {
+    if (!mounted || _tourEntry != null) return;
+    final l10n = AppLocalizations.of(context);
+    final entry = OverlayEntry(
+      builder: (_) => HomeTourOverlay(
+        steps: [
+          HomeTourStep(
+            target: _sosTourKey,
+            title: l10n?.homeTourSosTitle ?? 'نجدة فورية',
+            body: l10n?.homeTourSosBody ?? '',
+            inset: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          ),
+          HomeTourStep(
+            target: _servicesTourKey,
+            title: l10n?.homeTourServicesTitle ?? 'خدمات الطوارئ',
+            body: l10n?.homeTourServicesBody ?? '',
+            inset: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          ),
+          HomeTourStep(
+            target: _mapTourKey,
+            title: l10n?.homeTourMapTitle ?? 'خريطة المزوّدين',
+            body: l10n?.homeTourMapBody ?? '',
+            inset: const EdgeInsets.symmetric(horizontal: 20),
+          ),
+        ],
+        onFinished: _finishHomeTour,
+      ),
+    );
+    _tourEntry = entry;
+    Overlay.of(context, rootOverlay: true).insert(entry);
+  }
+
+  void _finishHomeTour() {
+    _tourEntry?.remove();
+    _tourEntry = null;
+    // نُعيد الصفحة لأعلاها: الجولة انتهت عند الخريطة في الأسفل.
+    final sosContext = _sosTourKey.currentContext;
+    if (sosContext != null) {
+      unawaited(
+        Scrollable.ensureVisible(
+          sosContext,
+          alignment: 0.0,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+    unawaited(_markHomeTourSeen());
+  }
+
+  Future<void> _markHomeTourSeen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(HomeTourOverlay.storageKey, true);
+    } catch (_) {
+      // الفشل يعني ظهورها مرة أخرى في الفتحة القادمة — مقبول.
+    }
   }
 
   /// إشعار تعديل السعر يصل لحظياً من قناة الجلسة؛ الطلب المؤكد قد يكون
@@ -173,6 +272,8 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _tourEntry?.remove();
+    _tourEntry = null;
     _ordersReloadDebounce?.cancel();
     _ordersChannel?.unsubscribe();
     _revisionNotifs?.cancel();
@@ -713,6 +814,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             ),
             const SizedBox(height: 8),
             SosEmergencyBanner(
+              key: _sosTourKey,
               isActive: bannerOrder != null,
               onPressed: () {
                 final order = bannerOrder;
@@ -776,6 +878,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             ],
             const SizedBox(height: 12),
             ServicesGrid(
+              key: _servicesTourKey,
               onServiceTap: (service) {
                 context.push('/request/create?serviceId=${service.id}');
               },
@@ -784,6 +887,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             // الخريطة تحت خدمات الطوارئ: كشف الموقع ثانيتين ثم خفوت ودعوة
             // للنقر — المدخل نفسه لخريطة المزوّدين الكاملة.
             NearbyMapCard(
+              key: _mapTourKey,
               location: _ownerLocation,
               isLocating: _isLocatingAddress,
               revealTick: _mapRevealTick,
@@ -821,22 +925,10 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
 
     final header = GroupedSectionHeader(
       title: l10n?.orderHistory ?? 'سجل الطلبات',
-      action: TextButton(
+      action: ViewAllButton(
+        label: l10n?.viewAll ?? 'عرض الكل',
         onPressed: () => context.push('/orders/owner'),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.orangePrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          minimumSize: const Size(0, 36),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        child: Text(
-          l10n?.viewAll ?? 'عرض الكل',
-          style: const TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        playHint: _currentIndex == 1,
       ),
     );
 
@@ -944,15 +1036,13 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
 
     final header = GroupedSectionHeader(
       title: l10n?.notifications ?? 'الإشعارات',
-      action: state.unreadCount > 0
-          ? IconButton(
-              tooltip: l10n?.markAllRead ?? 'تعيين الكل كمقروء',
-              onPressed: () => cubit.markAllAsRead(),
-              icon: const Icon(Icons.mark_email_read_outlined, size: 20),
-              color: AppColors.orangePrimary,
-              visualDensity: VisualDensity.compact,
-            )
-          : null,
+      action: MarkAllReadButton(
+        hasUnread: state.unreadCount > 0,
+        isDark: isDark,
+        playHint: _currentIndex == 2,
+        label: l10n?.markAllReadHint ?? 'تمييز كمقروءة',
+        onPressed: () => markAllNotificationsRead(context, l10n),
+      ),
     );
 
     return RefreshIndicator(

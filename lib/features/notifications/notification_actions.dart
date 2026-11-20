@@ -3,8 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_cubit.dart';
 import '../../core/auth/home_route.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/models/notification_model.dart';
 import '../../core/notifications/notification_cubit.dart';
+import '../../core/services/app_messenger.dart';
+import '../../l10n/app_localizations.dart';
 
 /// معالج اللمس الموحّد لأي إشعار داخل قوائم التطبيق — يُستخدم من صفحة
 /// الإشعارات ومن تبويب الإشعارات في الرئيسية (العميل والمزوّد) بحيث يتصرف
@@ -66,5 +69,23 @@ Future<void> openNotificationFromList(
   if (notification.type == 'broadcast') {
     // إشعار عام بدون deep link → شاشة التفاصيل الكاملة.
     context.push('/notification/detail', extra: notification);
+  }
+}
+
+/// تمييز كل الإشعارات كمقروءة مع تأكيد مركزي — سلوك واحد من صفحة الإشعارات
+/// ومن تبويب الإشعارات في الرئيسية (عميل ومزوّد).
+Future<void> markAllNotificationsRead(
+  BuildContext context,
+  AppLocalizations? l10n,
+) async {
+  final doneText = l10n?.markAllReadDone ?? 'تم تمييز الإشعارات كمقروءة';
+  final failedText = l10n?.markAllReadFailed ?? 'تعذّر تمييز الإشعارات كمقروءة';
+
+  final ok = await context.read<NotificationCubit>().markAllAsRead();
+  if (!context.mounted) return;
+  if (ok) {
+    AppMessenger.showSuccessToast(context, doneText);
+  } else {
+    AppMessenger.showToast(context, failedText, background: AppColors.error);
   }
 }

@@ -75,7 +75,9 @@ Future<bool> _hasActiveOrder() async {
   }
 }
 
-/// ورقة «قبل ما تمشي»: التجميد أساسي، الحذف النهائي ثانوي.
+/// ورقة «إدارة الحساب»: صفحة أحادية اللون (أبيض/أسود/رمادي) — التجميد خيار
+/// أساسي ببطاقة معكوسة اللون، والحذف النهائي بند رمادي هادئ مفصول بخط رفيع.
+/// النص قصير ومحايد: يشرح الخيارين بلا إلحاح ولا تهويل.
 Future<AccountExitMode?> showAccountExitSheet(BuildContext context) async {
   final l10n = AppLocalizations.of(context);
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -83,128 +85,209 @@ Future<AccountExitMode?> showAccountExitSheet(BuildContext context) async {
       isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
   final secondary =
       isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+  final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+  // البطاقة الأساسية معكوسة اللون: أسود على أبيض في الفاتح، وأبيض على أسود
+  // في الداكن — تباين واحد قوي يشدّ العين دون أي لون أو ظل ملوّن.
+  final actionBg = isDark ? Colors.white : AppColors.lightTextPrimary;
+  final actionFg = isDark ? AppColors.darkBackground : Colors.white;
 
   return showModalBottomSheet<AccountExitMode>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.4),
     builder: (sheetContext) {
       return Container(
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkSurface : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: secondary.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                l10n?.accountExitTitle ?? 'قبل ما تمشي',
-                style: TextStyle(
-                  fontFamily: 'Zain',
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: primary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                l10n?.accountExitBody ??
-                    'مش لازم تحذف حسابك عشان تاخد بريك. جمّده بدل ما تحذفه، وارجع في أي وقت بنفس الرقم.',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 13,
-                  height: 1.6,
-                  color: secondary,
-                ),
-              ),
-              const SizedBox(height: 18),
-              // التجميد: الزر الأساسي.
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () =>
-                      Navigator.of(sheetContext).pop(AccountExitMode.freeze),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.orangePrimary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.pause_circle_outline_rounded, size: 20),
-                  label: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n?.accountExitFreezeTitle ?? 'جمّد حسابي مؤقتًا',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n?.accountExitFreezeSubtitle ??
-                            'كل بياناتك وتقييماتك وتاريخك تفضل زي ما هي، ومش هتظهر في القوائم لحد ما ترجع.',
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 11.5,
-                          height: 1.5,
-                          color: Colors.white.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              // الحذف: نص صغير باهت — ثانوي لكنه موجود.
-              Center(
-                child: TextButton(
-                  onPressed: () =>
-                      Navigator.of(sheetContext).pop(AccountExitMode.delete),
-                  child: Text(
-                    l10n?.accountExitDeleteTitle ??
-                        'أو احذف الحساب نهائيًا',
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12.5,
-                      color: AppColors.error,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: secondary.withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-              ),
-              Center(
-                child: TextButton(
+                const SizedBox(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n?.accountExitTitle ?? 'إدارة الحساب',
+                            style: TextStyle(
+                              fontFamily: 'Zain',
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              height: 1.2,
+                              color: primary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            l10n?.accountExitBody ??
+                                'اختار الطريقة اللي تناسبك.',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 12.5,
+                              height: 1.6,
+                              color: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: secondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => Navigator.of(
+                      sheetContext,
+                    ).pop(AccountExitMode.freeze),
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        color: actionBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: actionFg.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.pause_rounded,
+                                size: 22,
+                                color: actionFg,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n?.accountExitFreezeTitle ??
+                                        'تجميد مؤقت',
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: actionFg,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    l10n?.accountExitFreezeSubtitle ??
+                                        'بياناتك وتقييماتك تفضل زي ما هي، وترجع في أي وقت.',
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 11.5,
+                                      height: 1.55,
+                                      color: actionFg.withValues(alpha: 0.72),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 13,
+                              color: actionFg.withValues(alpha: 0.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Divider(height: 1, thickness: 1, color: border),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.of(
+                      sheetContext,
+                    ).pop(AccountExitMode.delete),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 16,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline_rounded,
+                            size: 19,
+                            color: secondary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              l10n?.accountExitDeleteTitle ??
+                                  'حذف الحساب نهائيًا',
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: secondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                TextButton(
                   onPressed: () => Navigator.of(sheetContext).pop(),
                   child: Text(
-                    l10n?.accountExitCancel ?? 'رجعت في كلامي',
+                    l10n?.accountExitCancel ?? 'إلغاء',
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 13,
+                      fontWeight: FontWeight.w600,
                       color: secondary,
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -219,12 +302,11 @@ Future<ReasonChoice?> showAccountExitReasonSheet(
 }) {
   final l10n = AppLocalizations.of(context);
   final labels = <String, String>{
-    'not_using': l10n?.accountReasonNotUsing ?? 'مش محتاج الخدمة دلوقتي',
-    'too_expensive': l10n?.accountReasonTooExpensive ?? 'الأسعار غالية',
-    'bad_experience':
-        l10n?.accountReasonBadExperience ?? 'تجربة سيئة مع الخدمة',
-    'privacy': l10n?.accountReasonPrivacy ?? 'قلق على خصوصية بياناتي',
-    'duplicate': l10n?.accountReasonDuplicate ?? 'عندي حساب تاني',
+    'not_using': l10n?.accountReasonNotUsing ?? 'لم أعد أحتاج الخدمة',
+    'too_expensive': l10n?.accountReasonTooExpensive ?? 'الأسعار مرتفعة',
+    'bad_experience': l10n?.accountReasonBadExperience ?? 'تجربة غير مرضية',
+    'privacy': l10n?.accountReasonPrivacy ?? 'مخاوف على الخصوصية',
+    'duplicate': l10n?.accountReasonDuplicate ?? 'لدي حساب آخر',
     'other': l10n?.accountReasonOther ?? 'سبب آخر',
   };
   assert(
@@ -232,31 +314,38 @@ Future<ReasonChoice?> showAccountExitReasonSheet(
     'كل أكواد سبب الخروج لازم يكون لها تسمية عربية',
   );
 
+  // التجميد أحادي اللون (أبيض/أسود/رمادي): البطاقة الأساسية معكوسة اللون
+  // أساسها أسود في الفاتح وأبيض في الداكن — بلا أي لون.
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final isFreeze = mode == AccountExitMode.freeze;
+
   return showReasonChoiceSheet(
     context,
-    title: mode == AccountExitMode.freeze
+    title: isFreeze
         ? (l10n?.accountReasonFreezeTitle ?? 'قبل التجميد')
         : (l10n?.accountReasonDeleteTitle ?? 'قبل الحذف النهائي'),
-    subtitle: mode == AccountExitMode.freeze
+    subtitle: isFreeze
         ? (l10n?.accountReasonFreezeSubtitle ??
-            'تقدر تجمّد من غير ما تقول السبب. لو حبيت تشاركه، بيوصل إدارة محور بس ومش بيأثر على أي حاجة.')
+            'السبب اختياري ويوصل إدارة محور فقط.')
         : (l10n?.accountReasonDeleteSubtitle ??
-            'السبب اختياري وبيوصل إدارة محور بس — وفاهم إن الحذف نهائي وبيتمسح كل حاجة.'),
-    prompt: l10n?.accountReasonPrompt ?? 'إيه اللي خلّاك تعمل كده؟ (اختياري)',
+            'السبب اختياري ويوصل إدارة محور فقط. الحذف نهائي.'),
+    prompt: l10n?.accountReasonPrompt ?? 'السبب (اختياري)',
     reasonLabels: labels,
-    confirmLabel: mode == AccountExitMode.freeze
+    confirmLabel: isFreeze
         ? (l10n?.accountExitFreezeCta ?? 'جمّد حسابي')
         : (l10n?.accountExitDeleteCta ?? 'متابعة الحذف'),
     cancelLabel: l10n?.cancelAction ?? 'تراجع',
-    noteLabel: l10n?.accountReasonNoteLabel ?? 'تفاصيل إضافية (اختياري)',
-    noteHint:
-        l10n?.accountReasonNoteHint ??
-        'أي حاجة تحب تقولها عن تجربتك مع محور.',
+    noteLabel: l10n?.accountReasonNoteLabel ?? 'ملاحظة (اختياري)',
+    noteHint: l10n?.accountReasonNoteHint ?? 'اكتب ملاحظتك باختصار.',
     maxNoteLength: accountExitReasonTextMaxLength,
-    icon: mode == AccountExitMode.freeze
+    icon: isFreeze
         ? Icons.pause_circle_outline_rounded
         : Icons.delete_outline_rounded,
-    confirmColor:
-        mode == AccountExitMode.freeze ? AppColors.orangePrimary : AppColors.error,
+    confirmColor: isFreeze
+        ? (isDark ? Colors.white : AppColors.lightTextPrimary)
+        : AppColors.error,
+    confirmForeground: isFreeze && isDark
+        ? AppColors.darkBackground
+        : Colors.white,
   );
 }

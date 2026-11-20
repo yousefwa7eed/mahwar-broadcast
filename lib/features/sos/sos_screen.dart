@@ -15,6 +15,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../request_tracking/widgets/sos_tracking_panel.dart';
 import 'sos_api.dart';
+import 'widgets/sos_guide_sheet.dart';
 import '../../core/services/owner_location_sharer.dart';
 import 'sos_params.dart';
 import 'widgets/sos_fallback_list.dart';
@@ -379,6 +380,22 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// بطاقة شرح الصفحة: فكرة النجدة، إزاي الخادم يوزّعها، ولحظة ظهور رقم
+  /// المزوّد — بنفس نبرة الصفحة وبدون أرقام جهات اتصال مبكّرة.
+  void _showGuide() {
+    final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => SosGuideSheet(isDark: isDark, l10n: l10n),
+    );
+  }
+
   Future<void> _call(String phone) async {
     final l10n = AppLocalizations.of(context);
     final ok = await _launchTel(phone);
@@ -437,6 +454,18 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
           ),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: l10n?.sosGuideTitle ?? 'إزاي بتشتغل نجدة فورية؟',
+            icon: Icon(
+              Icons.info_outline_rounded,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
+            ),
+            onPressed: _showGuide,
+          ),
+        ],
       ),
       body: SafeArea(child: _buildBody(isDark, l10n)),
     );

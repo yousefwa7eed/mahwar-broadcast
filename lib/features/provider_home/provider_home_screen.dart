@@ -35,7 +35,9 @@ import '../../core/widgets/order_history_card.dart';
 import '../../core/widgets/profile_name_text.dart';
 import '../../core/widgets/ringing_bell_icon.dart';
 import '../../core/widgets/shimmer_box.dart';
+import '../../core/widgets/mark_all_read_button.dart';
 import '../../core/widgets/skeletons.dart';
+import '../../core/widgets/view_all_button.dart';
 import '../../core/widgets/support_dialog.dart';
 import '../../core/widgets/workplace_map_picker.dart';
 import '../../l10n/app_localizations.dart';
@@ -1667,22 +1669,10 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
 
     final header = GroupedSectionHeader(
       title: l10n?.orders ?? 'الطلبات',
-      action: TextButton(
+      action: ViewAllButton(
+        label: l10n?.viewAll ?? 'عرض الكل',
         onPressed: () => context.push('/orders/provider'),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.orangePrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          minimumSize: const Size(0, 36),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        child: Text(
-          l10n?.viewAll ?? 'عرض الكل',
-          style: const TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        playHint: _currentIndex == 1,
       ),
     );
 
@@ -1820,15 +1810,13 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
 
     final header = GroupedSectionHeader(
       title: l10n?.notifications ?? 'الإشعارات',
-      action: state.unreadCount > 0
-          ? IconButton(
-              tooltip: l10n?.markAllRead ?? 'تعيين الكل كمقروء',
-              onPressed: () => cubit.markAllAsRead(),
-              icon: const Icon(Icons.mark_email_read_outlined, size: 20),
-              color: AppColors.orangePrimary,
-              visualDensity: VisualDensity.compact,
-            )
-          : null,
+      action: MarkAllReadButton(
+        hasUnread: state.unreadCount > 0,
+        isDark: isDark,
+        playHint: _currentIndex == 2,
+        label: l10n?.markAllReadHint ?? 'تمييز كمقروءة',
+        onPressed: () => markAllNotificationsRead(context, l10n),
+      ),
     );
 
     return RefreshIndicator(

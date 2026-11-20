@@ -27,6 +27,7 @@ Future<ReasonChoice?> showReasonChoiceSheet(
   int maxNoteLength = 300,
   IconData icon = Icons.info_outline_rounded,
   Color confirmColor = AppColors.error,
+  Color confirmForeground = Colors.white,
 }) {
   return showModalBottomSheet<ReasonChoice>(
     context: context,
@@ -44,6 +45,7 @@ Future<ReasonChoice?> showReasonChoiceSheet(
       maxNoteLength: maxNoteLength,
       icon: icon,
       confirmColor: confirmColor,
+      confirmForeground: confirmForeground,
     ),
   );
 }
@@ -62,6 +64,7 @@ class ReasonChoiceSheet extends StatefulWidget {
     required this.maxNoteLength,
     required this.icon,
     required this.confirmColor,
+    required this.confirmForeground,
   });
 
   final String title;
@@ -75,6 +78,10 @@ class ReasonChoiceSheet extends StatefulWidget {
   final int maxNoteLength;
   final IconData icon;
   final Color confirmColor;
+
+  /// لون نص الزر والشريحة المختارة فوق [confirmColor] — يُعكس للأسود على
+  /// الأبيض في الوضع الداكن حين تكون البطاقة أحادية اللون.
+  final Color confirmForeground;
 
   @override
   State<ReasonChoiceSheet> createState() => _ReasonChoiceSheetState();
@@ -200,7 +207,9 @@ class _ReasonChoiceSheetState extends State<ReasonChoiceSheet> {
                           fontSize: 12,
                           fontWeight:
                               selected ? FontWeight.bold : FontWeight.normal,
-                          color: selected ? Colors.white : primary,
+                          color: selected
+                              ? widget.confirmForeground
+                              : primary,
                         ),
                       ),
                       selected: selected,
@@ -278,7 +287,7 @@ class _ReasonChoiceSheetState extends State<ReasonChoiceSheet> {
                     onPressed: _submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: widget.confirmColor,
-                      foregroundColor: Colors.white,
+                      foregroundColor: widget.confirmForeground,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),

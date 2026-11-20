@@ -57,7 +57,15 @@ class AccountExitOtpDialog extends StatefulWidget {
 
 class _AccountExitOtpDialogState extends State<AccountExitOtpDialog> {
   bool get _isFreeze => widget.mode == AccountExitMode.freeze;
-  Color get _accent => _isFreeze ? AppColors.orangePrimary : AppColors.error;
+
+  /// التجميد أحادي اللون — أسود معكوس في الفاتح وأبيض في الداكن — والحذف
+  /// يبقى بعلمه الأحمر لأنه إجراء نهائي.
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _accent => _isFreeze
+      ? (_isDark ? Colors.white : AppColors.lightTextPrimary)
+      : AppColors.error;
+  Color get _accentForeground =>
+      _isFreeze && _isDark ? AppColors.darkBackground : Colors.white;
 
   static const int _codeLength = 6;
   static const int _resendSeconds = 60;
@@ -87,10 +95,15 @@ class _AccountExitOtpDialogState extends State<AccountExitOtpDialog> {
   String get _phone => widget.authService.currentUser?.phone ?? '';
 
   /// يخفي أول أرقام الرقم ويكشف آخر أربعة — للعرض فقط، لا يُرسل شيء.
+  ///
+  /// العزل الاتجاهي (LRI/PDI) يُبقي «•••• ••• 5678» كوحدة واحدة داخل الجملة
+  /// العربية؛ بدونه يتقدّم التشكيل الرقمي فتظهر «5678 •••• •••».
   String get _maskedPhone {
     final digits = _phone.replaceAll(RegExp(r'\D'), '');
-    if (digits.length < 4) return '••••';
-    return '•••• ••• ${digits.substring(digits.length - 4)}';
+    final masked = digits.length < 4
+        ? '••••'
+        : '•••• ••• ${digits.substring(digits.length - 4)}';
+    return '\u2066$masked\u2069';
   }
 
   void _onCodeChanged() {
@@ -211,24 +224,121 @@ class _AccountExitOtpDialogState extends State<AccountExitOtpDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? AppColors.darkSurface : Colors.white;
+    final fieldBg = isDark ? AppColors.darkCard : AppColors.lightSurface;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final bodyColor =
         isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final hintColor =
         isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
     final busy = _sendingOtp || _submitting;
 
-    return AlertDialog(
-      backgroundColor: isDark ? AppColors.darkCard : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(
-        _isFreeze
-            ? (l10n?.freezeAccountTitle ?? 'تجميد الحساب مؤقتًا')
-            : (l10n?.deleteAccount ?? 'حذف الحساب'),
-        style: TextStyle(
-          fontFamily: 'Zain',
-          fontSize: 20,
-          color: _accent,
+    final prompt = _codeSent
+        ? (l10n?.deleteAccountOtpSentTo(_maskedPhone) ??
+            'أدخل الرمز المكوّن من 6 أرقام المرسل إلى $_maskedPhone')
+        : (_isFreeze
+            ? (l10n?.freezeOtpPrompt ??
+                'لتأكيد التجميد سنرسل رمز تحقق إلى رقم هاتفك المسجّل.')
+            : (l10n?.deleteAccountOtpPrompt ??
+                'لتأكيد الحذف سنرسل رمز تحقق إلى رقم هاتفك المسجّل.'));
+
+    final cancelButton = TextButton(
+      onPressed: busy ? null : () => Navigator.pop(context),
+      style: TextButton.styleFrom(
+        foregroundColor: hintColor,
+        disabledForegroundColor: hintColor.withValues(alpha: 0.5),
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: Text(
+        l10n?.cancel ?? 'إلغاء',
+        style: const TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 14.5,
+          fontWeight: FontWeight.w600,
         ),
+      ),
+    );
+
+    final mainButton = TextButton(
+      onPressed: busy
+          ? null
+          : () => _codeSent ? _submit(l10n) : _sendCode(l10n),
+      style: TextButton.styleFrom(
+        backgroundColor: _accent,
+        foregroundColor: _accentForeground,
+        disabledBackgroundColor: _accent.withValues(alpha: 0.45),
+        disabledForegroundColor: _accentForeground,
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: busy
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: _accentForeground,
+              ),
+            )
+          : Text(
+              _codeSent
+                  ? (_isFreeze
+                      ? (l10n?.freezeSubmit ?? 'تجميد الحساب')
+                      : (l10n?.delete ?? 'حذف'))
+                  : (l10n?.deleteAccountSendOtp ?? 'إرسال رمز التحقق'),
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 14.5,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+    );
+
+    return AlertDialog(
+      backgroundColor: surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titlePadding: const EdgeInsets.fromLTRB(18, 18, 10, 0),
+      contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: _accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              _isFreeze ? Icons.pause_rounded : Icons.delete_outline_rounded,
+              size: 22,
+              color: _accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _isFreeze
+                  ? (l10n?.freezeAccountTitle ?? 'تجميد الحساب مؤقتًا')
+                  : (l10n?.deleteAccount ?? 'حذف الحساب'),
+              style: TextStyle(
+                fontFamily: 'Zain',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: bodyColor,
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: busy ? null : () => Navigator.pop(context),
+            icon: const Icon(Icons.close_rounded, size: 20),
+            color: hintColor,
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -242,21 +352,48 @@ class _AccountExitOtpDialogState extends State<AccountExitOtpDialog> {
                     'هل أنت متأكد من حذف حسابك نهائياً؟ لن تتمكن من استعادته.'),
             style: TextStyle(
               fontFamily: 'Cairo',
-              fontSize: 14,
-              height: 1.6,
+              fontSize: 13.5,
+              height: 1.7,
               color: bodyColor,
             ),
           ),
-          const SizedBox(height: 10),
+          if (!_codeSent && _phone.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 9, 12, 9),
+              decoration: BoxDecoration(
+                color: fieldBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: border),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.phone_iphone_rounded,
+                    size: 18,
+                    color: hintColor,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _maskedPhone,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.4,
+                        color: bodyColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
           Text(
-            _codeSent
-                ? (l10n?.deleteAccountOtpSentTo(_maskedPhone) ??
-                    'أدخل الرمز المكوّن من 6 أرقام المرسل إلى $_maskedPhone')
-                : (_isFreeze
-                    ? (l10n?.freezeOtpPrompt ??
-                        'لتأكيد التجميد سنرسل رمز تحقق إلى رقم هاتفك المسجّل.')
-                    : (l10n?.deleteAccountOtpPrompt ??
-                        'لتأكيد الحذف سنرسل رمز تحقق إلى رقم هاتفك المسجّل.')),
+            prompt,
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 13,
@@ -276,43 +413,68 @@ class _AccountExitOtpDialogState extends State<AccountExitOtpDialog> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(_codeLength),
               ],
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 22,
                 letterSpacing: 8,
                 fontWeight: FontWeight.bold,
+                color: bodyColor,
               ),
               decoration: InputDecoration(
                 labelText: l10n?.deleteAccountOtpLabel ?? 'رمز التحقق',
-                prefixIcon: const Icon(Icons.password_rounded),
+                prefixIcon: Icon(
+                  Icons.password_rounded,
+                  size: 20,
+                  color: hintColor,
+                ),
                 errorText: _errorText,
                 errorMaxLines: 3,
+                filled: true,
+                fillColor: fieldBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: _accent, width: 1.4),
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 2),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: _cooldown > 0
-                  ? Text(
-                      l10n?.resendCodeIn(_cooldown) ??
-                          'إعادة الإرسال بعد $_cooldown ثانية',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12,
-                        color: hintColor,
+                  ? Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 4, 0),
+                      child: Text(
+                        l10n?.resendCodeIn(_cooldown) ??
+                            'إعادة الإرسال بعد $_cooldown ثانية',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12,
+                          color: hintColor,
+                        ),
                       ),
                     )
                   : TextButton(
                       onPressed: busy ? null : () => _sendCode(l10n),
+                      style: TextButton.styleFrom(
+                        foregroundColor: _accent,
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        visualDensity: VisualDensity.compact,
+                      ),
                       child: Text(
                         l10n?.resendCode ?? 'إعادة إرسال الرمز',
                         style: const TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 13,
-                          color: AppColors.orangePrimary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -332,60 +494,13 @@ class _AccountExitOtpDialogState extends State<AccountExitOtpDialog> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: busy ? null : () => Navigator.pop(context),
-          child: Text(
-            l10n?.cancel ?? 'إلغاء',
-            style: const TextStyle(
-              fontFamily: 'Cairo',
-              color: AppColors.lightTextSecondary,
-            ),
-          ),
+        Row(
+          children: [
+            Expanded(child: cancelButton),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: mainButton),
+          ],
         ),
-        if (!_codeSent)
-          TextButton(
-            onPressed: busy ? null : () => _sendCode(l10n),
-            child: _sendingOtp
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: _accent,
-                    ),
-                  )
-                : Text(
-                    l10n?.deleteAccountSendOtp ?? 'إرسال رمز التحقق',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      color: _accent,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-          )
-        else
-          TextButton(
-            onPressed: busy ? null : () => _submit(l10n),
-            child: _submitting
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: _accent,
-                    ),
-                  )
-                : Text(
-                    _isFreeze
-                        ? (l10n?.freezeSubmit ?? 'تجميد الحساب')
-                        : (l10n?.delete ?? 'حذف'),
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      color: _accent,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-          ),
       ],
     );
   }

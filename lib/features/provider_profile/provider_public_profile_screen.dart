@@ -14,9 +14,13 @@ import '../../core/services/connectivity_service.dart';
 import '../../core/services/service_type_directory.dart';
 import '../../core/services/user_block_params.dart';
 import '../../core/widgets/block_reason_sheet.dart';
+import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/offline_view.dart';
+import '../../core/widgets/provider_identity_card.dart';
 import '../../l10n/app_localizations.dart';
+import 'provider_deep_link.dart';
 import 'provider_profile_params.dart';
+import 'widgets/provider_complaint_sheet.dart';
 import 'widgets/review_report_sheet.dart';
 import '../../core/services/app_messenger.dart';
 
@@ -281,40 +285,22 @@ class _ProviderPublicProfileScreenState
 
     return RefreshIndicator(
       onRefresh: _load,
-      color: AppColors.orangePrimary,
+      color: _accent(provider),
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _buildHeader(provider, isDark, l10n),
-          if (canBlock)
-            Center(
-              child: TextButton.icon(
-                onPressed: _isBlocking ? null : _blockProvider,
-                icon: _isBlocking
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.error,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.block_rounded,
-                        size: 18,
-                        color: AppColors.error,
-                      ),
-                label: Text(
-                  l10n?.blockProviderAction ?? 'حظر هذا المزوّد',
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.error,
-                  ),
-                ),
-              ),
-            ),
+          ProviderIdentityCard(
+            provider: provider,
+            accent: _accent(provider),
+            qrData: buildProviderProfileLink(provider.providerId),
+            serviceLabels: _serviceLabels(provider),
+          ),
+          const SizedBox(height: 12),
+          _buildStatsCard(isDark, l10n),
+          if (canBlock) ...[
+            const SizedBox(height: 12),
+            _buildActionsCard(isDark, l10n),
+          ],
           const SizedBox(height: 20),
           _buildReviewsHeader(isDark, l10n),
           const SizedBox(height: 10),
@@ -327,6 +313,7 @@ class _ProviderPublicProfileScreenState
                 child: _ReviewCard(
                   review: review,
                   isDark: isDark,
+                  accent: _accent(provider),
                   onReport: () => _reportReview(review),
                   reported: _reportedReviewIds.contains(review.ratingId),
                 ),
@@ -338,139 +325,189 @@ class _ProviderPublicProfileScreenState
     );
   }
 
-  Widget _buildHeader(
-    ProviderDetails provider,
-    bool isDark,
-    AppLocalizations? l10n,
-  ) {
+  /// لون هوية المجال المستنبط من تخصص المزوّد (الملف العام لا يعرف خدمة
+  /// مختارة بعينها) — يوحّد شكل الملف مع شاشة البيانات والقائمة.
+  Color _accent(ProviderDetails provider) => AppColors.serviceAccent(
+    provider.services.isEmpty ? null : provider.services.first,
+  );
+
+  Color get _reviewsAccent =>
+      _provider == null ? AppColors.orangePrimary : _accent(_provider!);
+
+  List<String> _serviceLabels(ProviderDetails provider) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return provider.services
+        .map(
+          (id) => ServiceTypeDirectory.instance.nameFor(id, isArabic) ?? id,
+        )
+        .toList();
+  }
+
+  /// شريط أرقام الملف: طلبات مكتملة وآراء — رقم كبير وتسمية صغيرة، بفاصل
+  /// عمودي بينهما، في كارت واحد بدل شارات متناثرة.
+  Widget _buildStatsCard(bool isDark, AppLocalizations? l10n) {
     final primary = isDark
         ? AppColors.darkTextPrimary
         : AppColors.lightTextPrimary;
     final secondary = isDark
         ? AppColors.darkTextSecondary
         : AppColors.lightTextSecondary;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final services = provider.services
-        .map(
-          (id) =>
-              ServiceTypeDirectory.instance.nameFor(id, isArabic) ?? id,
-        )
-        .toList();
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
+        border: Border.all(color: border),
       ),
-      child: Column(
+      child: Row(
         children: [
-          AvatarWidget(
-            avatarId: provider.avatarId,
-            role: 'provider',
-            size: 88,
-            photoUrl: provider.avatarUrl,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            provider.workshopName.isNotEmpty
-                ? provider.workshopName
-                : provider.fullName,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Zain',
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: primary,
+          Expanded(
+            child: _buildStatTile(
+              value: '$_completedOrders',
+              label: l10n?.providerCompletedStat ?? 'طلب مكتمل',
+              primary: primary,
+              secondary: secondary,
             ),
           ),
-          if (provider.fullName.isNotEmpty &&
-              provider.workshopName.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              provider.fullName,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 14,
-                color: secondary,
-              ),
+          Container(width: 1, height: 38, color: border),
+          Expanded(
+            child: _buildStatTile(
+              value: '$_totalReviews',
+              label: l10n?.providerRatingsStat ?? 'تقييم',
+              primary: primary,
+              secondary: secondary,
             ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.star_rounded,
-                size: 20,
-                color: AppColors.notifRating,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                provider.ratingLabel(l10n),
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: primary,
-                ),
-              ),
-            ],
           ),
-          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatTile({
+    required String value,
+    required String label,
+    required Color primary,
+    required Color secondary,
+  }) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Zain',
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: primary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 12,
+            color: secondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// إجراءات العميل تجاه المزوّد في كارت واحد: تقديم شكوى (تذهب للدعم)
+  /// وحظر المزوّد بعلم أحمر.
+  Widget _buildActionsCard(bool isDark, AppLocalizations? l10n) {
+    final primary = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.lightTextPrimary;
+    final secondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+
+    return GroupedCard(
+      header: GroupedSectionHeader(
+        title: l10n?.providerActionsSection ?? 'الإجراءات',
+      ),
+      children: [
+        InkWell(
+          onTap: () => showProviderComplaintSheet(
+            context,
+            provider: _provider!,
+            serviceLabels: _serviceLabels(_provider!),
+          ),
+          child: _buildActionRow(
+            icon: Icons.support_agent_rounded,
+            label: l10n?.fileComplaintAction ?? 'تقديم شكوى',
+            color: secondary,
+            iconColor: secondary,
+            textColor: primary,
+          ),
+        ),
+        InkWell(
+          onTap: _isBlocking ? null : _blockProvider,
+          child: _buildActionRow(
+            icon: Icons.flag_rounded,
+            label: l10n?.blockProviderAction ?? 'حظر هذا المزوّد',
+            color: AppColors.error,
+            iconColor: AppColors.error,
+            textColor: AppColors.error,
+            busy: _isBlocking,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionRow({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color iconColor,
+    required Color textColor,
+    bool busy = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+      child: Row(
+        children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: AppColors.success.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(13),
             ),
-            child: Text(
-              l10n?.providerCompletedOrdersCount(_completedOrders) ??
-                  '$_completedOrders طلب مكتمل',
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: AppColors.success,
-              ),
-            ),
-          ),
-          if (services.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              alignment: WrapAlignment.center,
-              children: services
-                  .map(
-                    (s) => Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.orangePrimary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        s,
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.orangePrimary,
-                        ),
+            child: busy
+                ? Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: iconColor,
                       ),
                     ),
                   )
-                  .toList(),
+                : Icon(icon, size: 21, color: iconColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
             ),
-          ],
+          ),
+          Icon(
+            Icons.chevron_left_rounded,
+            size: 20,
+            color: color.withValues(alpha: 0.6),
+          ),
         ],
       ),
     );
@@ -485,7 +522,7 @@ class _ProviderPublicProfileScreenState
         : AppColors.lightTextSecondary;
     return Row(
       children: [
-        Icon(Icons.reviews_outlined, size: 20, color: AppColors.orangePrimary),
+        Icon(Icons.reviews_outlined, size: 20, color: _reviewsAccent),
         const SizedBox(width: 8),
         Text(
           l10n?.providerReviewsTitle ?? 'آراء العملاء',
@@ -558,21 +595,21 @@ class _ProviderPublicProfileScreenState
             ),
           ),
           child: _isLoadingMore
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.orangePrimary,
+                    color: _reviewsAccent,
                   ),
                 )
               : Text(
                   l10n?.providerReviewsLoadMore ?? 'عرض المزيد',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.orangePrimary,
+                    color: _reviewsAccent,
                   ),
                 ),
         ),
@@ -585,12 +622,14 @@ class _ReviewCard extends StatelessWidget {
   const _ReviewCard({
     required this.review,
     required this.isDark,
+    required this.accent,
     this.onReport,
     this.reported = false,
   });
 
   final ProviderReview review;
   final bool isDark;
+  final Color accent;
   final VoidCallback? onReport;
   final bool reported;
 
@@ -746,16 +785,16 @@ class _ReviewCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.orangePrimary.withValues(alpha: 0.08),
+                color: accent.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(7),
               ),
               child: Text(
                 service,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.orangePrimary,
+                  color: accent,
                 ),
               ),
             ),

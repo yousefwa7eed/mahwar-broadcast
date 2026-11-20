@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -19,20 +20,27 @@ import 'package:mahwar/features/owner_home/widgets/support_help_card.dart';
 
 const LatLng _cairo = LatLng(30.0444, 31.2357);
 
-/// طبقة التعتيم المتدرّج من أسفل الخريطة (أول AnimatedOpacity في البطاقة).
-double _dimOpacity(WidgetTester tester) {
-  final layers = tester.widgetList<AnimatedOpacity>(
-    find.byType(AnimatedOpacity),
-  );
-  return layers.first.opacity;
+/// طبقات البطاقة نفسها (التعتيم ثم الدعوة) — بلا سطر نسبة OpenStreetMap
+/// الذي يضيفه OsmTileLayer داخل الخريطة نفسها.
+List<AnimatedOpacity> _cardOverlays(WidgetTester tester) {
+  final insideMap = tester
+      .widgetList<AnimatedOpacity>(
+        find.descendant(
+          of: find.byType(FlutterMap),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      )
+      .toSet();
+  return tester
+      .widgetList<AnimatedOpacity>(find.byType(AnimatedOpacity))
+      .where((layer) => !insideMap.contains(layer))
+      .toList();
 }
 
-double _hintOpacity(WidgetTester tester) {
-  final layers = tester.widgetList<AnimatedOpacity>(
-    find.byType(AnimatedOpacity),
-  );
-  return layers.last.opacity;
-}
+/// طبقة التعتيم المتدرّج من أسفل الخريطة (أول طبقة في البطاقة).
+double _dimOpacity(WidgetTester tester) => _cardOverlays(tester).first.opacity;
+
+double _hintOpacity(WidgetTester tester) => _cardOverlays(tester).last.opacity;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -72,12 +80,12 @@ void main() {
     expect(find.text('انقر لرؤية الخدمات حواليك'), findsOneWidget);
 
     final gradientBox = tester.widget<DecoratedBox>(
-      find
-          .descendant(
-            of: find.byType(AnimatedOpacity).first,
-            matching: find.byType(DecoratedBox),
-          )
-          .first,
+      find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient is LinearGradient,
+      ),
     );
     final gradient =
         (gradientBox.decoration as BoxDecoration).gradient! as LinearGradient;

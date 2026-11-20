@@ -26,30 +26,37 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
     final storedLocale = prefs.getString(localeStorageKey);
     final themeName = prefs.getString(_themeKey) ?? 'light';
 
-    var localeCode = storedLocale ?? 'ar';
-
-    if (storedLocale == null) {
-      // أول إقلاع على هذا الجهاز: نتبنّى اللغة المخزّنة في الملف الشخصي (إن
-      // وُجدت) حتى تتفق لغة الواجهة مع لغة إشعارات الدفع.
-      final profileLanguage = await _fetchProfileLanguage();
-      if (profileLanguage != null) {
-        localeCode = profileLanguage;
-        await prefs.setString(localeStorageKey, profileLanguage);
-      }
-    } else {
-      // لغة الجهاز معروفة → نتأكد أن الملف الشخصي يطابقها مرة واحدة عند الإقلاع.
-      final profileLanguage = await _fetchProfileLanguage();
-      if (profileLanguage != null && profileLanguage != storedLocale) {
-        await _pushLanguage(storedLocale);
-      }
-    }
-
+    // الإعدادات المخزّنة تُطبَّق فورًا وقبل أي طلب شبكة. سابقًا كان انتظار
+    // profiles.language يسبق هذا التطبيق، وعند الإقلاع بلا إنترنت يطول
+    // انتظار الفشل ثوانٍ تبقى فيها الواجهة على العربية الافتراضية — فتظهر
+    // مثلًا شاشة «لا يوجد اتصال» بالعربية ثم تنقلب للإنجليزية بعدها.
     emit(
       AppSettingsState(
-        locale: Locale(localeCode),
+        locale: Locale(storedLocale ?? 'ar'),
         themeMode: themeName == 'dark' ? ThemeMode.dark : ThemeMode.light,
       ),
     );
+
+    await _syncProfileLanguage(storedLocale);
+  }
+
+  /// مزامنة profiles.language بعد الإقلاع، في الخلفية بلا حجب الواجهة.
+  Future<void> _syncProfileLanguage(String? storedLocale) async {
+    final baseline = storedLocale ?? 'ar';
+    final profileLanguage = await _fetchProfileLanguage();
+    if (isClosed || profileLanguage == null) return;
+    // المستخدم بدّل اللغة أثناء انتظار الرد — اختياره أهم من الملف الشخصي.
+    if (state.locale.languageCode != baseline) return;
+
+    if (storedLocale == null) {
+      // أول إقلاع على هذا الجهاز: نتبنّى اللغة المخزّنة في الملف الشخصي.
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(localeStorageKey, profileLanguage);
+      if (isClosed || state.locale.languageCode != baseline) return;
+      emit(state.copyWith(locale: Locale(profileLanguage)));
+    } else if (profileLanguage != storedLocale) {
+      await _pushLanguage(storedLocale);
+    }
   }
 
   Future<void> toggleLocale() async {
@@ -84,8 +91,15 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
     }
   }
 
+  /// حقن مصدر لغة الملف الشخصي من الاختبارات (شبكة وهمية) — وإلا فالاستعلام
+  /// الحقيقي على Supabase.
+  @visibleForTesting
+  static Future<String?> Function()? debugProfileLanguageSource;
+
   /// يقرأ profiles.language الحالية للجلسة، أو null إن تعذّر (بلا جلسة/أوفلاين).
   Future<String?> _fetchProfileLanguage() async {
+    final override = debugProfileLanguageSource;
+    if (override != null) return override();
     try {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser?.id;

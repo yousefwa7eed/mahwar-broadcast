@@ -9,6 +9,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/utils/map_camera_flyer.dart';
 import '../../../core/widgets/animated_location_marker.dart';
+import '../../../core/widgets/osm_tile_layer.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// بطاقة خريطة تعرض موقع العميل تحت قسم خدمات الطوارئ.
@@ -94,9 +95,10 @@ class _NearbyMapCardState extends State<NearbyMapCard>
       final next = LatLng(position.latitude, position.longitude);
       final previous = _effectiveLocation;
       setState(() => _liveLocation = next);
-      // نحرّك الكاميرا فقط عند انتقال ملموس (أكثر من ~15 متراً) حتى لا
-      // ترتجف الخريطة مع ضجيج GPS الثابت.
-      if (_mapReady && _movedEnough(previous, next)) {
+      // أول تحديد حقيقي يستحق نقلة واضحة من نقطة البداية (آخر موقع معروف)؛
+      // بعد ذلك نحّرّك الكاميرا فقط عند انتقال ملموس (أكثر من ~15 متراً) حتى
+      // لا ترتجف الخريطة مع ضجيج GPS الثابت.
+      if (_mapReady && (previous == null || _movedEnough(previous, next))) {
         _flyer.flyTo(next, zoom: 15);
       }
     });
@@ -268,9 +270,13 @@ class _NearbyMapCardState extends State<NearbyMapCard>
 
   Widget _buildMapSurface() {
     final location = _effectiveLocation;
+    // قبل وصول التحديد: نرسم البلاطات فورًا حول آخر موقع عرفه التطبيق بدل
+    // انتظار GPS. لا نستخدم مدينة افتراضية — البطاقة تُقرأ كـ«موقعك»، فرسم
+    // مكان آخر مضلّل. بلا موقع معروف إطلاقًا نبقي أيقونة الحالة كما هي.
+    final center = location ?? _startingLocation;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (location == null) {
+    if (center == null) {
       return Container(
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
         alignment: Alignment.center,
@@ -289,8 +295,8 @@ class _NearbyMapCardState extends State<NearbyMapCard>
     return FlutterMap(
       mapController: _mapController,
       options: MapOptions(
-        initialCenter: location,
-        initialZoom: 15,
+        initialCenter: center,
+        initialZoom: location == null ? 14 : 15,
         interactionOptions: const InteractionOptions(
           flags: InteractiveFlag.none,
         ),
@@ -298,24 +304,32 @@ class _NearbyMapCardState extends State<NearbyMapCard>
         // بعيد ← انزلاق ← اقتراب على موقع العميل.
         onMapReady: () {
           _mapReady = true;
-          _flyer.flyTo(location, zoom: 15);
+          if (location != null) _flyer.flyTo(location, zoom: 15);
         },
       ),
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.mahwar.app',
-        ),
-        AnimatedLocationMarkerLayer(
-          point: location,
-          color: AppColors.orangePrimary,
-          icon: Icons.location_on_rounded,
-          size: 44,
-          // معاينة ساكنة غير تفاعلية: نُبقي الانزلاق بين المواقع فقط بلا
-          // نبضة دائمة داخل صفحة تُمرَّر — الحركة الدائمة تسحب العين هنا.
-          pulse: false,
-        ),
+        // كامل البطاقة تفتح خريطة المزوّدين، فإعادة المحاولة هنا بلا معنى —
+        // الرسالة تظهر فقط إن فشلت البلاطات، بلا زر داخلي يصطدم بالنقر.
+        const OsmTileLayer(allowRetry: false),
+        // العلامة تظهر فقط عند معرفة الموقع فعلًا، حتى لا تدّعي دقة لا نملكها.
+        if (location != null)
+          AnimatedLocationMarkerLayer(
+            point: location,
+            color: AppColors.orangePrimary,
+            icon: Icons.location_on_rounded,
+            size: 44,
+            // معاينة ساكنة غير تفاعلية: نُبقي الانزلاق بين المواقع فقط بلا
+            // نبضة دائمة داخل صفحة تُمرَّر — الحركة الدائمة تسحب العين هنا.
+            pulse: false,
+          ),
       ],
     );
+  }
+
+  /// آخر موقع عرفه التطبيق محليًا (بلا طلب GPS) — يُرسم عليه فورًا قبل وصول
+  /// التحديد الجديد.
+  LatLng? get _startingLocation {
+    final cached = LocationService.instance.cachedPosition;
+    return cached == null ? null : LatLng(cached.latitude, cached.longitude);
   }
 }

@@ -1244,6 +1244,60 @@ abstract class AppLocalizations {
   /// **'خدمات الطوارئ'**
   String get emergencyServices;
 
+  /// No description provided for @homeTourSosTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجدة فورية'**
+  String get homeTourSosTitle;
+
+  /// No description provided for @homeTourSosBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو عربيتك وقفت في مكان مقلق، الزرار ده يطلّب لك أقرب ونش على طول. مش محتاج تحدد سعر ولا تختار من قائمة — الخادم يبعت لخمسة أقرب وناشين، وأول واحد يقبل يجيلك ويتصل بيك.'**
+  String get homeTourSosBody;
+
+  /// No description provided for @homeTourServicesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمات الطوارئ'**
+  String get homeTourServicesTitle;
+
+  /// No description provided for @homeTourServicesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'دي الخدمات اللي تنقذك على الطريق: ونش S.O.S، تغيير إطار، تزويد بنزين، بطارية وكهرباء، وميكانيكي طوارئ. أي خدمة تختارها، بتشوف أقرب مزوّدين وسعرهم قبل ما تأكد الطلب.'**
+  String get homeTourServicesBody;
+
+  /// No description provided for @homeTourMapTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خريطة المزوّدين'**
+  String get homeTourMapTitle;
+
+  /// No description provided for @homeTourMapBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'النافذة دي بتوريك مكانك والورش والمزوّدين القريبين منك على الخريطة، عشان تعرف مين أقرب لك قبل ما تطلب. بتتحدّث لوحدها مع تحرّكك.'**
+  String get homeTourMapBody;
+
+  /// No description provided for @homeTourSkip.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخطي'**
+  String get homeTourSkip;
+
+  /// No description provided for @homeTourNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'التالي'**
+  String get homeTourNext;
+
+  /// No description provided for @homeTourDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم'**
+  String get homeTourDone;
+
   /// No description provided for @providerLabel.
   ///
   /// In ar, this message translates to:
@@ -1759,6 +1813,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'قراءة الكل'**
   String get markAllRead;
+
+  /// No description provided for @markAllReadHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمييز كمقروءة'**
+  String get markAllReadHint;
+
+  /// No description provided for @markAllReadDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تمييز الإشعارات كمقروءة'**
+  String get markAllReadDone;
+
+  /// No description provided for @markAllReadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تمييز الإشعارات كمقروءة'**
+  String get markAllReadFailed;
 
   /// No description provided for @notificationDetails.
   ///
@@ -3264,8 +3336,8 @@ abstract class AppLocalizations {
   /// No description provided for @providerLoadFailed.
   ///
   /// In ar, this message translates to:
-  /// **'تعذّر تحميل بيانات المزوّد: {error}'**
-  String providerLoadFailed(String error);
+  /// **'تعذّر تحميل بيانات المزوّد. تأكد من اتصالك وحاول تاني.'**
+  String get providerLoadFailed;
 
   /// No description provided for @mustLoginToSend.
   ///
@@ -3296,6 +3368,204 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'بيانات المزوّد'**
   String get providerDetailsTitle;
+
+  /// No description provided for @requestSummaryTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك'**
+  String get requestSummaryTitle;
+
+  /// No description provided for @editRequestAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل'**
+  String get editRequestAction;
+
+  /// No description provided for @summaryServiceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الخدمة'**
+  String get summaryServiceLabel;
+
+  /// No description provided for @summaryCarLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'السيارة'**
+  String get summaryCarLabel;
+
+  /// No description provided for @summaryPhotosLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصور المرفقة'**
+  String get summaryPhotosLabel;
+
+  /// No description provided for @providerContactSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات التواصل'**
+  String get providerContactSection;
+
+  /// No description provided for @providerServiceSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الخدمة'**
+  String get providerServiceSection;
+
+  /// No description provided for @providerActionsSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجراءات'**
+  String get providerActionsSection;
+
+  /// No description provided for @providerCompletedStat.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب مكتمل'**
+  String get providerCompletedStat;
+
+  /// No description provided for @providerRatingsStat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييم'**
+  String get providerRatingsStat;
+
+  /// No description provided for @fileComplaintAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقديم شكوى'**
+  String get fileComplaintAction;
+
+  /// No description provided for @complaintTicketTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكرة شكوى ضد مزوّد'**
+  String get complaintTicketTitle;
+
+  /// No description provided for @complaintTicketSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكوتك توصل لفريق محور مباشرة، وتقدر تتابع الرد من «تذاكراتي».'**
+  String get complaintTicketSubtitle;
+
+  /// No description provided for @complaintTicketStamp.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكوى'**
+  String get complaintTicketStamp;
+
+  /// No description provided for @complaintReasonSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الشكوى'**
+  String get complaintReasonSection;
+
+  /// No description provided for @complaintReasonNoShow.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأخر أو لم يحضر'**
+  String get complaintReasonNoShow;
+
+  /// No description provided for @complaintReasonOvercharge.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب مبلغ أكبر من المتفق عليه'**
+  String get complaintReasonOvercharge;
+
+  /// No description provided for @complaintReasonBehavior.
+  ///
+  /// In ar, this message translates to:
+  /// **'سلوك غير لائق'**
+  String get complaintReasonBehavior;
+
+  /// No description provided for @complaintReasonPoorService.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة سيئة أو غير مكتملة'**
+  String get complaintReasonPoorService;
+
+  /// No description provided for @complaintReasonRefused.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض إكمال الخدمة'**
+  String get complaintReasonRefused;
+
+  /// No description provided for @complaintReasonSafety.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشكلة في السلامة أو سيارة الخدمة'**
+  String get complaintReasonSafety;
+
+  /// No description provided for @complaintReasonOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب آخر'**
+  String get complaintReasonOther;
+
+  /// No description provided for @complaintReasonRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر سبب الشكوى الأول'**
+  String get complaintReasonRequired;
+
+  /// No description provided for @complaintDetailsSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الشكوى'**
+  String get complaintDetailsSection;
+
+  /// No description provided for @complaintDetailsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب اللي حصل: الوقت، المكان، والاتفاق اللي كان قبل الشغل.'**
+  String get complaintDetailsHint;
+
+  /// No description provided for @complaintDetailsTooShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب 15 حرف على الأقل عشان فريقنا يفهم المشكلة.'**
+  String get complaintDetailsTooShort;
+
+  /// No description provided for @complaintNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشكاوى الكاذبة أو المتكررة بدون سبب واضح ممكن تتسبب في إيقاف الحساب.'**
+  String get complaintNotice;
+
+  /// No description provided for @complaintSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الشكوى'**
+  String get complaintSubmit;
+
+  /// No description provided for @complaintSuccessTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت شكوتك'**
+  String get complaintSuccessTitle;
+
+  /// No description provided for @complaintSuccessBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'فريق محور هيراجع الشكوى، وتقدر تتابع الرد من «تذاكراتي» في أي وقت.'**
+  String get complaintSuccessBody;
+
+  /// No description provided for @complaintDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام'**
+  String get complaintDone;
+
+  /// No description provided for @viewProviderProfile.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض الملف الشخصي'**
+  String get viewProviderProfile;
+
+  /// No description provided for @serviceVehicle.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيارة الخدمة'**
+  String get serviceVehicle;
 
   /// No description provided for @hasServiceVehicle.
   ///
@@ -3411,12 +3681,6 @@ abstract class AppLocalizations {
   /// **'قريباً المزيد من الخدمات'**
   String get comingSoonMoreServices;
 
-  /// No description provided for @moreServicesTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'المزيد من الخدمات'**
-  String get moreServicesTitle;
-
   /// No description provided for @moreServicesBetaTitle.
   ///
   /// In ar, this message translates to:
@@ -3426,26 +3690,20 @@ abstract class AppLocalizations {
   /// No description provided for @moreServicesBetaBody.
   ///
   /// In ar, this message translates to:
-  /// **'بنفتح الخدمات واحدة واحدة عشان كل خدمة توصلك بالجودة اللي تستحقها. لما نستقر وناخد الاعتماد، هنضيف خدمات أكتر في أقرب فرصة.'**
+  /// **'الخدمات الجديدة بنعلنها على إنستجرام.'**
   String get moreServicesBetaBody;
-
-  /// No description provided for @moreServicesFollowTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'أول ما تنزل خدمة جديدة تعرفها من هنا'**
-  String get moreServicesFollowTitle;
-
-  /// No description provided for @moreServicesFollowBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'كل إعلان عن خدمة جديدة، وأخبار محور، بننشرها على حساب إنستجرام أولًا.'**
-  String get moreServicesFollowBody;
 
   /// No description provided for @moreServicesFollowAction.
   ///
   /// In ar, this message translates to:
   /// **'تابعنا @mahwar_app'**
   String get moreServicesFollowAction;
+
+  /// No description provided for @moreServicesVisitSite.
+  ///
+  /// In ar, this message translates to:
+  /// **'زور موقعنا'**
+  String get moreServicesVisitSite;
 
   /// No description provided for @homeHowItWorksTitle.
   ///
@@ -3558,7 +3816,7 @@ abstract class AppLocalizations {
   /// No description provided for @providersMapViewProfile.
   ///
   /// In ar, this message translates to:
-  /// **'تفاصيل وطلب'**
+  /// **'عرض التفاصيل'**
   String get providersMapViewProfile;
 
   /// No description provided for @providersMapDirections.
@@ -3602,6 +3860,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تعذّر تحميل بيانات الخريطة: {error}'**
   String mapLoadFailed(String error);
+
+  /// No description provided for @mapTilesUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل الخريطة'**
+  String get mapTilesUnavailable;
 
   /// No description provided for @noMapAppsAvailable.
   ///
@@ -6757,6 +7021,48 @@ abstract class AppLocalizations {
   /// **'موافق، ابحث عن مزوّد'**
   String get sosConsentAgree;
 
+  /// No description provided for @sosGuideTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزاي بتشتغل نجدة فورية؟'**
+  String get sosGuideTitle;
+
+  /// No description provided for @sosGuideIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجدة فورية مش طلب عادي — هي أسرع طريق لونش وقتي في لحظة انك محتاجه فعلًا.'**
+  String get sosGuideIntro;
+
+  /// No description provided for @sosGuidePoint1.
+  ///
+  /// In ar, this message translates to:
+  /// **'بتوافق إن التطبيق يبعت موقعك ورقمك، والموقع لازم يكون حديث عشان الونش يلاقيك على الطريق.'**
+  String get sosGuidePoint1;
+
+  /// No description provided for @sosGuidePoint2.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخادم يختار أقرب ونش مناسب ويبعتله الطلب — مش انت اللي بتدور على حد.'**
+  String get sosGuidePoint2;
+
+  /// No description provided for @sosGuidePoint3.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو مردّش خلال دقيقتين، الطلب يروح تلقائي لمزوّد تاني، ومحاولتين قبل ما يظهرلك أرقام أوناش مسجّلة.'**
+  String get sosGuidePoint3;
+
+  /// No description provided for @sosGuidePoint4.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول ما حد يقبل: اسمه ورقمه يظهروا وتكلمه على طول. السعر يتفق عليه بينكم — التطبيق مش بياخد رسوم.'**
+  String get sosGuidePoint4;
+
+  /// No description provided for @sosGuideClose.
+  ///
+  /// In ar, this message translates to:
+  /// **'فهمت'**
+  String get sosGuideClose;
+
   /// No description provided for @sosLocatingBody.
   ///
   /// In ar, this message translates to:
@@ -7996,13 +8302,13 @@ abstract class AppLocalizations {
   /// No description provided for @blockReasonSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'هيختفي المزوّد من القوائم والخريطة ومش هتقدر تطلب منه. السبب اختياري وبيوصل إدارة محور بس — المزوّد مش هيعرفه.'**
+  /// **'هيختفي المزوّد من القوائم والخريطة. السبب اختياري ويوصل الإدارة فقط.'**
   String get blockReasonSubtitle;
 
   /// No description provided for @blockReasonPrompt.
   ///
   /// In ar, this message translates to:
-  /// **'إيه اللي حصل؟ (اختياري)'**
+  /// **'السبب (اختياري)'**
   String get blockReasonPrompt;
 
   /// No description provided for @blockReasonBehavior.
@@ -8014,25 +8320,25 @@ abstract class AppLocalizations {
   /// No description provided for @blockReasonNoShow.
   ///
   /// In ar, this message translates to:
-  /// **'مش بيحضر في الميعاد'**
+  /// **'عدم الالتزام بالمواعيد'**
   String get blockReasonNoShow;
 
   /// No description provided for @blockReasonPriceDispute.
   ///
   /// In ar, this message translates to:
-  /// **'سعر مختلف عن المتفق'**
+  /// **'سعر مختلف عن المتفق عليه'**
   String get blockReasonPriceDispute;
 
   /// No description provided for @blockReasonQuality.
   ///
   /// In ar, this message translates to:
-  /// **'جودة شغل غير مرضية'**
+  /// **'جودة غير مرضية'**
   String get blockReasonQuality;
 
   /// No description provided for @blockReasonSpam.
   ///
   /// In ar, this message translates to:
-  /// **'إزعاج أو رسائل متكررة'**
+  /// **'رسائل متكررة أو إزعاج'**
   String get blockReasonSpam;
 
   /// No description provided for @blockReasonSafety.
@@ -8050,13 +8356,13 @@ abstract class AppLocalizations {
   /// No description provided for @blockReasonNoteLabel.
   ///
   /// In ar, this message translates to:
-  /// **'تفاصيل إضافية (اختياري)'**
+  /// **'ملاحظة (اختياري)'**
   String get blockReasonNoteLabel;
 
   /// No description provided for @blockReasonNoteHint.
   ///
   /// In ar, this message translates to:
-  /// **'مثال: اتأخر ساعتين وطلب مبلغ زيادة في الآخر.'**
+  /// **'اكتب ملاحظتك باختصار.'**
   String get blockReasonNoteHint;
 
   /// No description provided for @blockReasonConfirm.
@@ -8086,37 +8392,37 @@ abstract class AppLocalizations {
   /// No description provided for @accountExitTitle.
   ///
   /// In ar, this message translates to:
-  /// **'قبل ما تمشي'**
+  /// **'إدارة الحساب'**
   String get accountExitTitle;
 
   /// No description provided for @accountExitBody.
   ///
   /// In ar, this message translates to:
-  /// **'مش لازم تحذف حسابك عشان تاخد بريك. جمّده بدل ما تحذفه، وارجع في أي وقت بنفس الرقم.'**
+  /// **'اختار الطريقة اللي تناسبك.'**
   String get accountExitBody;
 
   /// No description provided for @accountExitFreezeTitle.
   ///
   /// In ar, this message translates to:
-  /// **'جمّد حسابي مؤقتًا'**
+  /// **'تجميد مؤقت'**
   String get accountExitFreezeTitle;
 
   /// No description provided for @accountExitFreezeSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'كل بياناتك وتقييماتك وتاريخك تفضل زي ما هي، ومش هتظهر في القوائم لحد ما ترجع.'**
+  /// **'بياناتك وتقييماتك تفضل زي ما هي، وترجع في أي وقت.'**
   String get accountExitFreezeSubtitle;
 
   /// No description provided for @accountExitDeleteTitle.
   ///
   /// In ar, this message translates to:
-  /// **'أو احذف الحساب نهائيًا'**
+  /// **'حذف الحساب نهائيًا'**
   String get accountExitDeleteTitle;
 
   /// No description provided for @accountExitCancel.
   ///
   /// In ar, this message translates to:
-  /// **'رجعت في كلامي'**
+  /// **'إلغاء'**
   String get accountExitCancel;
 
   /// No description provided for @accountReasonFreezeTitle.
@@ -8134,49 +8440,49 @@ abstract class AppLocalizations {
   /// No description provided for @accountReasonFreezeSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'تقدر تجمّد من غير ما تقول السبب. لو حبيت تشاركه، بيوصل إدارة محور بس ومش بيأثر على أي حاجة.'**
+  /// **'السبب اختياري ويوصل إدارة محور فقط.'**
   String get accountReasonFreezeSubtitle;
 
   /// No description provided for @accountReasonDeleteSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'السبب اختياري وبيوصل إدارة محور بس — وفاهم إن الحذف نهائي وبيتمسح كل حاجة.'**
+  /// **'السبب اختياري ويوصل إدارة محور فقط. الحذف نهائي.'**
   String get accountReasonDeleteSubtitle;
 
   /// No description provided for @accountReasonPrompt.
   ///
   /// In ar, this message translates to:
-  /// **'إيه اللي خلّاك تعمل كده؟ (اختياري)'**
+  /// **'السبب (اختياري)'**
   String get accountReasonPrompt;
 
   /// No description provided for @accountReasonNotUsing.
   ///
   /// In ar, this message translates to:
-  /// **'مش محتاج الخدمة دلوقتي'**
+  /// **'لم أعد أحتاج الخدمة'**
   String get accountReasonNotUsing;
 
   /// No description provided for @accountReasonTooExpensive.
   ///
   /// In ar, this message translates to:
-  /// **'الأسعار غالية'**
+  /// **'الأسعار مرتفعة'**
   String get accountReasonTooExpensive;
 
   /// No description provided for @accountReasonBadExperience.
   ///
   /// In ar, this message translates to:
-  /// **'تجربة سيئة مع الخدمة'**
+  /// **'تجربة غير مرضية'**
   String get accountReasonBadExperience;
 
   /// No description provided for @accountReasonPrivacy.
   ///
   /// In ar, this message translates to:
-  /// **'قلق على خصوصية بياناتي'**
+  /// **'مخاوف على الخصوصية'**
   String get accountReasonPrivacy;
 
   /// No description provided for @accountReasonDuplicate.
   ///
   /// In ar, this message translates to:
-  /// **'عندي حساب تاني'**
+  /// **'لدي حساب آخر'**
   String get accountReasonDuplicate;
 
   /// No description provided for @accountReasonOther.
@@ -8188,13 +8494,13 @@ abstract class AppLocalizations {
   /// No description provided for @accountReasonNoteLabel.
   ///
   /// In ar, this message translates to:
-  /// **'تفاصيل إضافية (اختياري)'**
+  /// **'ملاحظة (اختياري)'**
   String get accountReasonNoteLabel;
 
   /// No description provided for @accountReasonNoteHint.
   ///
   /// In ar, this message translates to:
-  /// **'أي حاجة تحب تقولها عن تجربتك مع محور.'**
+  /// **'اكتب ملاحظتك باختصار.'**
   String get accountReasonNoteHint;
 
   /// No description provided for @accountExitFreezeCta.

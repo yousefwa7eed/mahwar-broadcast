@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/errors/rpc_error_translator.dart';
+import '../../core/widgets/support_ticket_style.dart';
 import '../../l10n/app_localizations.dart';
 
 /// تفاصيل تذكرة دعم واحدة — تُفتح من «تذاكراتي» أو من إشعار `support_reply`.
@@ -94,17 +95,6 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
     if (dt == null) return '';
     String two(int n) => n.toString().padLeft(2, '0');
     return '${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
-  }
-
-  String _kindLabel(String kind, bool isArabic) {
-    switch (kind) {
-      case 'suggestion':
-        return isArabic ? 'اقتراح' : 'Suggestion';
-      case 'inquiry':
-        return isArabic ? 'استفسار' : 'Inquiry';
-      default:
-        return isArabic ? 'شكوى' : 'Complaint';
-    }
   }
 
   String _statusLabel(String status, AppLocalizations? l10n) {
@@ -224,195 +214,148 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
     final reply = ticket['reply_body']?.toString();
     final hasReply = reply != null && reply.trim().isNotEmpty;
     final repliedAt = ticket['replied_at'];
+    final kind = ticket['kind']?.toString() ?? 'complaint';
+    final id = ticket['id']?.toString() ?? widget.ticketId;
+    final shortId = id.length >= 8 ? id.substring(0, 8) : id;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              _chip(
-                label: _statusLabel(status, l10n),
-                color: statusColor,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                _kindLabel(ticket['kind']?.toString() ?? 'complaint', isArabic),
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 11.5,
-                  color: secondary,
+          Container(
+            decoration: ticketCardDecoration(isDark: isDark),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 10),
+                  child: TicketTopBar(
+                    kind: kind,
+                    isArabic: isArabic,
+                    stamp: TicketStamp(
+                      label: _statusLabel(status, l10n),
+                      color: statusColor,
+                    ),
+                  ),
                 ),
-              ),
-              const Spacer(),
-              Text(
-                _formatDateTime(ticket['created_at']),
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 11,
-                  color: secondary,
+                TicketPerforation(lineColor: border, notchColor: bg),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ticket['subject']?.toString() ?? '',
+                        style: TextStyle(
+                          fontFamily: 'Zain',
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: primary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Text(
+                            '#$shortId',
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: secondary.withValues(alpha: 0.8),
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            _formatDateTime(ticket['created_at']),
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 10.5,
+                              color: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            ticket['subject']?.toString() ?? '',
-            style: TextStyle(
-              fontFamily: 'Zain',
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
-              color: primary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n?.supportTicketSentAt(_formatDateTime(ticket['created_at'])) ??
-                'أُرسلت في ${_formatDateTime(ticket['created_at'])}',
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 11.5,
-              color: secondary,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _sectionCard(
-            isDark: isDark,
-            title: l10n?.supportTicketYourMessage ?? 'رسالتك',
-            titleColor: secondary,
-            child: Text(
-              ticket['body']?.toString() ?? '',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 13.5,
-                height: 1.7,
-                color: primary,
-              ),
-            ),
-          ),
-          if (_attachmentUrl != null) ...[
-            const SizedBox(height: 14),
-            _sectionCard(
-              isDark: isDark,
-              title: l10n?.supportTicketAttachment ?? 'الصورة المرفقة',
-              titleColor: secondary,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  _attachmentUrl!,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, progress) => progress == null
-                      ? child
-                      : Container(
-                          height: 180,
-                          alignment: Alignment.center,
-                          child: const CircularProgressIndicator(
-                            color: AppColors.orangePrimary,
-                            strokeWidth: 2,
+                TicketPerforation(lineColor: border, notchColor: bg),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n?.supportTicketYourMessage ?? 'رسالتك',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: secondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        ticket['body']?.toString() ?? '',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13.5,
+                          height: 1.7,
+                          color: primary,
+                        ),
+                      ),
+                      if (_attachmentUrl != null) ...[
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            _attachmentUrl!,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (context, child, progress) =>
+                                progress == null
+                                ? child
+                                : Container(
+                                    height: 180,
+                                    alignment: Alignment.center,
+                                    child: const CircularProgressIndicator(
+                                      color: AppColors.orangePrimary,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                            errorBuilder: (_, _, _) => Container(
+                              height: 96,
+                              alignment: Alignment.center,
+                              child: Text(
+                                l10n?.supportTicketAttachmentFailed ??
+                                    'تعذّر فتح الصورة المرفقة.',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 12,
+                                  color: secondary,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                  errorBuilder: (_, _, _) => Container(
-                    height: 96,
-                    alignment: Alignment.center,
-                    child: Text(
-                      l10n?.supportTicketAttachmentFailed ??
-                          'تعذّر فتح الصورة المرفقة.',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12,
-                        color: secondary,
-                      ),
-                    ),
+                      ],
+                    ],
                   ),
                 ),
-              ),
+                TicketPerforation(lineColor: border, notchColor: bg),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 16),
+                  child: hasReply
+                      ? _buildReply(reply, repliedAt, l10n, primary, secondary)
+                      : _buildAwaiting(l10n, primary),
+                ),
+              ],
             ),
-          ],
+          ),
           const SizedBox(height: 14),
-          if (hasReply)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: isDark ? 0.12 : 0.08),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n?.supportReplyLabel ?? 'رد فريق الدعم',
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.success,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    reply,
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 13.5,
-                      height: 1.7,
-                      color: primary,
-                    ),
-                  ),
-                  if (repliedAt != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n?.supportTicketRepliedAt(
-                            _formatDateTime(repliedAt),
-                          ) ??
-                          'تم الرد في ${_formatDateTime(repliedAt)}',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 10.5,
-                        color: secondary,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            )
-          else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(
-                      Icons.schedule_rounded,
-                      size: 18,
-                      color: AppColors.orangePrimary,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n?.supportTicketAwaitingReply ??
-                          'رسالتك وصلت لفريق الدعم، وهنرد عليك في أقرب وقت.',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12.5,
-                        height: 1.6,
-                        color: primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 18),
           Text(
             l10n?.supportTicketRetentionNotice ??
                 'نحتفظ بالتذكرة 10 أيام بعد رد الإدارة عليها لعرض الرد، وبعدها تُحذف تلقائيًا.',
@@ -428,55 +371,85 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
     );
   }
 
-  Widget _chip({required String label, required Color color}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'Cairo',
-          fontSize: 10.5,
-          fontWeight: FontWeight.bold,
-          color: color,
+  Widget _buildReply(
+    String reply,
+    Object? repliedAt,
+    AppLocalizations? l10n,
+    Color primary,
+    Color secondary,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.verified_rounded,
+              size: 15,
+              color: AppColors.success,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              l10n?.supportReplyLabel ?? 'رد فريق الدعم',
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: AppColors.success,
+              ),
+            ),
+            const Spacer(),
+            if (repliedAt != null)
+              Text(
+                _formatDateTime(repliedAt),
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 10,
+                  color: secondary,
+                ),
+              ),
+          ],
         ),
-      ),
+        const SizedBox(height: 8),
+        Text(
+          reply,
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 13,
+            height: 1.7,
+            color: primary,
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _sectionCard({
-    required bool isDark,
-    required String title,
-    required Color titleColor,
-    required Widget child,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
+  Widget _buildAwaiting(AppLocalizations? l10n, Color primary) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(
+            Icons.schedule_rounded,
+            size: 17,
+            color: AppColors.orangePrimary,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            l10n?.supportTicketAwaitingReply ??
+                'رسالتك وصلت لفريق الدعم، وهنرد عليك في أقرب وقت.',
             style: TextStyle(
               fontFamily: 'Cairo',
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: titleColor,
+              fontSize: 12.5,
+              height: 1.6,
+              color: primary,
             ),
           ),
-          const SizedBox(height: 6),
-          child,
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

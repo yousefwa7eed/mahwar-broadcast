@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 /// غلاف الأفاتار القابل للتعديل: يضيف شريط تدرّج سفلي مع أيقونة قلم يظهر
 /// بانزلاق ناعم بعد بناء الصفحة (وليس فوراً) — تلميح بصري أن الصورة تُعدّل.
+///
+/// يزامن ظهور الشريط مع استقرار المسار: أثناء انتقال الصفحة (طيران الـ Hero
+/// بين تبويب «حسابي» وصفحة الملف الشخصي) يختفي الشريط، ثم يظهر بانزلاق
+/// وتلاشٍ بعد وصول الصورة — فلا يسبق القلمُ الصورةَ في منتصف الشاشة.
 class AvatarEditBadge extends StatefulWidget {
   final Widget child;
   final double size;
@@ -22,14 +26,60 @@ class AvatarEditBadge extends StatefulWidget {
 
 class _AvatarEditBadgeState extends State<AvatarEditBadge> {
   bool _visible = false;
+  bool _revealQueued = false;
+  ModalRoute<Object?>? _route;
 
   static const Duration _duration = Duration(milliseconds: 260);
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (!identical(route, _route)) {
+      _unbindRoute();
+      _route = route;
+      _route?.animation?.addStatusListener(_onRouteStatus);
+      _route?.secondaryAnimation?.addStatusListener(_onRouteStatus);
+    }
+    _syncVisibility();
+  }
+
+  @override
+  void dispose() {
+    _unbindRoute();
+    super.dispose();
+  }
+
+  void _unbindRoute() {
+    _route?.animation?.removeStatusListener(_onRouteStatus);
+    _route?.secondaryAnimation?.removeStatusListener(_onRouteStatus);
+  }
+
+  void _onRouteStatus(AnimationStatus _) => _syncVisibility();
+
+  /// المسار مستقر: صفحته اكتمل دخولها، ولا صفحة أخرى تغطيه فوقه.
+  bool get _routeSettled {
+    final route = _route;
+    if (route == null) return true;
+    final primary = route.animation;
+    final secondary = route.secondaryAnimation;
+    return (primary == null || primary.isCompleted) &&
+        (secondary == null || secondary.isDismissed);
+  }
+
+  void _syncVisibility() {
+    if (!mounted) return;
+    if (!_routeSettled) {
+      if (_visible) setState(() => _visible = false);
+      return;
+    }
+    if (_visible || _revealQueued) return;
+    _revealQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _visible = true);
+      _revealQueued = false;
+      if (mounted && _routeSettled && !_visible) {
+        setState(() => _visible = true);
+      }
     });
   }
 
