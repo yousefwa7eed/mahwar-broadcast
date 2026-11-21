@@ -327,6 +327,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerVehicleSpecsHint => 'e.g. Hydraulic crane';
 
   @override
+  String get providerServiceVehiclePick => 'Select service vehicle';
+
+  @override
+  String get providerServiceVehicleBody =>
+      'Pick your vehicle\'s brand, model and year from the service vehicle library';
+
+  @override
+  String get providerServiceVehicleRequired =>
+      'Select a service vehicle or turn off the \"I have a vehicle\" option';
+
+  @override
   String get providerEnterPassword => 'Please enter password';
 
   @override
@@ -2420,6 +2431,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This provider is currently working on another order. Please try another provider or wait until they finish the current one.';
 
   @override
+  String get rpcErrorOrderTaken =>
+      'Another driver from this organization already took this order. A new request will appear soon.';
+
+  @override
   String get rpcErrorTooManyAttachments => 'Too many photos (maximum is 10).';
 
   @override
@@ -2967,6 +2982,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Register your details and car to request emergency services';
 
   @override
+  String get signupProviderAccountTitle => 'New Service Provider Account';
+
+  @override
   String get signupProviderTitle => 'Join Mahwar Provider Network';
 
   @override
@@ -3427,6 +3445,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectVehicleTitle => 'Select vehicle';
 
   @override
+  String get vehicleServicePickerTitle => 'Select service vehicle';
+
+  @override
   String get vehiclePopularBrands => 'Popular brands';
 
   @override
@@ -3525,6 +3546,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vehicleBodyVan => 'Van';
+
+  @override
+  String get vehicleBodyTruck => 'Truck';
 
   @override
   String get vehicleBodyMpv => 'MPV';

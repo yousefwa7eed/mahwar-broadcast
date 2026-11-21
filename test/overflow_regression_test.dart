@@ -40,15 +40,26 @@ Future<void> _loadAppFonts() async {
   }
 }
 
+// الماركة بلا موديل تُستبعد من مكتبة الاختيار (brandsIn) — لذلك كل ماركة هنا
+// تحمل موديل ملاكي وهميًا حتى تُعرض بطاقتها.
+VehicleBrand _brand(String id, String nameAr, String nameEn) => VehicleBrand(
+  id: id,
+  nameAr: nameAr,
+  nameEn: nameEn,
+  models: [
+    VehicleModel(id: '$id-model', nameAr: nameAr, nameEn: nameEn, bodyType: 'sedan'),
+  ],
+);
+
 VehicleCatalog _catalog() => VehicleCatalog(
   fetchedAt: DateTime.now().toUtc(),
-  brands: const [
-    VehicleBrand(id: 'hyundai', nameAr: 'هيونداي', nameEn: 'Hyundai'),
-    VehicleBrand(id: 'toyota', nameAr: 'تويوتا', nameEn: 'Toyota'),
-    VehicleBrand(id: 'mercedes', nameAr: 'مرسيدس', nameEn: 'Mercedes-Benz'),
-    VehicleBrand(id: 'bmw', nameAr: 'بي إم دبليو', nameEn: 'BMW'),
-    VehicleBrand(id: 'kia', nameAr: 'كيا', nameEn: 'Kia'),
-    VehicleBrand(id: 'nissan', nameAr: 'نيسان', nameEn: 'Nissan'),
+  brands: [
+    _brand('hyundai', 'هيونداي', 'Hyundai'),
+    _brand('toyota', 'تويوتا', 'Toyota'),
+    _brand('mercedes', 'مرسيدس', 'Mercedes-Benz'),
+    _brand('bmw', 'بي إم دبليو', 'BMW'),
+    _brand('kia', 'كيا', 'Kia'),
+    _brand('nissan', 'نيسان', 'Nissan'),
   ],
   colors: const [],
 );

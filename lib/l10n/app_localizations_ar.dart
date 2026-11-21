@@ -318,6 +318,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providerVehicleSpecsHint => 'مثال: ونش هيدروليك';
 
   @override
+  String get providerServiceVehiclePick => 'اختيار سيارة الخدمة';
+
+  @override
+  String get providerServiceVehicleBody =>
+      'اختر ماركة وموديل وسنة سيارتك من مكتبة سيارات الخدمة';
+
+  @override
+  String get providerServiceVehicleRequired =>
+      'اختر سيارة الخدمة أو أطفئ خيار «لدي سيارة»';
+
+  @override
   String get providerEnterPassword => 'يرجى إدخال كلمة المرور';
 
   @override
@@ -2372,6 +2383,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا المزوّد مشغول بطلب آخر الآن. جرّب مزوّداً آخر أو انتظره حتى ينهي طلبه الحالي.';
 
   @override
+  String get rpcErrorOrderTaken =>
+      'سبقك أحد سواقي المؤسسة إلى هذا الطلب. سيظهر لك طلب جديد قريباً.';
+
+  @override
   String get rpcErrorTooManyAttachments =>
       'عدد الصور كبير جداً (الحد الأقصى 10 صور).';
 
@@ -2901,6 +2916,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'سجل بياناتك وسيارتك لتتمكن من طلب خدمات الطوارئ';
 
   @override
+  String get signupProviderAccountTitle => 'حساب مقدم خدمة جديد';
+
+  @override
   String get signupProviderTitle => 'انضم لشبكة مزودي خدمة محور';
 
   @override
@@ -3353,6 +3371,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get selectVehicleTitle => 'اختيار السيارة';
 
   @override
+  String get vehicleServicePickerTitle => 'اختيار سيارة الخدمة';
+
+  @override
   String get vehiclePopularBrands => 'الماركات الشائعة';
 
   @override
@@ -3450,6 +3471,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get vehicleBodyVan => 'فان';
+
+  @override
+  String get vehicleBodyTruck => 'شاحنة';
 
   @override
   String get vehicleBodyMpv => 'عائلية (MPV)';

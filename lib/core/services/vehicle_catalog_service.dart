@@ -32,7 +32,7 @@ class VehicleCatalogService {
   /// شجرة الكتالوج كاملة في طلب PostgREST واحد عبر تضمين FK.
   static const String _catalogSelect =
       'id,name_ar,name_en,country_code,logo_asset,brand_color,is_popular,sort_order,'
-      'models:vehicle_models(id,name_ar,name_en,body_type,sort_order,'
+      'models:vehicle_models(id,name_ar,name_en,body_type,library,sort_order,'
       'generations:vehicle_generations(id,year_from,year_to,name_ar,name_en,sort_order,'
       'trims:vehicle_trims(id,name_ar,name_en,engine_cc,fuel,transmission,horsepower,seats,sort_order)))';
 
@@ -232,6 +232,7 @@ class VehicleCatalogService {
                     'name_ar': model.nameAr,
                     'name_en': model.nameEn,
                     'body_type': model.bodyType,
+                    'library': model.library.name,
                     'sort_order': model.sortOrder,
                     'generations': [
                       for (final generation in model.generations)

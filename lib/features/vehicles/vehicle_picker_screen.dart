@@ -25,9 +25,16 @@ part 'widgets/review_step.dart';
 /// يُرجع [VehicleSelection] عبر `Navigator.pop`. يُستخدم في التسجيل وفي
 /// إضافة/تعديل سيارة من الملف الشخصي.
 class VehiclePickerScreen extends StatefulWidget {
-  const VehiclePickerScreen({super.key, this.initial});
+  const VehiclePickerScreen({
+    super.key,
+    this.initial,
+    this.library = VehicleLibrary.passenger,
+  });
 
   final VehicleSelection? initial;
+
+  /// المكتبة المعروضة: ملاكي (الافتراضي) أو سيارات خدمة للمزوّد.
+  final VehicleLibrary library;
 
   @override
   State<VehiclePickerScreen> createState() => _VehiclePickerScreenState();
@@ -40,6 +47,8 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
   final TextEditingController _digitsController = TextEditingController();
 
   VehicleCatalog? _catalog;
+  /// ماركات المكتبة المختارة بعد استبعاد موديلات المكتبة الأخرى.
+  List<VehicleBrand> _brands = const [];
   Object? _loadError;
   bool _isLoading = true;
 
@@ -79,8 +88,10 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
     try {
       final catalog = await VehicleCatalogService.instance.load();
       if (!mounted) return;
+      final brands = catalog.brandsIn(widget.library);
       setState(() {
         _catalog = catalog;
+        _brands = brands;
         _isLoading = false;
         _applyInitialSelection(catalog);
       });
@@ -97,7 +108,15 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
     final initial = widget.initial;
     if (initial == null) return;
 
-    _brand = catalog.brand(initial.brand.id) ?? initial.brand;
+    // نفضّل الماركة المفلترة حتى لا تظهر موديلات المكتبة الأخرى عند التعديل.
+    VehicleBrand? libraryBrand;
+    for (final brand in _brands) {
+      if (brand.id == initial.brand.id) {
+        libraryBrand = brand;
+        break;
+      }
+    }
+    _brand = libraryBrand ?? catalog.brand(initial.brand.id) ?? initial.brand;
     _model = catalog.model(initial.model.id) ?? initial.model;
     _generation =
         catalog.generation(initial.generation.id) ?? initial.generation;
@@ -371,7 +390,9 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
           onPressed: _goBack,
         ),
         title: Text(
-          l10n?.selectVehicleTitle ?? 'اختيار السيارة',
+          widget.library == VehicleLibrary.service
+              ? (l10n?.vehicleServicePickerTitle ?? 'اختيار سيارة الخدمة')
+              : (l10n?.selectVehicleTitle ?? 'اختيار السيارة'),
           style: TextStyle(
             fontFamily: 'Zain',
             fontSize: 20,
@@ -427,7 +448,7 @@ class _VehiclePickerScreenState extends State<VehiclePickerScreen> {
       case 0:
         return _BrandStep(
           key: const ValueKey('brand'),
-          brands: catalog.brands,
+          brands: _brands,
           selectedId: _brand?.id,
           isArabic: _isArabic,
           onSelected: _selectBrand,

@@ -23,13 +23,15 @@ ASSETS_BRANDS = ROOT / "assets" / "brands"
 OUT_JSON = ROOT / "supabase" / "seed" / "vehicle_catalog.json"
 OUT_SQL = ROOT / "supabase" / "seed" / "vehicle_catalog_seed.sql"
 
-CATALOG_VERSION = 1
+CATALOG_VERSION = 2
 YEAR_MAX = 2026
 
 BODY_TYPES = {
     "sedan", "hatchback", "suv", "crossover",
-    "pickup", "van", "mpv", "coupe", "wagon",
+    "pickup", "van", "mpv", "coupe", "wagon", "truck",
 }
+# مكتبة الموديل: ملاكي (افتراضي) / خدمة / مشترك بين الاثنين.
+LIBRARIES = {"passenger", "service", "both"}
 FUELS = {"petrol", "diesel", "hybrid", "electric", "cng"}
 TRANSMISSIONS = {"manual", "automatic", "cvt", "dct"}
 
@@ -65,6 +67,8 @@ ENGINES = {
     "d25": ("2.5L Diesel", "2.5 لتر ديزل", "25d", 2494, "diesel", "manual", 160),
     "d28": ("2.8L Diesel", "2.8 لتر ديزل", "28d", 2755, "diesel", "automatic", 204),
     "d30": ("3.0L Diesel", "3.0 لتر ديزل", "30d", 2987, "diesel", "automatic", 250),
+    "d45": ("4.5L V8 Diesel", "4.5 لتر V8 ديزل", "45d", 4461, "diesel", "manual", 202),
+    "p43": ("4.3L", "4.3 لتر", "43", 4293, "petrol", "manual", 180),
     "h15": ("1.5L Hybrid", "1.5 لتر هايبرد", "15h", 1497, "hybrid", "cvt", 116),
     "h18": ("1.8L Hybrid", "1.8 لتر هايبرد", "18h", 1798, "hybrid", "cvt", 140),
     "h20": ("2.0L Hybrid", "2.0 لتر هايبرد", "20h", 1987, "hybrid", "cvt", 180),
@@ -102,11 +106,14 @@ TIERS = {
     "m": ("M Sport", "M Sport"),
     "amg": ("AMG Line", "AMG Line"),
     "gti": ("GTI", "GTI"),
+    # فئات تخص سيارات الخدمة
+    "wr": ("ونش", "Wrecker"),
+    "x4": ("دفع رباعي", "4x4"),
 }
 
 DEFAULT_SEATS = {
     "sedan": 5, "hatchback": 5, "suv": 5, "crossover": 5,
-    "pickup": 5, "van": 3, "mpv": 7, "coupe": 4, "wagon": 5,
+    "pickup": 5, "van": 3, "mpv": 7, "coupe": 4, "wagon": 5, "truck": 3,
 }
 
 
@@ -122,9 +129,11 @@ def b(bid, ar, en, country, color, popular, models):
     }
 
 
-def m(slug, ar, en, body, years, engines, tiers, seats=None):
+def m(slug, ar, en, body, years, engines, tiers, seats=None, library="passenger"):
     if body not in BODY_TYPES:
         raise ValueError(f"{slug}: bad body type {body}")
+    if library not in LIBRARIES:
+        raise ValueError(f"{slug}: bad library {library}")
     spans = []
     for raw in years.split(","):
         start, _, end = raw.strip().partition("-")
@@ -145,6 +154,7 @@ def m(slug, ar, en, body, years, engines, tiers, seats=None):
         "name_en": en,
         "body_type": body,
         "seats": seats or DEFAULT_SEATS[body],
+        "library": library,
         "spans": spans,
         "engines": engines,
         "tiers": tiers,
@@ -159,12 +169,13 @@ BRANDS = [
         m("camry", "كامري", "Camry", "sedan", "2012-2017,2018-2024,2025-2026", ["p25", "h25"], ["std", "hl", "elite"]),
         m("rav4", "راف فور", "RAV4", "suv", "2013-2018,2019-2026", ["p20", "h25"], ["std", "hl"]),
         m("land-cruiser", "لاند كروزر", "Land Cruiser", "suv", "2010-2021,2022-2026", ["p40", "p56"], ["std", "hl", "elite"], seats=7),
-        m("hilux", "هايلكس", "Hilux", "pickup", "2011-2015,2016-2025", ["d25", "d28"], ["std", "hl"]),
+        m("hilux", "هايلكس", "Hilux", "pickup", "2011-2015,2016-2025", ["d25", "d28"], ["std", "hl", "x4"], library="both"),
+        m("land-cruiser-70", "لاند كروزر 70", "Land Cruiser 70", "pickup", "2007-2026", ["p40", "d45"], ["std", "x4"], library="service"),
         m("fortuner", "فورتشنر", "Fortuner", "suv", "2015-2026", ["p27", "d28"], ["std", "hl"], seats=7),
         m("c-hr", "سي إتش آر", "C-HR", "crossover", "2017-2023", ["p18", "h18"], ["std", "hl"]),
         m("prius", "بريوس", "Prius", "hatchback", "2012-2015,2016-2022,2023-2026", ["h18"], ["std", "hl", "elite"]),
         m("rush", "راش", "Rush", "suv", "2018-2026", ["p15"], ["std", "hl"], seats=7),
-        m("hiace", "هاي إيس", "Hiace", "van", "2012-2019,2020-2026", ["d28", "p27"], ["std", "hl"]),
+        m("hiace", "هاي إيس", "Hiace", "van", "2012-2019,2020-2026", ["d28", "p27"], ["std", "hl"], library="both"),
         m("innova", "إنوفا", "Innova", "mpv", "2016-2020,2021-2026", ["p20", "d28"], ["std", "hl"]),
     ]),
     b("hyundai", "هيونداي", "Hyundai", "KR", "#002C5F", True, [
@@ -191,7 +202,7 @@ BRANDS = [
         m("kicks", "كيكس", "Kicks", "crossover", "2017-2026", ["p16"], ["std", "hl"]),
         m("pathfinder", "باثفايندر", "Pathfinder", "suv", "2013-2021,2022-2026", ["p35", "h25"], ["s", "sv", "sl"], seats=7),
         m("patrol", "باترول", "Patrol", "suv", "2010-2022,2023-2026", ["p40", "p56"], ["std", "hl", "elite"], seats=7),
-        m("navara", "نافارا", "Navara", "pickup", "2015-2026", ["d25", "d28"], ["std", "hl"]),
+        m("navara", "نافارا", "Navara", "pickup", "2015-2026", ["d25", "d28"], ["std", "hl", "x4"], library="both"),
         m("micra", "ميكرا", "Micra", "hatchback", "2010-2016,2017-2023", ["p12", "p15"], ["std", "hl"]),
     ]),
     b("chevrolet", "شيفروليه", "Chevrolet", "US", "#D4AF37", True, [
@@ -204,7 +215,9 @@ BRANDS = [
         m("tracker", "تراكر", "Tracker", "crossover", "2013-2019,2020-2026", ["p14", "t10"], ["std", "hl"]),
         m("trailblazer", "ترايل بليزر", "Trailblazer", "suv", "2013-2020,2021-2026", ["p20", "p30"], ["std", "hl"], seats=7),
         m("tahoe", "تاهو", "Tahoe", "suv", "2015-2020,2021-2026", ["p56"], ["std", "hl", "elite"], seats=7),
-        m("n300", "إن 300", "N300", "van", "2012-2026", ["p12"], ["std"]),
+        m("n300", "إن 300", "N300", "van", "2012-2026", ["p12"], ["std"], library="both"),
+        m("n200", "إن 200", "N200", "van", "2015-2026", ["p12"], ["std"], library="both"),
+        m("c350", "سي 350", "C350", "pickup", "2003-2026", ["p43"], ["wr"], library="service"),
         m("spark", "سبارك", "Spark", "hatchback", "2010-2015,2016-2022", ["p10", "p12"], ["std", "hl"]),
     ]),
     b("kia", "كيا", "Kia", "KR", "#05141F", True, [
@@ -275,6 +288,7 @@ BRANDS = [
         m("jimny", "جيمني", "Jimny", "suv", "2010-2018,2019-2026", ["p15"], ["std", "hl"]),
         m("s-presso", "إس بريسو", "S-Presso", "crossover", "2020-2026", ["p10"], ["std", "hl"]),
         m("fronx", "فرونكس", "Fronx", "crossover", "2023-2026", ["p12", "t10"], ["std", "hl"]),
+        m("carry", "كاري", "Carry", "van", "2012-2021,2022-2026", ["p12"], ["std"], library="service"),
     ]),
     b("mitsubishi", "ميتسوبيشي", "Mitsubishi", "JP", "#E60012", True, [
         m("lancer", "لانسر", "Lancer", "sedan", "2008-2017", ["p16", "p20"], ["std", "hl"]),
@@ -284,7 +298,8 @@ BRANDS = [
         m("outlander", "أوتلاندر", "Outlander", "suv", "2013-2021,2022-2026", ["p20", "h20"], ["std", "hl"], seats=7),
         m("pajero", "باجيرو", "Pajero", "suv", "2007-2021", ["p30", "d30"], ["std", "hl", "elite"], seats=7),
         m("xpander", "إكسباندر", "Xpander", "mpv", "2018-2026", ["p15"], ["std", "hl"]),
-        m("l200", "إل 200", "L200", "pickup", "2010-2019,2020-2026", ["d24", "d25"], ["std", "hl"]),
+        m("l200", "إل 200", "L200", "pickup", "2010-2019,2020-2026", ["d24", "d25"], ["std", "hl", "x4"], library="both"),
+        m("canter", "كانتر", "Canter", "truck", "2010-2021,2022-2026", ["d30"], ["std"], library="service"),
         m("asx", "إيه إس إكس", "ASX", "crossover", "2011-2022", ["p16", "p20"], ["std", "hl"]),
     ]),
     b("fiat", "فيات", "Fiat", "IT", "#A6192E", True, [
@@ -405,7 +420,7 @@ BRANDS = [
         m("glc", "جلك", "GLC", "suv", "2015-2022,2023-2026", ["p20", "t20", "h20"], ["std", "amg"]),
         m("gle", "جلي", "GLE", "suv", "2015-2019,2020-2026", ["p30", "t30", "h25"], ["std", "amg"], seats=5),
         m("gls", "جلس", "GLS", "suv", "2016-2019,2020-2026", ["p30", "t30"], ["std", "luxury", "amg"], seats=7),
-        m("sprinter", "سبرينتر", "Sprinter", "van", "2010-2018,2019-2026", ["d20", "d30"], ["std", "hl"]),
+        m("sprinter", "سبرينتر", "Sprinter", "van", "2010-2018,2019-2026", ["d20", "d30"], ["std", "hl"], library="both"),
         m("vito", "فيتو", "Vito", "van", "2010-2014,2015-2026", ["d20", "d30"], ["std", "hl"]),
         m("eqe", "إي كيو إي", "EQE", "sedan", "2022-2026", ["ea"], ["std", "luxury"]),
     ]),
@@ -420,6 +435,22 @@ BRANDS = [
         m("q8", "كيو 8", "Q8", "suv", "2019-2026", ["p30", "t30"], ["std", "sport", "line"]),
         m("e-tron", "إي ترون", "e-tron", "suv", "2019-2026", ["ea"], ["std", "sport"]),
         m("tt", "تي تي", "TT", "coupe", "2010-2014,2015-2023", ["p20", "t20"], ["std", "sport", "line"]),
+    ]),
+    b("ford", "فورد", "Ford", "US", "#003478", False, [
+        m("ranger", "رينجر", "Ranger", "pickup", "2012-2021,2022-2026", ["d20", "p20"], ["std", "hl", "x4"], library="both"),
+        m("transit", "ترانزيت", "Transit", "van", "2014-2026", ["d22"], ["std", "hl"], library="service"),
+    ]),
+    b("isuzu", "إيسوزو", "Isuzu", "JP", "#E4002B", False, [
+        m("d-max", "دي ماكس", "D-Max", "pickup", "2012-2019,2020-2026", ["d25", "d30"], ["std", "hl", "x4"], library="both"),
+        m("npr", "إن بي آر", "NPR", "truck", "2010-2021,2022-2026", ["d30"], ["std"], library="service"),
+        m("nqr", "إن كيو آر", "NQR", "truck", "2010-2021,2022-2026", ["d30"], ["std"], library="service"),
+    ]),
+    b("jac", "جاك", "JAC", "CN", "#1B4F9C", False, [
+        m("t6", "تي 6", "T6", "pickup", "2018-2026", ["d20", "p20"], ["std", "hl"], library="both"),
+        m("n-series", "إن سيريز", "N-Series", "truck", "2010-2026", ["d28"], ["std"], library="service"),
+    ]),
+    b("foton", "فوتون", "Foton", "CN", "#004EA2", False, [
+        m("tunland", "تونلاند", "Tunland", "pickup", "2015-2026", ["d25", "p20"], ["std", "hl"], library="both"),
     ]),
 ]
 
@@ -474,7 +505,7 @@ def build() -> dict:
             seen.add(mid)
             model_rows.append((
                 mid, bid, model["name_ar"], model["name_en"],
-                model["body_type"], model_index,
+                model["body_type"], model_index, model["library"],
             ))
             gens_json = []
             for y0, y1 in model["spans"]:
@@ -524,6 +555,7 @@ def build() -> dict:
                 "name_ar": model["name_ar"],
                 "name_en": model["name_en"],
                 "body_type": model["body_type"],
+                "library": model["library"],
                 "generations": gens_json,
             })
         brands_json.append({
@@ -592,9 +624,9 @@ def write_sql(data: dict) -> None:
         "",
         upsert_sql(
             "vehicle_models",
-            ["id", "brand_id", "name_ar", "name_en", "body_type", "sort_order"],
+            ["id", "brand_id", "name_ar", "name_en", "body_type", "sort_order", "library"],
             data["model_rows"], "id",
-            ["brand_id", "name_ar", "name_en", "body_type", "sort_order"],
+            ["brand_id", "name_ar", "name_en", "body_type", "sort_order", "library"],
             f"الموديلات ({len(data['model_rows'])})",
         ),
         "",
@@ -648,9 +680,11 @@ def summarize(catalog: dict) -> None:
         g["year_from"] for b in brands for m in b["models"] for g in m["generations"]
     )
     body_counts: dict[str, int] = {}
+    library_counts: dict[str, int] = {}
     for brand in brands:
         for model in brand["models"]:
             body_counts[model["body_type"]] = body_counts.get(model["body_type"], 0) + 1
+            library_counts[model["library"]] = library_counts.get(model["library"], 0) + 1
 
     print(f"Brands : {len(brands)}  (popular: {sum(1 for x in brands if x['is_popular'])})")
     print(f"Models : {models}")
@@ -659,6 +693,7 @@ def summarize(catalog: dict) -> None:
     print(f"Years  : {year_min} – {YEAR_MAX}")
     print(f"Logos  : {sum(1 for x in brands if x['logo_asset'])}/{len(brands)}")
     print("Bodies : " + ", ".join(f"{k}={v}" for k, v in sorted(body_counts.items())))
+    print("Library: " + ", ".join(f"{k}={v}" for k, v in sorted(library_counts.items())))
     print()
     print("Per brand:")
     for brand in brands:

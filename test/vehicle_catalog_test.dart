@@ -68,6 +68,64 @@ void main() {
     });
   });
 
+  group('VehicleCatalog.brandsIn', () {
+    VehicleModel model(String id, VehicleLibrary library) => VehicleModel(
+      id: id,
+      nameAr: id,
+      nameEn: id,
+      bodyType: 'pickup',
+      library: library,
+      generations: const [],
+    );
+
+    final catalog = VehicleCatalog(
+      fetchedAt: DateTime.utc(2026, 11, 21),
+      brands: [
+        VehicleBrand(
+          id: 'toyota',
+          nameAr: 'تويوتا',
+          nameEn: 'Toyota',
+          models: [
+            model('corolla', VehicleLibrary.passenger),
+            model('hilux', VehicleLibrary.both),
+          ],
+        ),
+        VehicleBrand(
+          id: 'chevrolet',
+          nameAr: 'شيفروليه',
+          nameEn: 'Chevrolet',
+          models: [model('c350', VehicleLibrary.service)],
+        ),
+        VehicleBrand(
+          id: 'kia',
+          nameAr: 'كيا',
+          nameEn: 'Kia',
+          models: [model('cerato', VehicleLibrary.passenger)],
+        ),
+      ],
+      colors: const [],
+    );
+
+    test('passenger library keeps passenger + both models', () {
+      final brands = catalog.brandsIn(VehicleLibrary.passenger);
+      expect(brands.map((b) => b.id), ['toyota', 'kia']);
+      expect(brands.first.models.map((m) => m.id), ['corolla', 'hilux']);
+    });
+
+    test('service library keeps service + both models', () {
+      final brands = catalog.brandsIn(VehicleLibrary.service);
+      expect(brands.map((b) => b.id), ['toyota', 'chevrolet']);
+      expect(brands.first.models.map((m) => m.id), ['hilux']);
+    });
+
+    test('drops brands with no matching models and keeps catalog intact', () {
+      final brands = catalog.brandsIn(VehicleLibrary.service);
+      expect(brands.any((b) => b.id == 'kia'), isFalse);
+      expect(catalog.brand('kia')?.models, hasLength(1));
+      expect(catalog.brand('toyota')?.models, hasLength(2));
+    });
+  });
+
   group('VehicleGeneration.years', () {
     test('lists years newest-first within the generation', () {
       final generation = _catalog().generation('corolla-2020-2026')!;

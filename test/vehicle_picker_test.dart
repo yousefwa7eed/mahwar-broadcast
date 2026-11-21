@@ -98,16 +98,83 @@ class _PickerHandle {
   VehicleSelection? value;
 }
 
+VehicleCatalog _serviceCatalog() {
+  VehicleTrim trim(String id, String ar) => VehicleTrim(
+    id: id,
+    nameAr: ar,
+    nameEn: ar,
+    engineCc: 2000,
+    fuel: 'diesel',
+    transmission: 'manual',
+  );
+
+  VehicleModel model(
+    String id,
+    String ar,
+    String bodyType,
+    VehicleLibrary library,
+    String trimId,
+    String trimAr,
+  ) => VehicleModel(
+    id: id,
+    nameAr: ar,
+    nameEn: ar,
+    bodyType: bodyType,
+    library: library,
+    generations: [
+      VehicleGeneration(
+        id: '$id-2020',
+        yearFrom: 2020,
+        yearTo: 2026,
+        nameAr: '2020 – 2026',
+        nameEn: '2020 – 2026',
+        trims: [trim(trimId, trimAr)],
+      ),
+    ],
+  );
+
+  return VehicleCatalog(
+    fetchedAt: DateTime.now().toUtc(),
+    brands: [
+      VehicleBrand(
+        id: 'toyota',
+        nameAr: 'تويوتا',
+        nameEn: 'Toyota',
+        models: [
+          model('corolla', 'كورولا', 'sedan', VehicleLibrary.passenger,
+              'corolla-std', 'ستاندرد'),
+          model('hilux', 'هايلاكس', 'pickup', VehicleLibrary.both, 'hilux-x4',
+              'دفع رباعي'),
+        ],
+      ),
+      VehicleBrand(
+        id: 'chevrolet',
+        nameAr: 'شيفروليه',
+        nameEn: 'Chevrolet',
+        models: [
+          model('c350', 'سي 350', 'pickup', VehicleLibrary.service, 'c350-wr',
+              'ونش'),
+        ],
+      ),
+    ],
+    colors: const [
+      VehicleColor(id: 'white', nameAr: 'أبيض', nameEn: 'White', hex: '#FFFFFF'),
+    ],
+  );
+}
+
 Future<_PickerHandle> _openPicker(
   WidgetTester tester, {
   VehicleSelection? initial,
+  VehicleLibrary library = VehicleLibrary.passenger,
+  VehicleCatalog? catalog,
 }) async {
   // شاشة طويلة حتى تُبنى شبكة الحروف كلها داخل القائمة الكسولة.
   tester.view.physicalSize = const Size(800, 1800);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  VehicleCatalogService.instance.setCatalogForTesting(_catalog());
+  VehicleCatalogService.instance.setCatalogForTesting(catalog ?? _catalog());
   addTearDown(() => VehicleCatalogService.instance.setCatalogForTesting(null));
 
   final handle = _PickerHandle();
@@ -124,7 +191,10 @@ Future<_PickerHandle> _openPicker(
                 handle.value = await Navigator.of(context)
                     .push<VehicleSelection>(
                       MaterialPageRoute(
-                        builder: (_) => VehiclePickerScreen(initial: initial),
+                        builder: (_) => VehiclePickerScreen(
+                          initial: initial,
+                          library: library,
+                        ),
                       ),
                     );
               },
@@ -337,6 +407,41 @@ void main() {
 
     expect(_plateLetters(tester), isEmpty);
     expect(find.text('٥٥٥'), findsNothing);
+  });
+
+  testWidgets('مكتبة سيارات الخدمة تعرض سيارات الخدمة فقط', (tester) async {
+    await _openPicker(
+      tester,
+      library: VehicleLibrary.service,
+      catalog: _serviceCatalog(),
+    );
+
+    expect(find.text('اختيار سيارة الخدمة'), findsOneWidget);
+    expect(find.text('تويوتا'), findsOneWidget);
+    expect(find.text('شيفروليه'), findsOneWidget);
+
+    // داخل تويوتا: هايلاكس (both) فقط، والكورولا الملاكي مستبعدة.
+    await _tap(tester, 'تويوتا');
+    expect(find.text('هايلاكس'), findsOneWidget);
+    expect(find.text('كورولا'), findsNothing);
+
+    await _tap(tester, 'هايلاكس');
+    await tester.tap(find.text('2024'));
+    await tester.pumpAndSettle();
+    expect(find.text('دفع رباعي'), findsOneWidget);
+  });
+
+  testWidgets('مكتبة الملاكي تُبقي الماركة ذات الموديلين في قسم العميل', (
+    tester,
+  ) async {
+    await _openPicker(tester, catalog: _serviceCatalog());
+
+    expect(find.text('اختيار السيارة'), findsOneWidget);
+    expect(find.text('شيفروليه'), findsNothing);
+
+    await _tap(tester, 'تويوتا');
+    expect(find.text('كورولا'), findsOneWidget);
+    expect(find.text('هايلاكس'), findsOneWidget);
   });
 
   testWidgets('صفحة المراجعة تفتح على البيانات وتعدّل بندًا واحدًا', (

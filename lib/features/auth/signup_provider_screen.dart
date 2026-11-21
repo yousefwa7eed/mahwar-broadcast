@@ -6,13 +6,11 @@ import '../../core/auth/home_route.dart';
 import '../../core/auth/signup_error_mapper.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../core/settings/app_settings_state.dart';
-import '../../core/theme/surface_palette.dart';
 import '../../core/widgets/legal_footer.dart';
 import '../../core/widgets/support_dialog.dart';
 import '../../l10n/app_localizations.dart';
-import 'widgets/login_header_widget.dart';
-import 'widgets/provider_signup_form_widget.dart';
 import 'widgets/error_dialog.dart';
+import 'widgets/provider_signup_form_widget.dart';
 import 'otp_navigation.dart';
 
 class SignupProviderScreen extends StatelessWidget {
@@ -45,62 +43,57 @@ class SignupProviderScreen extends StatelessWidget {
           final l10n = AppLocalizations.of(context);
 
           return Scaffold(
-            backgroundColor: isDarkMode
-                ? const Color(0xFF121212)
-                : const Color(0xFFF9F9FB),
+            backgroundColor: isDarkMode ? const Color(0xFF121212) : Colors.white,
+            appBar: AppBar(
+              backgroundColor: isDarkMode
+                  ? const Color(0xFF1E1E1E)
+                  : Colors.white,
+              elevation: 0,
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_rounded,
+                  color: isDarkMode ? Colors.white : const Color(0xFF1E1E1E),
+                ),
+                onPressed: () => context.pop(),
+              ),
+              title: Text(
+                l10n?.signupProviderAccountTitle ?? 'حساب مقدم خدمة جديد',
+                style: TextStyle(
+                  fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                  fontWeight: FontWeight.bold,
+                  color: isDarkMode ? Colors.white : const Color(0xFF1E1E1E),
+                ),
+              ),
+            ),
             body: SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 20,
-                ),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    LoginHeaderWidget(
-                      role: 'provider',
-                      palette: SurfacePalette.lerp(isDarkMode ? 1.0 : 0.0),
-                      isArabic: isArabic,
-                    ),
-                    const SizedBox(height: 28),
                     Text(
-                      l10n?.signupProviderTitle ?? 'انضم لشبكة مزودي خدمة محور',
+                      l10n?.signupProviderTitle ??
+                          'انضم لشبكة مزودي خدمة محور',
                       style: TextStyle(
                         fontFamily: isArabic ? 'Zain' : 'Poppins',
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
+                        color: const Color(0xFFFF6B00),
                         height: 1.1,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     Text(
                       l10n?.signupProviderSubtitle ??
                           'سجل بيانات ورشتك أو خدماتك لتلقي طلبات طوارئ الطرق في نطاقك المباشر',
                       style: TextStyle(
                         fontFamily: isArabic ? 'Cairo' : 'Poppins',
                         fontSize: 14,
-                        color: isDarkMode ? Colors.white70 : Colors.black54,
-                        height: 1.4,
+                        color: Colors.grey.shade600,
                       ),
                     ),
                     const SizedBox(height: 28),
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: isDarkMode
-                            ? const Color(0xFF1E1E1E)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const ProviderSignupFormWidget(),
-                    ),
+                    const ProviderSignupFormWidget(),
                     const SizedBox(height: 24),
                     LegalFooter(
                       textColor: isDarkMode

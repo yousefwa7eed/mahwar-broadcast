@@ -25,6 +25,7 @@ class RpcErrorTranslator {
     '23505',
     'PROVIDER_UNAVAILABLE',
     'PROVIDER_BUSY',
+    'ORDER_TAKEN',
     'TOO_MANY_ATTACHMENTS',
     'INVALID_ATTACHMENT_URL',
     'NOT_AUTHENTICATED',
@@ -151,6 +152,9 @@ class RpcErrorTranslator {
       case 'PROVIDER_BUSY':
         return l10n?.rpcErrorProviderBusy ??
             'هذا المزوّد مشغول بطلب آخر الآن. جرّب مزوّداً آخر أو انتظره حتى ينهي طلبه الحالي.';
+      case 'ORDER_TAKEN':
+        return l10n?.rpcErrorOrderTaken ??
+            'سبقك أحد سواقي المؤسسة إلى هذا الطلب. سيظهر لك طلب جديد قريباً.';
       case 'TOO_MANY_ATTACHMENTS':
         return l10n?.rpcErrorTooManyAttachments ??
             'عدد الصور كبير جداً (الحد الأقصى 10 صور).';

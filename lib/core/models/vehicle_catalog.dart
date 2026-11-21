@@ -7,6 +7,17 @@ import '../../l10n/app_localizations.dart';
 /// تُبنى النسخة من استجابة قاعدة البيانات أو من ملف الكاش المحلي، ثم تُحفظ في
 /// الذاكرة طوال عمر التطبيق. كل المعرّفات نصية (slug) ومطابقة لما في القاعدة.
 
+/// مكتبة الموديل: ملاكي للعملاء، خدمة للمزوّدين.
+///
+/// [both] ليست مكتبة عرض — تعني أن الموديل صالح للاستخدامين فيظهر في المكتبتين.
+enum VehicleLibrary { passenger, service, both }
+
+VehicleLibrary _vehicleLibraryFromJson(Object? value) => switch (value) {
+      'service' => VehicleLibrary.service,
+      'both' => VehicleLibrary.both,
+      _ => VehicleLibrary.passenger,
+    };
+
 @immutable
 class VehicleBrand {
   const VehicleBrand({
@@ -58,6 +69,7 @@ class VehicleModel {
     required this.nameAr,
     required this.nameEn,
     required this.bodyType,
+    this.library = VehicleLibrary.passenger,
     this.sortOrder = 0,
     this.generations = const [],
   });
@@ -66,6 +78,7 @@ class VehicleModel {
   final String nameAr;
   final String nameEn;
   final String bodyType;
+  final VehicleLibrary library;
   final int sortOrder;
   final List<VehicleGeneration> generations;
 
@@ -77,6 +90,7 @@ class VehicleModel {
       nameAr: json['name_ar'] as String? ?? '',
       nameEn: json['name_en'] as String? ?? '',
       bodyType: json['body_type'] as String? ?? 'sedan',
+      library: _vehicleLibraryFromJson(json['library']),
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
       generations: (json['generations'] as List? ?? const [])
           .whereType<Map>()
@@ -213,6 +227,8 @@ String vehicleBodyTypeLabel(String? bodyType, AppLocalizations? l10n) {
       return l10n?.vehicleBodyPickup ?? 'بيك أب';
     case 'van':
       return l10n?.vehicleBodyVan ?? 'فان';
+    case 'truck':
+      return l10n?.vehicleBodyTruck ?? 'شاحنة';
     case 'mpv':
       return l10n?.vehicleBodyMpv ?? 'MPV';
     case 'coupe':
@@ -298,7 +314,7 @@ class VehicleCatalog {
             for (final model in brand.models) model.id: brand.id,
         };
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   final DateTime fetchedAt;
   final List<VehicleBrand> brands;
@@ -314,6 +330,30 @@ class VehicleCatalog {
   final Map<String, String> _brandIdByModelId;
 
   VehicleBrand? brand(String? id) => id == null ? null : _brandsById[id];
+
+  /// ماركات مكتبة معينة مع موديلاتها المطابقة فقط.
+  ///
+  /// الموديلات المشتركة ([VehicleLibrary.both]) تظهر داخل الملاكي والخدمة،
+  /// والماركة التي لا يبقى لها موديل مطابق تُستبعد حتى لا تظهر صفحة فارغة.
+  List<VehicleBrand> brandsIn(VehicleLibrary library) {
+    bool matches(VehicleModel model) =>
+        model.library == library || model.library == VehicleLibrary.both;
+    return [
+      for (final brand in brands)
+        if (brand.models.any(matches))
+          VehicleBrand(
+            id: brand.id,
+            nameAr: brand.nameAr,
+            nameEn: brand.nameEn,
+            countryCode: brand.countryCode,
+            logoAsset: brand.logoAsset,
+            brandColor: brand.brandColor,
+            isPopular: brand.isPopular,
+            sortOrder: brand.sortOrder,
+            models: brand.models.where(matches).toList(growable: false),
+          ),
+    ];
+  }
   VehicleModel? model(String? id) => id == null ? null : _modelsById[id];
   VehicleGeneration? generation(String? id) =>
       id == null ? null : _generationsById[id];

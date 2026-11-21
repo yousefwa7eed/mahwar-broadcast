@@ -698,6 +698,24 @@ abstract class AppLocalizations {
   /// **'مثال: ونش هيدروليك'**
   String get providerVehicleSpecsHint;
 
+  /// No description provided for @providerServiceVehiclePick.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختيار سيارة الخدمة'**
+  String get providerServiceVehiclePick;
+
+  /// No description provided for @providerServiceVehicleBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر ماركة وموديل وسنة سيارتك من مكتبة سيارات الخدمة'**
+  String get providerServiceVehicleBody;
+
+  /// No description provided for @providerServiceVehicleRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر سيارة الخدمة أو أطفئ خيار «لدي سيارة»'**
+  String get providerServiceVehicleRequired;
+
   /// No description provided for @providerEnterPassword.
   ///
   /// In ar, this message translates to:
@@ -4411,6 +4429,12 @@ abstract class AppLocalizations {
   /// **'هذا المزوّد مشغول بطلب آخر الآن. جرّب مزوّداً آخر أو انتظره حتى ينهي طلبه الحالي.'**
   String get rpcErrorProviderBusy;
 
+  /// No description provided for @rpcErrorOrderTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبقك أحد سواقي المؤسسة إلى هذا الطلب. سيظهر لك طلب جديد قريباً.'**
+  String get rpcErrorOrderTaken;
+
   /// No description provided for @rpcErrorTooManyAttachments.
   ///
   /// In ar, this message translates to:
@@ -5317,6 +5341,12 @@ abstract class AppLocalizations {
   /// **'سجل بياناتك وسيارتك لتتمكن من طلب خدمات الطوارئ'**
   String get signupOwnerSubtitle;
 
+  /// No description provided for @signupProviderAccountTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب مقدم خدمة جديد'**
+  String get signupProviderAccountTitle;
+
   /// No description provided for @signupProviderTitle.
   ///
   /// In ar, this message translates to:
@@ -6127,6 +6157,12 @@ abstract class AppLocalizations {
   /// **'اختيار السيارة'**
   String get selectVehicleTitle;
 
+  /// No description provided for @vehicleServicePickerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختيار سيارة الخدمة'**
+  String get vehicleServicePickerTitle;
+
   /// No description provided for @vehiclePopularBrands.
   ///
   /// In ar, this message translates to:
@@ -6306,6 +6342,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'فان'**
   String get vehicleBodyVan;
+
+  /// No description provided for @vehicleBodyTruck.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاحنة'**
+  String get vehicleBodyTruck;
 
   /// No description provided for @vehicleBodyMpv.
   ///
