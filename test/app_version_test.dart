@@ -13,7 +13,7 @@ void main() {
   test('formats version with build number', () async {
     PackageInfo.setMockInitialValues(
       appName: 'mahwar',
-      packageName: 'com.example.mahwar',
+      packageName: 'app.mahwar',
       version: '1.2.3',
       buildNumber: '7',
       buildSignature: '',
@@ -28,7 +28,7 @@ void main() {
   test('omits build number when empty', () async {
     PackageInfo.setMockInitialValues(
       appName: 'mahwar',
-      packageName: 'com.example.mahwar',
+      packageName: 'app.mahwar',
       version: '1.2.3',
       buildNumber: '',
       buildSignature: '',
@@ -42,7 +42,7 @@ void main() {
   test('load is idempotent', () async {
     PackageInfo.setMockInitialValues(
       appName: 'mahwar',
-      packageName: 'com.example.mahwar',
+      packageName: 'app.mahwar',
       version: '1.0.0',
       buildNumber: '1',
       buildSignature: '',

@@ -1,4 +1,4 @@
-package com.example.mahwar
+package app.mahwar
 
 import android.content.Context
 import io.flutter.embedding.android.FlutterActivity

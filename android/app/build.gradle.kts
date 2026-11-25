@@ -15,7 +15,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.example.mahwar"
+    namespace = "app.mahwar"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -28,8 +28,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.mahwar"
+        // اسم الحزمة نهائي بعد النشر الأول — app.mahwar مشتق من دومين mahwar.app.
+        applicationId = "app.mahwar"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

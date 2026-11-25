@@ -1,4 +1,4 @@
-package com.example.mahwar;
+package app.mahwar;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;

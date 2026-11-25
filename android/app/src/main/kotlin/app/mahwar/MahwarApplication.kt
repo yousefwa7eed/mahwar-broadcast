@@ -1,4 +1,4 @@
-package com.example.mahwar
+package app.mahwar
 
 import android.app.Application
 import android.app.NotificationChannel

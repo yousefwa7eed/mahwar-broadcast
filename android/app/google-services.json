@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:591875986338:android:d0a6c1be96700a557a58fb",
+        "android_client_info": {
+          "package_name": "app.mahwar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCw6fAXA5NDfspsgQ_GUqihwokpDWS7QDY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:591875986338:android:148b97812b08282d7a58fb",
         "android_client_info": {
           "package_name": "com.example.mahwar"
