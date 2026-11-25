@@ -21,6 +21,8 @@ class LoginHeaderWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isProvider = role == 'provider';
+    final isDriver = role == 'driver';
+    final isWorker = isProvider || isDriver;
 
     // الرسمة نظيفة بلا إطار أو ظل أو تعتيم، وبحجم أكبر.
     final artSize = (MediaQuery.sizeOf(context).width * 0.66).clamp(
@@ -28,21 +30,32 @@ class LoginHeaderWidget extends StatelessWidget {
       320.0,
     );
 
-    final chipBackground = isProvider
+    final chipBackground = isWorker
         ? Color.lerp(
             const Color(0xFF1E1E1E),
             Colors.white.withValues(alpha: 0.10),
             palette.themeT,
           )!
         : AppColors.orangePrimary.withValues(alpha: 0.10);
-    final chipForeground = isProvider ? Colors.white : AppColors.orangePrimary;
+    final chipForeground = isWorker ? Colors.white : AppColors.orangePrimary;
+
+    final IconData roleIcon = isDriver
+        ? Icons.local_shipping_rounded
+        : isProvider
+        ? Icons.build_rounded
+        : Icons.directions_car_rounded;
+    final String chipLabel = isDriver
+        ? (l10n?.driverLabel ?? 'السائق')
+        : isProvider
+        ? (l10n?.serviceProvider ?? 'مقدم الخدمة')
+        : (l10n?.carOwner ?? 'مالك السيارة');
 
     return Column(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: Image.asset(
-            isProvider
+            isProvider || isDriver
                 ? 'assets/provider_banner.png'
                 : 'assets/owner_banner.png',
             width: artSize,
@@ -56,9 +69,7 @@ class LoginHeaderWidget extends StatelessWidget {
                   gradient: AppColors.orangeGradient,
                 ),
                 child: Icon(
-                  isProvider
-                      ? Icons.build_rounded
-                      : Icons.directions_car_rounded,
+                  roleIcon,
                   size: 54,
                   color: Colors.white,
                 ),
@@ -77,15 +88,13 @@ class LoginHeaderWidget extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isProvider ? Icons.build_rounded : Icons.directions_car_rounded,
+                roleIcon,
                 size: 17,
                 color: chipForeground,
               ),
               const SizedBox(width: 6),
               Text(
-                isProvider
-                    ? (l10n?.serviceProvider ?? 'مقدم الخدمة')
-                    : (l10n?.carOwner ?? 'مالك السيارة'),
+                chipLabel,
                 style: TextStyle(
                   fontFamily: isArabic ? 'Cairo' : 'Poppins',
                   fontSize: 12,

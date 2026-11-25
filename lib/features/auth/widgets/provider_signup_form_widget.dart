@@ -20,7 +20,7 @@ import 'provider_signup/provider_business_section.dart';
 import 'provider_signup/provider_personal_section.dart';
 import 'provider_signup/provider_security_section.dart';
 import 'provider_signup/provider_signup_controllers.dart';
-import 'provider_signup/provider_vehicle_section.dart';
+import 'provider_signup/provider_work_mode_section.dart';
 
 class ProviderSignupFormWidget extends StatefulWidget {
   const ProviderSignupFormWidget({super.key});
@@ -36,7 +36,11 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
 
   List<String> _selectedSpecializations = ['crane'];
   String _supportScope = 'both'; // 'emergency', 'on_site', 'both'
-  bool _hasServiceVehicle = false;
+  String _orgType = 'individual'; // 'individual' أو 'company'
+
+  /// إقرار طريقة العمل للمزوّد الفردي: own_vehicle | rental | workshop_only.
+  /// null = لم يُجب بعد، والتسجيل لا يمضي بدون إقرار.
+  String? _workMode;
   VehicleSelection? _serviceVehicle;
   bool _agreedToTerms = false;
   bool _isLoading = false;
@@ -174,18 +178,34 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
 
     final l10n = AppLocalizations.of(context);
 
-    if (_hasServiceVehicle && _serviceVehicle == null) {
+    if (_orgType == 'individual' && _workMode == null) {
       AppMessenger.showToast(
         context,
-        l10n?.providerServiceVehicleRequired ??
-            'اختر سيارة الخدمة أو أطفئ خيار «لدي سيارة»',
+        l10n?.providerWorkModeRequired ??
+            'حدد طريقة عملك الأول عشان نكمل التسجيل.',
         background: AppColors.error,
       );
       return;
     }
 
+    if (_workMode == ProviderWorkModeSection.ownVehicle &&
+        _serviceVehicle == null) {
+      AppMessenger.showToast(
+        context,
+        l10n?.providerServiceVehicleRequired ??
+            'اختر عربية الخدمة من المكتبة، أو غيّر طريقة عملك.',
+        background: AppColors.error,
+      );
+      return;
+    }
+
+    // «ورشة بدون عربية» مقفولة على الخدمة من الموقع، فلا طلبات طوارئ.
+    final effectiveScope = _workMode == ProviderWorkModeSection.workshopOnly
+        ? 'on_site'
+        : _supportScope;
+
     // الورشة تُعرض على خريطة الخدمات بموقعها — مزوّد الطوارئ وحده بلا موقع ثابت.
-    if (_supportScope != 'emergency' && _workplace == null) {
+    if (effectiveScope != 'emergency' && _workplace == null) {
       AppMessenger.showToast(
         context,
         l10n?.providerWorkplaceRequired ??
@@ -222,13 +242,15 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
 
     // اختيار السيارة من المكتبة يُختزل إلى نفس مفاتيح metadata القديمة
     // (has_vehicle / vehicle_*) كي لا يتغيّر مُشغّل handle_new_user.
-    final vehicle = _hasServiceVehicle ? _serviceVehicle : null;
+    final vehicle = _workMode == ProviderWorkModeSection.ownVehicle
+        ? _serviceVehicle
+        : null;
 
     // التسجيل لا يملك جلسة بعد؛ نحفظ موقع الورشة محلياً وتطبّقه لوحة المزوّد
     // عبر `set_provider_workplace` أول فتح لها بنفس الرقم. مزوّد الطوارئ وحده
     // لا يُحفظ له شيء حتى لا يُطبَّق موقع قديم لو غيّر نطاقه لاحقاً.
     final workplace = _workplace;
-    if (workplace != null && _supportScope != 'emergency') {
+    if (workplace != null && effectiveScope != 'emergency') {
       PendingWorkplaceStore.instance.save(
         phone: normalizedPhone,
         latitude: workplace.latitude,
@@ -249,11 +271,16 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
       ),
       workshopName: _controllers.workshop.text.trim(),
       address: _controllers.address.text.trim(),
-      latitude: _latitude,
-      longitude: _longitude,
-      supportScope: _supportScope,
-      hasVehicle: _hasServiceVehicle,
-      vehicleSpecs: _hasServiceVehicle
+      // الخادم يرفض مزوّدًا بلا إحداثيات؛ اختيار الورشة من الخريطة يُحفظ في
+      // `_workplace` وحده (بدأب زر «موقعي» منفصل)، فيلزم تمريره هنا.
+      latitude: workplace?.latitude ?? _latitude,
+      longitude: workplace?.longitude ?? _longitude,
+      supportScope: effectiveScope,
+      hasVehicle: _orgType == 'company'
+          ? false
+          : _workMode == ProviderWorkModeSection.ownVehicle,
+      workMode: _orgType == 'company' ? null : _workMode,
+      vehicleSpecs: vehicle != null
           ? _controllers.vehicleSpecs.text.trim()
           : null,
       vehicleMake: vehicle?.brand.nameAr,
@@ -264,6 +291,10 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
           : vehicle.plateNumber,
       vehicleColor: vehicle?.color?.nameAr,
       specializations: List<String>.from(_selectedSpecializations),
+      orgType: _orgType,
+      commercialRegNo: _orgType == 'company'
+          ? _controllers.commercialReg.text.trim()
+          : null,
     );
   }
 
@@ -309,22 +340,46 @@ class _ProviderSignupFormWidgetState extends State<ProviderSignupFormWidget> {
                 workplace: _workplace,
                 onPickWorkplace: _pickWorkplace,
                 onPickCurrentLocation: _pickCurrentLocation,
-              ),
-              const SizedBox(height: 16),
-              ProviderVehicleSection(
-                controllers: _controllers,
-                isArabic: isArabic,
-                isDark: isDark,
-                hasVehicle: _hasServiceVehicle,
-                selection: _serviceVehicle,
-                onHasVehicleChanged: (val) {
+                orgType: _orgType,
+                onOrgTypeChanged: (value) {
                   setState(() {
-                    _hasServiceVehicle = val;
-                    if (!val) _serviceVehicle = null;
+                    _orgType = value;
+                    // مركبات المؤسسة تُدار من لوحة الوحدات، لا من حساب المالك.
+                    if (value == 'company') {
+                      _workMode = null;
+                      _serviceVehicle = null;
+                      _supportScope = 'both';
+                    }
                   });
                 },
-                onPickVehicle: _pickVehicle,
               ),
+              // المؤسسة لا تربط سيارة بحسابها: كل وحدة تحمل مركبتها من لوحة
+              // المؤسسة، والخادم يفرض has_vehicle=false لحسابات المؤسسات.
+              if (_orgType != 'company') ...[
+                const SizedBox(height: 16),
+                ProviderWorkModeSection(
+                  controllers: _controllers,
+                  isArabic: isArabic,
+                  isDark: isDark,
+                  workMode: _workMode,
+                  selection: _serviceVehicle,
+                  onWorkModeChanged: (value) {
+                    setState(() {
+                      _workMode = value;
+                      if (value == ProviderWorkModeSection.workshopOnly) {
+                        _supportScope = 'on_site';
+                      }
+                      if (value != ProviderWorkModeSection.ownVehicle) {
+                        _serviceVehicle = null;
+                      }
+                    });
+                  },
+                  onPickVehicle: _pickVehicle,
+                ),
+              ] else ...[
+                const SizedBox(height: 16),
+                ProviderOrgUnitsNotice(isArabic: isArabic, isDark: isDark),
+              ],
               const SizedBox(height: 16),
               ProviderSecuritySection(
                 controllers: _controllers,

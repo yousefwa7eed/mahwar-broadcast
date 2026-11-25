@@ -64,6 +64,20 @@ void main() {
     );
   });
 
+  test('422 user_already_exists من GoTrue يعني أن رقم الهاتف مسجّل', () {
+    expect(
+      mapSignupError('User already registered', null),
+      'رقم الهاتف مسجّل بالفعل',
+    );
+    expect(
+      mapSignupError(
+        '{"code":"user_already_exists","message":"User already registered"}',
+        null,
+      ),
+      'رقم الهاتف مسجّل بالفعل',
+    );
+  });
+
   test('ACCOUNT_EXISTS_AS:car_owner يوجّه لصفحة دخول العميل', () {
     expect(
       mapSignupError('ACCOUNT_EXISTS_AS:car_owner', null),

@@ -12,9 +12,11 @@ import '../../core/auth/home_route.dart';
 import '../../core/auth/install_login_store.dart';
 import '../../core/auth/phone_utils.dart';
 import '../../core/auth/profile_cubit.dart';
+import '../../core/auth/provider_onboarding_store.dart';
 import '../../core/auth/role_gate.dart';
 import '../../core/auth/terms_acceptance_store.dart';
 import '../../core/models/notification_model.dart';
+import '../../core/models/provider_details.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
@@ -22,6 +24,9 @@ import '../../features/auth/otp_screen.dart';
 import '../../features/auth/set_new_password_screen.dart';
 import '../../features/auth/signup_owner_screen.dart';
 import '../../features/auth/signup_provider_screen.dart';
+import '../../features/auth/signup_driver_screen.dart';
+import '../../features/driver_home/driver_home_screen.dart';
+import '../../features/org_dashboard/org_dashboard_screen.dart';
 import '../../features/account_status/account_frozen_screen.dart';
 import '../../features/splash_onboarding/onboarding_screen.dart';
 import '../../features/select_user_type/select_user_type_screen.dart';
@@ -43,11 +48,11 @@ import '../../features/provider_profile/provider_public_profile_screen.dart';
 import '../../features/provider_profile/provider_qr_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/notifications/notification_detail_screen.dart';
+import '../../features/notifications/device_login_details_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/edit_personal_info_screen.dart';
-import '../../features/profile/edit_workshop_screen.dart';
-import '../../features/profile/edit_specializations_screen.dart';
 import '../../features/profile/working_hours_screen.dart';
+import '../../features/provider_onboarding/provider_onboarding_screen.dart';
 import '../../features/profile/manage_cars_screen.dart';
 import '../../features/profile/change_password_screen.dart';
 import '../../features/profile/avatar_picker_screen.dart';
@@ -94,6 +99,7 @@ const List<String> gateScreenPaths = <String>[
   '/terms-acceptance',
   '/location-required',
   '/account-frozen',
+  '/provider-onboarding',
   '/terms',
   '/privacy',
   '/standards',
@@ -217,6 +223,38 @@ Future<String?> frozenAccountRedirect(
   return null;
 }
 
+/// الإعداد الأولي للمزوّد: تسجيل مزوّد جديد يضع علامة محلية `pending`
+/// ([ProviderOnboardingStore]) بعد ربط الهاتف، فيُحوَّل من `/home/provider`
+/// إلى صفحة الإعداد (ساعات العمل ثم مراجعة البيانات). القيمة الغائبة تعني
+/// «مكتمل»، فالمزوّدون الحاليون لا يتأثرون. البوابة تقتصر على رئيسية المزوّد
+/// لمنع حلقات التحويل مع بقية البوابات.
+Future<String?> providerOnboardingRedirect(
+  AuthCubit cubit,
+  GoRouterState state,
+) async {
+  if (state.matchedLocation != AppRole.provider.homeRoute) return null;
+  if (!cubit.hasSession) return null;
+
+  final userId = cubit.currentUserId;
+  if (userId == null) return null;
+  // الفحص المحلي أولًا (بلا شبكة): الأغلبية بلا علامة pending.
+  if (!await ProviderOnboardingStore.instance.isPending(userId)) return null;
+
+  // بعد التسجيل مباشرة يكون الدور غير محسوم في الذاكرة؛ نحلّه من الخادم حتى
+  // لا يفوت الإعداد الأولي قبل أن يصل حارس الدور إلى نفس النتيجة.
+  var role = cubit.cachedRole;
+  if (role == null) {
+    try {
+      role = await cubit.resolveCurrentRole();
+    } catch (_) {
+      role = null;
+    }
+  }
+  if (role != AppRole.provider.dbValue) return null;
+
+  return '/provider-onboarding';
+}
+
 /// البوابة الموحّدة للتوجيه: بوابة توثيق الهاتف أولًا، ثم حارس الدور على
 /// مسارات الرئيسية. حارس الدور يمنع بقاء جلسة دور داخل رئيسية الدور الآخر
 /// (تبديل حسابات على نفس الجهاز / مسار قديم مدفوع) بإعادة التوجيه إلى رئيسية
@@ -245,6 +283,9 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
   final frozenRedirect = await frozenAccountRedirect(cubit, profileCubit, state);
   if (frozenRedirect != null) return frozenRedirect;
 
+  final onboardingRedirect = await providerOnboardingRedirect(cubit, state);
+  if (onboardingRedirect != null) return onboardingRedirect;
+
   // بوابة الموقع: بعد تسجيل الدخول لا يُستخدم التطبيق وخدمة الموقع مطفأة أو
   // إذنها مرفوض (صفحات الدخول/القانوني وشاشات البوابات مستثناة). الحالة مخزّنة
   // من فحص دوري فلا يُنتظر فحص صلاحية داخل التوجيه.
@@ -269,7 +310,8 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
 
   final path = state.matchedLocation;
   if (path != AppRole.carOwner.homeRoute &&
-      path != AppRole.provider.homeRoute) {
+      path != AppRole.provider.homeRoute &&
+      path != AppRole.driver.homeRoute) {
     return null;
   }
 
@@ -360,6 +402,9 @@ final GoRouter appRouter = GoRouter(
         if (role == AppRole.provider) {
           return const SignupProviderScreen();
         }
+        if (role == AppRole.driver) {
+          return const SignupDriverScreen();
+        }
         return const SignupOwnerScreen();
       },
     ),
@@ -372,7 +417,10 @@ final GoRouter appRouter = GoRouter(
           : null,
       builder: (context, state) {
         final role = AppRole.tryParse(state.uri.queryParameters['role'])!;
-        return ForgotPasswordScreen(role: role.dbValue);
+        return ForgotPasswordScreen(
+          role: role.dbValue,
+          initialPhone: state.uri.queryParameters['phone'],
+        );
       },
     ),
     GoRoute(
@@ -405,6 +453,23 @@ final GoRouter appRouter = GoRouter(
       path: '/home/provider',
       name: 'home-provider',
       builder: (context, state) => const ProviderHomeScreen(),
+    ),
+    GoRoute(
+      path: '/provider-onboarding',
+      name: 'provider-onboarding',
+      pageBuilder: (context, state) =>
+          smoothPage(state, const ProviderOnboardingScreen()),
+    ),
+    GoRoute(
+      path: '/org',
+      name: 'org-dashboard',
+      pageBuilder: (context, state) =>
+          smoothPage(state, const OrgDashboardScreen()),
+    ),
+    GoRoute(
+      path: '/home/driver',
+      name: 'home-driver',
+      pageBuilder: (context, state) => smoothPage(state, const DriverHomeScreen()),
     ),
     GoRoute(
       path: '/request/create',
@@ -448,7 +513,16 @@ final GoRouter appRouter = GoRouter(
       name: 'request-provider-details',
       pageBuilder: (context, state) {
         final providerId = state.uri.queryParameters['providerId'] ?? '';
-        return smoothPage(state, ProviderDetailsScreen(providerId: providerId));
+        // القائمة/الخريطة تملك بيانات المزوّد كاملة من استعلامها الأخير،
+        // فنمررها لتُرسم الشاشة فورًا ثم يُحدَّث السعر/الحالة في الخلفية.
+        final extra = state.extra;
+        return smoothPage(
+          state,
+          ProviderDetailsScreen(
+            providerId: providerId,
+            initialProvider: extra is ProviderDetails ? extra : null,
+          ),
+        );
       },
     ),
     GoRoute(
@@ -515,6 +589,20 @@ final GoRouter appRouter = GoRouter(
           smoothPage(state, const NotificationsScreen()),
     ),
     GoRoute(
+      path: '/notifications/device-login',
+      name: 'device-login-details',
+      redirect: (context, state) =>
+          (state.uri.queryParameters['id'] ?? '').isEmpty
+          ? '/notifications'
+          : null,
+      pageBuilder: (context, state) => smoothPage(
+        state,
+        DeviceLoginDetailsScreen(
+          notificationId: state.uri.queryParameters['id']!,
+        ),
+      ),
+    ),
+    GoRoute(
       path: '/notification/detail',
       name: 'notification-detail',
       pageBuilder: (context, state) {
@@ -560,11 +648,6 @@ final GoRouter appRouter = GoRouter(
           smoothPage(state, const ChangePasswordScreen()),
     ),
     GoRoute(
-      path: '/provider/workshop',
-      name: 'provider-workshop',
-      builder: (context, state) => const EditWorkshopScreen(),
-    ),
-    GoRoute(
       path: '/provider/profile',
       name: 'provider-public-profile',
       pageBuilder: (context, state) {
@@ -582,11 +665,6 @@ final GoRouter appRouter = GoRouter(
         final providerId = state.uri.queryParameters['providerId'] ?? '';
         return ProviderQrScreen(providerId: providerId);
       },
-    ),
-    GoRoute(
-      path: '/provider/specialties',
-      name: 'provider-specialties',
-      builder: (context, state) => const EditSpecializationsScreen(),
     ),
     GoRoute(
       path: '/provider/schedule',

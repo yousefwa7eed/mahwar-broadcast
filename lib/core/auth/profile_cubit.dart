@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -142,6 +143,12 @@ class ProfileCubit extends Cubit<ProfileState> {
   /// يبقى المستمع حيًّا بعد إغلاق الـ cubit (تسريب/أحداث مكررة).
   StreamSubscription<AuthState>? _authSub;
 
+  /// اشتراك حي على صف البروفايل نفسه: تعديل الاسم/الصورة/الرقم أو التجميد من
+  /// جهاز آخر ينعكس هنا فوراً بدل انتظار إعادة فتح الشاشات أو تشغيل التطبيق.
+  RealtimeChannel? _profileChannel;
+  String? _profileChannelUserId;
+  Timer? _profileReloadDebounce;
+
   ProfileCubit() : super(const ProfileInitial()) {
     _listenToAuthChanges();
   }
@@ -149,28 +156,80 @@ class ProfileCubit extends Cubit<ProfileState> {
   void _listenToAuthChanges() {
     _authSub = _client.auth.onAuthStateChange.listen((authState) {
       final event = authState.event;
-      if (event == AuthChangeEvent.signedIn) {
+      if (event == AuthChangeEvent.signedIn ||
+          event == AuthChangeEvent.initialSession) {
         loadProfile();
       } else if (event == AuthChangeEvent.signedOut) {
+        _teardownProfileChannel();
         emit(const ProfileInitial());
       }
     });
   }
 
-  /// يلغي الاشتراك في تدفق المصادقة قبل إغلاق الـ cubit.
+  /// يفتح قناة Realtime على صف المستخدم وحده (RLS تسمح بصفّه فقط). التعديلات
+  /// المتتابعة تُجمَّع في جلب واحد بعد هدوء قصير.
+  void _ensureProfileChannel(String userId) {
+    if (_profileChannel != null && _profileChannelUserId == userId) return;
+    _teardownProfileChannel();
+    _profileChannelUserId = userId;
+    try {
+      _profileChannel = _client
+          .channel('profile-self-$userId')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'profiles',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'id',
+              value: userId,
+            ),
+            callback: (_) {
+              _profileReloadDebounce?.cancel();
+              _profileReloadDebounce = Timer(
+                const Duration(milliseconds: 350),
+                () => unawaited(loadProfile(silent: true)),
+              );
+            },
+          )
+          .subscribe();
+    } catch (e) {
+      // بيئات بلا Realtime (اختبارات): نكمل بالجلب اليدوي فقط.
+      debugPrint('[ProfileCubit] realtime subscribe failed: $e');
+      _profileChannel = null;
+      _profileChannelUserId = null;
+    }
+  }
+
+  void _teardownProfileChannel() {
+    _profileReloadDebounce?.cancel();
+    _profileReloadDebounce = null;
+    try {
+      _profileChannel?.unsubscribe();
+    } catch (_) {}
+    _profileChannel = null;
+    _profileChannelUserId = null;
+  }
+
+  /// يلغي الاشتراكات قبل إغلاق الـ cubit.
   @override
   Future<void> close() async {
     await _authSub?.cancel();
     _authSub = null;
+    _teardownProfileChannel();
     return super.close();
   }
 
-  Future<void> loadProfile() async {
+  /// [silent] تحديث خلفي مردّه حدث Realtime: فشل الشبكة فيه لا يقلب الواجهة
+  /// لحالة خطأ، بل يُبقي آخر بروفايل معروف حتى تُنجح المحاولة التالية.
+  Future<void> loadProfile({bool silent = false}) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
       emit(const ProfileInitial());
       return;
     }
+
+    _ensureProfileChannel(userId);
 
     try {
       final response = await _client
@@ -203,10 +262,12 @@ class ProfileCubit extends Cubit<ProfileState> {
       AvatarConfig.warmUp(profile.avatarUrl);
       unawaited(_rememberLastAccount(profile));
     } on TimeoutException {
+      if (silent) return;
       // مهلة أمان: لا نبقى على شاشة هيكل شيمر بلا نهاية — نتحول لخطأ
       // يُعرض مع زر إعادة المحاولة.
       emit(const ProfileError('profile_load_timeout'));
     } catch (e) {
+      if (silent) return;
       emit(ProfileError(e.toString()));
     }
   }

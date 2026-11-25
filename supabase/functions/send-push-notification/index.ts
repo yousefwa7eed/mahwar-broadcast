@@ -220,11 +220,26 @@ Deno.serve(async (req: Request) => {
     );
   }
 
+  // إشعار «تسجيل دخول من جهاز جديد» يحمل في metadata معرّف الجهاز الذي سجّل.
+  // الدفع موجّه لبقية أجهزة الحساب فقط: الجهاز الذي أنشأ الحدث هو نفسه الجهاز
+  // الذي في يد المستخدم الآن، ولا معنى أن يرنّ عليه إشعار عن دخوله هو.
+  const notifMeta = (notif.metadata ?? {}) as Record<string, unknown>;
+  const registeringDeviceId =
+    typeof notifMeta["device_id"] === "string"
+      ? (notifMeta["device_id"] as string).trim()
+      : "";
+
   // صفوف قديمة (device_id سابق أو محو تخزين) قد تحمل نفس التوكن، فنزيل
   // التكرار حتى لا يصل الإشعار مرتين إلى الجهاز نفسه.
+  const tokenRowsForSend =
+    notif.type === "new_device_login" && registeringDeviceId
+      ? (tokenRows ?? []).filter(
+          (row) => String(row.device_id ?? "") !== registeringDeviceId,
+        )
+      : (tokenRows ?? []);
   const fcmTokens = [
     ...new Set(
-      (tokenRows ?? [])
+      tokenRowsForSend
         .map((row) => String(row.token ?? "").trim())
         .filter((t) => t.length > 0),
     ),
@@ -372,6 +387,9 @@ Deno.serve(async (req: Request) => {
       priority: "HIGH",
       notification: {
         channel_id: channelId,
+        // أيقونة شريط الحالة الأحادية (أبيض/شفاف). بلا هذا الحقل يستخدم
+        // أندرويد الحديث أيقونة التطبيق الملوّنة فتظهر كمربع أبيض/BW مشوّه.
+        icon: "ic_stat_mahwar",
         ...(isAlarmPush
           ? { sound: "default", notification_priority: "PRIORITY_MAX" }
           : {}),
@@ -379,10 +397,18 @@ Deno.serve(async (req: Request) => {
     },
   };
   if (isAlarmPush) {
+    // منبّه عمره دقائق لا أسابيع: لو ظل الجهاز بلا اتصال فلن يرنّ منبّه
+    // «طلب جديد» لطلب انتهى/انتهت مهلته عند أول عودة للشبكة.
+    // FCM HTTP v1 لا يقبل ttl في جذر message (يرفض الطلب كله 400) — مكانه
+    // android.ttl كثوانٍ نصية، ولـ iOS apns-expiration في الهيدرز.
+    (base.android as Record<string, unknown>).ttl = "300";
     // iOS: الصوت يُشغّل مع كل إعادة إرسال (تطبيق مغلق/خلفية)، والأولوية 10
     // تسلّمه فورًا. لا نستخدم time-sensitive: تحتاج entitlement غير موجود.
     base.apns = {
-      headers: { "apns-priority": "10" },
+      headers: {
+        "apns-priority": "10",
+        "apns-expiration": String(Math.floor(Date.now() / 1000) + 300),
+      },
       payload: { aps: { sound: "default" } },
     };
   }

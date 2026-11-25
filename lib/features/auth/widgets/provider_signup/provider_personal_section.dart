@@ -5,17 +5,22 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'provider_signup_controllers.dart';
 import 'signup_form_style.dart';
+import '../unique_identity_field.dart';
 
 class ProviderPersonalSection extends StatelessWidget {
   final ProviderSignupControllers controllers;
   final bool isArabic;
   final bool isDark;
 
+  /// نسخة السائق: نفس الحقول، بعنوان الاسم وملاحظة الرقم القومي المناسبة له.
+  final bool isDriver;
+
   const ProviderPersonalSection({
     super.key,
     required this.controllers,
     required this.isArabic,
     required this.isDark,
+    this.isDriver = false,
   });
 
   @override
@@ -33,8 +38,11 @@ class ProviderPersonalSection extends StatelessWidget {
           keyboardType: TextInputType.name,
           decoration: signupInputDecoration(
             label:
-                l10n?.fullName ??
-                (isArabic ? 'الاسم رباعي (المسئول)' : 'Full Name'),
+                isDriver
+                    ? (l10n?.driverSignupNameLabel ??
+                        (isArabic ? 'الاسم رباعي (السائق)' : 'Full Name (Driver)'))
+                    : (l10n?.fullName ??
+                        (isArabic ? 'الاسم رباعي (المسئول)' : 'Full Name')),
             icon: Icons.person_rounded,
             isDark: isDark,
           ),
@@ -50,8 +58,9 @@ class ProviderPersonalSection extends StatelessWidget {
           },
         ),
         const SizedBox(height: 14),
-        TextFormField(
+        UniqueIdentityField(
           controller: controllers.phone,
+          kind: SignupIdentityKind.phone,
           keyboardType: TextInputType.phone,
           textDirection: TextDirection.ltr,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -75,8 +84,9 @@ class ProviderPersonalSection extends StatelessWidget {
           },
         ),
         const SizedBox(height: 14),
-        TextFormField(
+        UniqueIdentityField(
           controller: controllers.nationalId,
+          kind: SignupIdentityKind.nationalId,
           keyboardType: TextInputType.number,
           textDirection: TextDirection.ltr,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -87,8 +97,11 @@ class ProviderPersonalSection extends StatelessWidget {
             hintText:
                 l10n?.providerNationalIdHint ?? '14 رقم قومي مدون في البطاقة',
             helperText:
-                l10n?.providerNationalIdHelper ??
-                'إجباري لمزودي الخدمة لتوثيق الحساب والأمان',
+                isDriver
+                    ? (l10n?.driverSignupNationalIdHelper ??
+                        'إجباري للسائقين لتوثيق الحساب والأمان')
+                    : (l10n?.providerNationalIdHelper ??
+                        'إجباري لمزودي الخدمة لتوثيق الحساب والأمان'),
             helperColor: AppColors.orangePrimary,
             icon: Icons.badge_outlined,
             isDark: isDark,

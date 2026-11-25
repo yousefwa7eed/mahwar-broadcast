@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/auth/profile_cubit.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/services/location_service.dart';
 import '../../core/utils/distance_format.dart';
@@ -15,6 +17,9 @@ import '../../core/utils/map_camera_flyer.dart';
 import '../../core/utils/map_launcher.dart';
 import '../../core/widgets/osm_tile_layer.dart';
 import '../../l10n/app_localizations.dart';
+import 'provider_map_appearance.dart';
+import 'widgets/provider_map_pin.dart';
+import 'widgets/provider_map_settings_sheet.dart';
 import 'widgets/provider_map_sheet.dart';
 import '../provider_selection/map_providers_params.dart';
 import '../../core/services/app_messenger.dart';
@@ -37,6 +42,10 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final SupabaseClient _client = Supabase.instance.client;
   final MapController _mapController = MapController();
+
+  /// صاحب الحساب: ورشته تظهر على الخريطة أيضاً (كي يجد نفسه بين من يعملون
+  /// حوله)، لكنها تُعرض باسم «ورشتك» وتفتح ملفه العام بدل شاشة العميل.
+  String? get _myUserId => _client.auth.currentUser?.id;
   late final MapCameraFlyer _flyer;
 
   List<ProviderDetails> _providers = const [];
@@ -50,6 +59,10 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
   bool _showList = false;
   String? _error;
   StreamSubscription<Position>? _watch;
+
+  /// بروز علامة المزوّد المحفوظ محليًا — يُستخدم في معاينة شاشة الإعدادات
+  /// فقط، ولا يُرسل للخادم ولا يغيّر شكل العلامات عند أي عميل.
+  MapPinProminence _prominence = MapPinProminence.balanced;
 
   @override
   void initState() {
@@ -68,8 +81,27 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
     // وقراءة وراثة السياق قبل اكتمال initState ترمي استثناءً يُترك الشاشة
     // عالقة على دوّار التحميل (الاستثناء يقع قبل try فلا يُطفأ `_isLoading`).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _load();
+      if (mounted) {
+        _load();
+        unawaited(_loadProminence());
+      }
     });
+  }
+
+  Future<void> _loadProminence() async {
+    final value = await ProviderMapAppearanceStore.read();
+    if (mounted) setState(() => _prominence = value);
+  }
+
+  Future<void> _openMapSettings() {
+    return showProviderMapSettingsSheet(
+      context,
+      initialProminence: _prominence,
+      onProminenceChanged: (value) {
+        if (mounted) setState(() => _prominence = value);
+        unawaited(ProviderMapAppearanceStore.write(value));
+      },
+    );
   }
 
   @override
@@ -326,6 +358,13 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
+    // زر إعدادات الخريطة للمزوّد فقط: نسبة ظهوره وبروز علامته — إعدادات
+    // محلية لا تغيّر ما يراه العميل.
+    final isProvider = context.select<ProfileCubit, bool>(
+      (cubit) =>
+          cubit.state is ProfileLoaded &&
+          (cubit.state as ProfileLoaded).profile.role == 'provider',
+    );
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -350,6 +389,18 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
         ),
         centerTitle: true,
         actions: [
+          if (isProvider)
+            IconButton(
+              tooltip:
+                  l10n?.providerMapSettingsTooltip ?? 'إعدادات الخريطة',
+              icon: Icon(
+                Icons.tune_rounded,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+              onPressed: _openMapSettings,
+            ),
           IconButton(
             tooltip: _showList
                 ? (l10n?.providersMapMapView ?? 'خريطة')
@@ -568,48 +619,20 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                   ..._providers.map(
                     (p) => Marker(
                       point: LatLng(p.latitude, p.longitude),
-                      width: 56,
-                      height: 62,
-                      child: GestureDetector(
+                      width: 124,
+                      height: 88,
+                      child: ProviderMapPin(
+                        label: p.providerId == _myUserId
+                            ? (l10n?.providersMapSelfWorkshop ?? 'ورشتك')
+                            : (p.workshopName.isNotEmpty
+                                  ? p.workshopName
+                                  : p.fullName),
+                        avatarId: p.avatarId,
+                        avatarUrl: p.avatarUrl,
+                        services: p.services,
+                        isOnline: p.isOnline,
+                        isBusy: p.isBusy,
                         onTap: () => _showProviderSheet(p),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                color: isDark ? AppColors.darkCard : Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.orangePrimary,
-                                  width: 2.5,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.18),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: ClipOval(
-                                child: SizedBox(
-                                  width: 43,
-                                  height: 43,
-                                  child: providerMapAvatarFace(p, size: 43),
-                                ),
-                              ),
-                            ),
-                            // نقطة الحالة: أخضر متاح، برتقالي مشغول بطلب، رمادي
-                            // غير متصل — تُقرأ من نظرة قبل فتح أي بطاقة.
-                            Positioned(
-                              right: 3,
-                              bottom: 5,
-                              child: _markerStatusDot(p),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ),
@@ -798,7 +821,11 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                         child: SizedBox(
                           width: 52,
                           height: 52,
-                          child: providerMapAvatarFace(p, size: 52),
+                          child: providerMapAvatarFace(
+                            avatarId: p.avatarId,
+                            avatarUrl: p.avatarUrl,
+                            size: 52,
+                          ),
                         ),
                       ),
                       Positioned(
@@ -956,14 +983,24 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
 
   /// بطاقة المزوّد (الملف/الاتجاهات) تعيش في `widgets/provider_map_sheet.dart`
   /// كي تُعرض وتُختبر وحدها؛ هنا نمرر البيانات والإجراءين فقط.
+  ///
+  /// ورشة صاحب الحساب له مسار مختلف: «عرض التفاصيل» شاشة عميل (فيها اتصال
+  /// وحظر)، فلا يصح أن تفتح على نفسه — تُفتح ملفه العام بدلاً منها.
   Future<void> _showProviderSheet(ProviderDetails p) {
+    final isSelf = p.providerId == _myUserId;
     return showProviderMapSheet(
       context,
       provider: p,
       serviceNames: _serviceNames,
+      isSelf: isSelf,
       onViewProfile: () async {
+        if (isSelf) {
+          await context.push<bool>('/provider/profile?providerId=${p.providerId}');
+          return;
+        }
         final blocked = await context.push<bool>(
           '/request/provider-details?providerId=${p.providerId}',
+          extra: p,
         );
         if (blocked == true && mounted) {
           await _load(silent: true);

@@ -122,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Color _accent(SurfacePalette palette) {
-    if (widget.role == 'provider') {
+    if (widget.role == 'provider' || widget.role == 'driver') {
       return Color.lerp(
         const Color(0xFF262626),
         const Color(0xFFD9D9D9),

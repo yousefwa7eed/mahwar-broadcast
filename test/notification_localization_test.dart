@@ -120,6 +120,13 @@ void main() {
       'The provider is moving but not towards your location. Call them, or cancel the order and choose another provider.',
     ],
     [
+      'new_device_login',
+      'دخول من جهاز جديد',
+      'تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.',
+      'New device sign-in',
+      'Your account was signed in from a new device. Orders are managed from the device that created them.',
+    ],
+    [
       'some_unknown_type',
       'إشعار جديد',
       'يوجد تحديث جديد لتطبيق محور',

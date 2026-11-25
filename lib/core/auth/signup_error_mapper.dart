@@ -36,6 +36,14 @@ const List<String> _knownCodes = [
   // New code raised after the role-locked migration: duplicate national ID,
   // without revealing the existing role and never echoing the submitted value.
   'NATIONAL_ID_EXISTS',
+  // Organization signup (provider accounts): org_type must be a known value and
+  // a company account requires its commercial registration number.
+  'INVALID_ORG_TYPE',
+  'MISSING_COMMERCIAL_REG',
+  // Declared work mode for individual providers: must be a known value, and
+  // "I own a service vehicle" must arrive with a brand and model.
+  'INVALID_WORK_MODE',
+  'WORK_MODE_REQUIRES_VEHICLE',
 ];
 
 // New (role-locked) format raised by the migration: "ACCOUNT_EXISTS_AS:<role>",
@@ -69,6 +77,16 @@ String mapSignupError(String rawMessage, AppLocalizations? l10n) {
       final mapped = _messageForCode(code, l10n);
       if (mapped != null) return mapped;
     }
+  }
+
+  // GoTrue's own 422 for the pseudo-email identity (`<phone>@mahwar.app`): the
+  // phone IS the account key, so "User already registered" means the phone is
+  // taken. Trigger-raised codes (NATIONAL_ID_EXISTS, ...) never reach the
+  // client — GoTrue normalizes them to a generic 500 "Database error saving
+  // new user" — so the signup forms pre-check those fields while typing.
+  if (message.contains('User already registered') ||
+      message.contains('user_already_exists')) {
+    return l10n?.signupDuplicatePhone ?? 'رقم الهاتف مسجّل بالفعل';
   }
 
   // Postgres unique violation (one of the canonical phone/national-id indexes)
@@ -116,6 +134,18 @@ String? _messageForCode(String code, AppLocalizations? l10n) {
     case 'DUPLICATE_NATIONAL_ID':
     case 'NATIONAL_ID_EXISTS':
       return l10n?.signupDuplicateNationalId ?? 'الرقم القومي مسجّل بالفعل';
+    case 'INVALID_ORG_TYPE':
+      return l10n?.signupInvalidOrgType ??
+          'نوع الحساب غير صالح. اختر فردي أو مؤسسة.';
+    case 'MISSING_COMMERCIAL_REG':
+      return l10n?.signupMissingCommercialReg ??
+          'أدخل رقم السجل التجاري للمؤسسة.';
+    case 'INVALID_WORK_MODE':
+      return l10n?.signupInvalidWorkMode ??
+          'طريقة العمل المختارة غير صحيحة. جرّب تختار تاني.';
+    case 'WORK_MODE_REQUIRES_VEHICLE':
+      return l10n?.signupWorkModeRequiresVehicle ??
+          'طريقة عمل «عندي عربية» بتحتاج تختار ماركة وموديل العربية.';
     default:
       return null;
   }

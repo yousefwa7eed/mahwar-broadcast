@@ -326,7 +326,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get providerServiceVehicleRequired =>
-      'اختر سيارة الخدمة أو أطفئ خيار «لدي سيارة»';
+      'اختر عربية الخدمة من المكتبة، أو غيّر طريقة عملك.';
 
   @override
   String get providerEnterPassword => 'يرجى إدخال كلمة المرور';
@@ -666,6 +666,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get createOrderStepLabel => 'الخطوة 1 من 2';
+
+  @override
+  String get chooseProviderStepLabel => 'الخطوة 2 من 2';
 
   @override
   String get createOrderHeaderSubtitle =>
@@ -2057,6 +2060,66 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providersMapZoomOut => 'تصغير';
 
   @override
+  String get providersMapSelfWorkshop => 'ورشتك';
+
+  @override
+  String get providerMapSettingsTooltip => 'إعدادات الخريطة';
+
+  @override
+  String get providerMapSettingsTitle => 'إعدادات الخريطة';
+
+  @override
+  String get providerMapSettingsSubtitle =>
+      'الإعدادات هنا على جهازك فقط، والعميل لسه شايف الشكل الأساسي. بروز إضافي وأنيميشن على الخريطة جاي ضمن باقة الظهور المدفوعة.';
+
+  @override
+  String get providerMapVisibilityTitle => 'نسبة ظهورك';
+
+  @override
+  String get providerMapVisibilityHint =>
+      'مؤشر مبني على بياناتك الحالية — كل ما كمّلت العناصر دي، زاد ظهورك للعملاء.';
+
+  @override
+  String get providerMapVisibilityFailed => 'تعذّر حساب نسبة الظهور';
+
+  @override
+  String get providerMapFactorOnline => 'حسابك متاح الآن';
+
+  @override
+  String get providerMapFactorWorkplace => 'موقع الورشة محدد';
+
+  @override
+  String get providerMapFactorAvatar => 'صورة شخصية';
+
+  @override
+  String get providerMapFactorServices => 'تخصصات مسجّلة';
+
+  @override
+  String get providerMapFactorRatings => 'تقييمات من العملاء';
+
+  @override
+  String get providerMapProminenceTitle => 'بروز علامتك';
+
+  @override
+  String get providerMapProminenceHint =>
+      'شكل علامتك على شاشتك — العميل مش شايف التعديل ده دلوقتي.';
+
+  @override
+  String get providerMapProminenceCalm => 'هادئ';
+
+  @override
+  String get providerMapProminenceBalanced => 'متوازن';
+
+  @override
+  String get providerMapProminenceBold => 'بارز';
+
+  @override
+  String get providerMapPreviewNote => 'معاينة على جهازك فقط';
+
+  @override
+  String get providerMapSettingsDone => 'تم';
+
+  @override
   String mapLoadFailed(String error) {
     return 'تعذّر تحميل بيانات الخريطة: $error';
   }
@@ -2479,6 +2542,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signupUniqueViolation => 'رقم الهاتف أو الرقم القومي مسجّل بالفعل';
+
+  @override
+  String get signupChecking => 'جارٍ التحقق…';
+
+  @override
+  String get signupPhoneAvailable => 'رقم الهاتف متاح للتسجيل';
+
+  @override
+  String get signupNationalIdAvailable => 'الرقم القومي متاح';
 
   @override
   String get signupAccountExistsCustomer =>
@@ -3058,6 +3130,46 @@ class AppLocalizationsAr extends AppLocalizations {
   String get weekdaySaturday => 'السبت';
 
   @override
+  String get saveChanges => 'حفظ التعديلات';
+
+  @override
+  String get workingHoursAtLeastOneDay =>
+      'افتح يوماً واحداً على الأقل حتى تظهر ورشتك في القوائم';
+
+  @override
+  String get myWorkshop => 'ورشتي';
+
+  @override
+  String get reviewYourData => 'مراجعة بياناتك';
+
+  @override
+  String get profileReviewHint =>
+      'راجع بياناتك كما هي الآن. إن كان كل شيء صحيحًا أكّد للمتابعة — يمكنك تعديل بياناتك في أي وقت من الإعدادات';
+
+  @override
+  String get myPersonalData => 'بياناتي';
+
+  @override
+  String get confirmProfileData => 'البيانات صحيحة — ابدأ';
+
+  @override
+  String get nextStep => 'التالي';
+
+  @override
+  String onboardingStepOf(int step) {
+    return 'الخطوة $step من 2';
+  }
+
+  @override
+  String get dataLoadFailed => 'تعذر تحميل بياناتك';
+
+  @override
+  String get notSet => '—';
+
+  @override
+  String get noSpecializationsSelected => 'لم تُحدَّد تخصصات';
+
+  @override
   String get welcomeToMahwar => 'أهلاً بك في محور';
 
   @override
@@ -3616,6 +3728,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get providerPublicProfileTitle => 'ملف المزوّد';
 
   @override
+  String get providerMyProfileTitle => 'ملفي الحالي';
+
+  @override
   String get openProviderProfileAction => 'عرض ملف المزوّد';
 
   @override
@@ -3659,6 +3774,78 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get providerQrScanHint => 'امسح الرمز لعرض ملف الورشة والتقييمات';
+
+  @override
+  String get providerActivityStatusTitle => 'حالة النشاط';
+
+  @override
+  String get providerOrdersEmptyHint =>
+      'فعّل حالتك على «متاح» وحدّد مواعيد عملك وموقع ورشتك، والطلبات القريبة هتوصل على طول.';
+
+  @override
+  String get providerMapPreviewHint => 'شوف المزوّدين حواليك';
+
+  @override
+  String get providerReviewsEmptyAdviceTitle => 'خلي العملاء يلاقوك';
+
+  @override
+  String get providerReviewsEmptyAdviceBody =>
+      'كمّل أول طلب واطلب من العميل يقيّمك. التقييمات والتعليقات هي اللي بتخلي العميل الجديد يختارك.';
+
+  @override
+  String get providerReviewsLoadFailed => 'تعذّر تحميل التقييمات';
+
+  @override
+  String get providerHowToReceiveTitle => 'إزاي تستقبل الطلبات؟';
+
+  @override
+  String get providerHowToReceiveStep1Title => 'خلّيك متاح';
+
+  @override
+  String get providerHowToReceiveStep1Body =>
+      'شغّل مفتاح النشاط عشان الطلبات القريبة توصلك في نفس اللحظة.';
+
+  @override
+  String get providerHowToReceiveStep2Title => 'كمّل بياناتك';
+
+  @override
+  String get providerHowToReceiveStep2Body =>
+      'موقع ورشتك ومواعيد العمل وتخصصاتك بيساعدوا العملاء يلاقوك ويختاروك.';
+
+  @override
+  String get providerHowToReceiveStep3Title => 'رد بسرعة وكمّل';
+
+  @override
+  String get providerHowToReceiveStep3Body =>
+      'الوصول في الوقت والرد السريع بيكسبوك تقييمات، والتقييمات بتجيب زباين.';
+
+  @override
+  String get providerTourActivityTitle => 'حالة النشاط';
+
+  @override
+  String get providerTourActivityBody =>
+      'المفتاح ده بيحدد إذا كنت جاهز تستقبل طلبات دلوقتي ولا لأ. خليه متاح في أوقات شغلك.';
+
+  @override
+  String get providerTourOrdersTitle => 'طلباتك الحالية';
+
+  @override
+  String get providerTourOrdersBody =>
+      'أي طلب جديد توصلك هنا أول ما يوصلك، وتتابع حالته لحد الإتمام.';
+
+  @override
+  String get providerTourMapTitle => 'المزوّدين حواليك';
+
+  @override
+  String get providerTourMapBody =>
+      'شوف مين شغال في منطقتك — كل ما كنت أسرع وأقرب، كل ما فرصك أكتر.';
+
+  @override
+  String get providerTourReviewsTitle => 'تقييماتك وتعليقات العملاء';
+
+  @override
+  String get providerTourReviewsBody =>
+      'هنا بتشوف تقييمك وآراء العملاء. التقييم الحلو هو أقوى إعلان ليك.';
 
   @override
   String get supportInboxSubtitle =>
@@ -4219,6 +4406,32 @@ class AppLocalizationsAr extends AppLocalizations {
       'لديك طلبان نشطان بالفعل — تابع أحدهما قبل إرسال طلب جديد.';
 
   @override
+  String get activeOrderBusyTitle => 'عندك طلب شغّال دلوقتي';
+
+  @override
+  String get activeOrderBusyBody =>
+      'فيه طلب نشط على الحساب ده. تابع الطلب الحالي، أو ابدأ طلب جديد لو المشكلة في عربية تانية.';
+
+  @override
+  String get activeOrderBusyFollow => 'متابعة الطلب';
+
+  @override
+  String get activeOrderBusyProceed => 'طلب جديد';
+
+  @override
+  String get activeOrderSameVehicleTitle => 'العربية دي عليها طلب نشط';
+
+  @override
+  String get activeOrderSameVehicleBody =>
+      'ما ينفعش يتبعت لنفس العربية طلبين في نفس الوقت — تابع الطلب الشغّال لحد ما يخلص.';
+
+  @override
+  String get activeOrderLimitTitle => 'وصلت لحد الطلبات النشطة';
+
+  @override
+  String get activeOrderOk => 'تمام';
+
+  @override
   String get rpcErrorProviderLocationStale =>
       'لا يمكن إتمام الطلب: فعّل خدمة الموقع واترك التطبيق مفتوحًا حتى يتحدّث موقعك ثم أعد المحاولة.';
 
@@ -4602,6 +4815,751 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get notificationBodySupportReplyNoSubject =>
       'ردّت الإدارة على تذكرتك. اضغط لعرض الرد.';
+
+  @override
+  String get notificationTitleJoinRequest => 'طلب انضمام سواق';
+
+  @override
+  String notificationBodyJoinRequest(String driverName) {
+    return '$driverName يطلب الانضمام لمؤسستك.';
+  }
+
+  @override
+  String get notificationBodyJoinRequestGeneric =>
+      'سواق يطلب الانضمام لمؤسستك.';
+
+  @override
+  String get notificationTitleJoinApproved => 'تم قبول انضمامك';
+
+  @override
+  String notificationBodyJoinApproved(String orgName, String unitLabel) {
+    return 'وافقت $orgName على انضمامك — وحدتك: $unitLabel.';
+  }
+
+  @override
+  String get notificationBodyJoinApprovedGeneric =>
+      'تمت الموافقة على طلب انضمامك — أصبحت ضمن الفريق.';
+
+  @override
+  String get notificationTitleJoinRejected => 'تم رفض طلب الانضمام';
+
+  @override
+  String notificationBodyJoinRejected(String orgName) {
+    return 'اعتذرت $orgName عن قبول طلب انضمامك.';
+  }
+
+  @override
+  String get notificationBodyJoinRejectedGeneric => 'تم رفض طلب انضمامك.';
+
+  @override
+  String get notificationTitleUnitAssigned => 'تم إسناد وحدة إليك';
+
+  @override
+  String notificationBodyUnitAssigned(String orgName) {
+    return 'أضافتك $orgName إلى إحدى وحداتها.';
+  }
+
+  @override
+  String get notificationBodyUnitAssignedGeneric =>
+      'تمت إضافتك إلى إحدى وحدات المؤسسة.';
+
+  @override
+  String get notificationTitleRemovedFromOrg => 'تم إنهاء ارتباطك بالمؤسسة';
+
+  @override
+  String notificationBodyRemovedFromOrg(String orgName) {
+    return 'أنهت $orgName ارتباطك بوحداتها.';
+  }
+
+  @override
+  String get notificationBodyRemovedFromOrgGeneric =>
+      'تم إنهاء ارتباطك بوحدات المؤسسة.';
+
+  @override
+  String get notificationTitleDriverLeft => 'انسحب سواق من مؤسستك';
+
+  @override
+  String notificationBodyDriverLeft(String driverName) {
+    return '$driverName انسحب من مؤسستك.';
+  }
+
+  @override
+  String get notificationBodyDriverLeftGeneric => 'انسحب أحد سواقي مؤسستك.';
+
+  @override
+  String get notificationTitleNewDeviceLogin => 'دخول من جهاز جديد';
+
+  @override
+  String get notificationBodyNewDeviceLogin =>
+      'تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.';
+
+  @override
+  String get deviceLoginDetailsTitle => 'تفاصيل تسجيل الدخول';
+
+  @override
+  String get deviceLoginDeviceRow => 'الجهاز';
+
+  @override
+  String get deviceLoginDeviceIdRow => 'معرّف الجهاز';
+
+  @override
+  String get deviceLoginTimeRow => 'وقت الدخول';
+
+  @override
+  String get deviceLoginLocationSection => 'مكان الدخول';
+
+  @override
+  String get deviceLoginLocationUnknown =>
+      'مكان التسجيل غير متاح — صلاحية الموقع كانت مقفولة وقت الدخول.';
+
+  @override
+  String get deviceLoginPlatformAndroid => 'أندرويد';
+
+  @override
+  String get deviceLoginPlatformIos => 'آيفون';
+
+  @override
+  String get deviceLoginPlatformWeb => 'متصفح';
+
+  @override
+  String get deviceLoginSignOutDevice => 'تسجيل خروج هذا الجهاز';
+
+  @override
+  String get deviceLoginSignOutConfirmTitle => 'تسجيل خروج الجهاز؟';
+
+  @override
+  String get deviceLoginSignOutConfirmBody =>
+      'هيتم إنهاء الجلسة على الجهاز التاني خلال دقيقة. الطلبات اللي اتعملت من الجهاز ده هتفضل مربوطة بيه.';
+
+  @override
+  String get deviceLoginSignOutConfirm => 'تسجيل الخروج';
+
+  @override
+  String get deviceLoginSignedOut => 'تم إنهاء الجلسة على الجهاز الآخر';
+
+  @override
+  String get deviceLoginThisDevice =>
+      'الدخول ده حصل من نفس الجهاز اللي بتستخدمه دلوقتي.';
+
+  @override
+  String get deviceLoginIfUnknown =>
+      'لو مش عارف الجهاز ده، غيّر كلمة المرور على طول وسجّل خروجه.';
+
+  @override
+  String get deviceLoginChangePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get deviceLoginLoadFailed =>
+      'تعذّر تحميل تفاصيل الدخول. حاول مرة أخرى.';
+
+  @override
+  String get roleMismatchDriver =>
+      'هذا الحساب مسجّل كسائق. يرجى تسجيل الدخول من صفحة تسجيل دخول السائق.';
+
+  @override
+  String get driverLabel => 'السائق';
+
+  @override
+  String get driverDesc =>
+      'انضم لمؤسسة مزوّدي الخدمة واستقبل طلباتها على وحدتك.';
+
+  @override
+  String get driverSignupAccountTitle => 'حساب سائق جديد';
+
+  @override
+  String get driverSignupHeaderTitle => 'انضم كسائق إلى مؤسستك';
+
+  @override
+  String get driverSignupSubtitle =>
+      'أنشئ حسابك أولًا، ثم أدخل كود المؤسسة من شاشة رئيسية السائق لتنضم إليها بعد موافقتها.';
+
+  @override
+  String get driverSignupTerms => 'أوافق على الشروط والأحكام وسياسة السائقين';
+
+  @override
+  String get driverSignupNameLabel => 'الاسم رباعي (السائق)';
+
+  @override
+  String get driverSignupNationalIdHelper =>
+      'إجباري للسائقين لتوثيق الحساب والأمان';
+
+  @override
+  String get driverHomeTitle => 'رئيسية السائق';
+
+  @override
+  String get driverJoinTitle => 'انضم إلى مؤسسة';
+
+  @override
+  String get driverJoinSubtitle =>
+      'أدخل كود المؤسسة الذي حصلت عليه من مسؤولها للانضمام إليها.';
+
+  @override
+  String get driverOrgCodeLabel => 'كود المؤسسة';
+
+  @override
+  String get driverOrgCodeHint => 'مثال: A1B2C3';
+
+  @override
+  String get driverOrgSearch => 'بحث';
+
+  @override
+  String get driverOrgNotFound =>
+      'لا توجد مؤسسة بهذا الكود. تأكد من الكود وحاول مرة أخرى.';
+
+  @override
+  String get driverOrgNotAccepting =>
+      'هذه المؤسسة فردية ولا تستقبل انضمام سائقين.';
+
+  @override
+  String get driverOrgRequestJoin => 'إرسال طلب انضمام';
+
+  @override
+  String get driverOrgPreviewTitle => 'تم العثور على المؤسسة';
+
+  @override
+  String get driverOrgUnitsLabel => 'الوحدات النشطة';
+
+  @override
+  String get driverOrgServicesLabel => 'الخدمات';
+
+  @override
+  String get driverJoinPendingTitle => 'طلبك تحت المراجعة';
+
+  @override
+  String driverJoinPendingBody(String orgName) {
+    return 'بانتظار موافقة $orgName. سيصلك إشعار عند القبول.';
+  }
+
+  @override
+  String get driverJoinCancel => 'إلغاء الطلب';
+
+  @override
+  String get driverJoinCancelled => 'تم إلغاء طلب الانضمام.';
+
+  @override
+  String get driverOrgSectionTitle => 'مؤسستك';
+
+  @override
+  String get driverUnitSectionTitle => 'وحدتك';
+
+  @override
+  String get driverUnitNoVehicle => 'لم تُحدد مركبة للوحدة.';
+
+  @override
+  String get driverUnitPaused =>
+      'وحدتك موقوفة حاليًا من المؤسسة. تواصل معها لإعادة تفعيلها.';
+
+  @override
+  String get driverPricingByOrg => 'السعر تحدده المؤسسة';
+
+  @override
+  String get driverPricingByDriver => 'أنت من يحدد السعر';
+
+  @override
+  String get driverDispatchManual => 'المؤسسة توزّع الطلبات على السواقين';
+
+  @override
+  String get driverDispatchBroadcast => 'الطلبات تظهر لكل سواق المؤسسة';
+
+  @override
+  String get driverIdentityQrHint => 'أرِ هذا الكود للعميل للتحقق من هويتك.';
+
+  @override
+  String get driverLeaveOrg => 'مغادرة المؤسسة';
+
+  @override
+  String get driverLeaveConfirmTitle => 'مغادرة المؤسسة';
+
+  @override
+  String get driverLeaveConfirmBody =>
+      'سيتم إخلاء وحدتك من المؤسسة، وتحتاج لطلب انضمام جديد للعودة.';
+
+  @override
+  String get driverLeaveDone => 'تمت مغادرة المؤسسة.';
+
+  @override
+  String get driverOrgPhoneLabel => 'هاتف المؤسسة';
+
+  @override
+  String get driverLoadError =>
+      'تعذّر تحميل بيانات حسابك. حاول التحديث مرة أخرى.';
+
+  @override
+  String get driverRefresh => 'تحديث';
+
+  @override
+  String get driverSettings => 'إعدادات الحساب';
+
+  @override
+  String get orgSignupTypeTitle => 'نوع الحساب';
+
+  @override
+  String get orgTypeIndividual => 'مزوّد فردي';
+
+  @override
+  String get orgTypeIndividualDesc =>
+      'حساب فردي بوحدة واحدة، بدون انضمام سواقين.';
+
+  @override
+  String get orgTypeCompany => 'مؤسسة';
+
+  @override
+  String get orgTypeCompanyDesc => 'مؤسسة تدير عدة وحدات وسواقين ينضمون بكود.';
+
+  @override
+  String get orgCommercialRegLabel => 'رقم السجل التجاري';
+
+  @override
+  String get orgCommercialRegHint => 'رقم السجل التجاري للمؤسسة';
+
+  @override
+  String get signupInvalidOrgType => 'نوع الحساب غير صالح. اختر فردي أو مؤسسة.';
+
+  @override
+  String get signupMissingCommercialReg => 'أدخل رقم السجل التجاري للمؤسسة.';
+
+  @override
+  String get signupInvalidWorkMode =>
+      'طريقة العمل المختارة غير صحيحة. جرّب تختار تاني.';
+
+  @override
+  String get signupWorkModeRequiresVehicle =>
+      'طريقة عمل «عندي عربية» بتحتاج تختار ماركة وموديل العربية.';
+
+  @override
+  String get providerWorkModeTitle => 'طريقة عملك';
+
+  @override
+  String get providerWorkModeBody =>
+      'وضّح إزاي هتشتغل — ده اللي بيحدد ظهورك للعملاء.';
+
+  @override
+  String get providerWorkModeOwn => 'عندي عربية خدمة ملكي';
+
+  @override
+  String get providerWorkModeOwnDesc =>
+      'هتظهر للعملاء بعربيتك المسجلة اللي هتختارها تحت.';
+
+  @override
+  String get providerWorkModeRental => 'بستعير أو بستأجر حسب الطلب';
+
+  @override
+  String get providerWorkModeRentalDesc =>
+      'هتظهر للعملاء، والعربية بتتنسق عند تأكيد الطلب.';
+
+  @override
+  String get providerWorkModeWorkshop => 'مفيش عربية خدمة — شغل ورشة/معدات';
+
+  @override
+  String get providerWorkModeWorkshopDesc =>
+      'ظهورك بموقع الورشة فقط، ومش هتستلم طلبات طوارئ.';
+
+  @override
+  String get providerWorkModeWorkshopLockedNote =>
+      'طبيعة العمل هتتقفل على «ورشة فقط».';
+
+  @override
+  String get providerWorkModeNoVehicleNote =>
+      'من غير تسجيل عربية خدمة، حسابك مش هيظهر للعملاء في الطلبات القريبة.';
+
+  @override
+  String get providerWorkModeRequired =>
+      'حدد طريقة عملك الأول عشان نكمل التسجيل.';
+
+  @override
+  String get providerOrgUnitsNoticeTitle => 'وحدات المؤسسة';
+
+  @override
+  String get providerOrgUnitsNoticeBody =>
+      'حساب المؤسسة بيظهر للعملاء من خلال وحداته: كل وحدة عربية + سواق + تخصص. ضيف أول وحدة من لوحة المؤسسة بعد التسجيل — من غير وحدات مفعّلة، الحساب مش هيستلم طلبات.';
+
+  @override
+  String get readinessVisibleLabel => 'ظاهر للعملاء';
+
+  @override
+  String get readinessVisibleBody =>
+      'حسابك جاهز ومتاح — هيظهر في الطلبات القريبة اللي تخص تخصصاتك.';
+
+  @override
+  String get readinessVisibleWorkshopBody =>
+      'حسابك جاهز — ظهورك بموقع الورشة على الخريطة، وطلبات الطوارئ والطريق مش بتوصلك لأنك بدون عربية خدمة.';
+
+  @override
+  String get readinessReadyOfflineLabel => 'جاهز، لكن غير متاح';
+
+  @override
+  String get readinessReadyOfflineBody =>
+      'كل حاجة جاهزة — فعّل «متاح» من الصفحة الرئيسية عشان تستقبل الطلبات.';
+
+  @override
+  String get readinessMissingTitle => 'ناقصك عشان تظهر للعملاء';
+
+  @override
+  String get readinessMissingDeclare =>
+      'أعلن طريقة عملك: عندك عربية خدمة، مستعير، ولا ورشة بس.';
+
+  @override
+  String get readinessMissingAddUnit => 'ضيف أول وحدة (عربية + سواق + تخصص).';
+
+  @override
+  String get readinessMissingAssignDriver =>
+      'الوحدة من غير سواق — شير «كود الورشة» مع سواق، وأول ما يطلب الانضمام اقبله من «طلبات الانضمام».';
+
+  @override
+  String get readinessMissingUnitVehicle =>
+      'في وحدة من غير عربية مسجلة (ماركة وموديل).';
+
+  @override
+  String get readinessMissingUnitServices =>
+      'في وحدة من غير تخصصات — حدد اللي بتقدمه.';
+
+  @override
+  String get readinessCtaDeclare => 'أعلن طريقة عملك';
+
+  @override
+  String get readinessCtaAddUnit => 'أضف أول وحدة';
+
+  @override
+  String get readinessCtaAssignDriver => 'اجلب سواق بكود الورشة';
+
+  @override
+  String get readinessCtaEditUnit => 'عدّل الوحدة';
+
+  @override
+  String get readinessCtaOpenUnits => 'افتح الورشة';
+
+  @override
+  String get workModeSaved => 'تم حفظ طريقة عملك.';
+
+  @override
+  String get workModeThanksTitle => 'شكرًا لك';
+
+  @override
+  String get workModeThanksBody =>
+      'طريقة عملك اتسجلت، وظهورك للعملاء بقى مطابق لاختيارك. تقدر تعدّلها في أي وقت من «ورشتي».';
+
+  @override
+  String get workModeRentalVehicleNote => 'العربية تُنسّق عند تأكيد الطلب';
+
+  @override
+  String get workModeWorkshopVehicleValue => 'ورشة/معدات — بدون عربية خدمة';
+
+  @override
+  String get rpcErrorNotIndividualAccount =>
+      'طريقة العمل بتتحدد لحسابات المزوّد الفردي فقط.';
+
+  @override
+  String get rpcErrorInvalidOrgCode => 'كود المؤسسة غير صحيح.';
+
+  @override
+  String get rpcErrorOrgNotAccepting => 'هذه المؤسسة لا تقبل انضمام سائقين.';
+
+  @override
+  String get rpcErrorAlreadyInOrg => 'أنت منضم إلى مؤسسة بالفعل.';
+
+  @override
+  String get rpcErrorRequestPending => 'لديك طلب انضمام قيد المراجعة بالفعل.';
+
+  @override
+  String get rpcErrorRequestNotFound => 'لا يوجد طلب انضمام مطابق.';
+
+  @override
+  String get rpcErrorNotInOrg => 'أنت غير منضم لأي مؤسسة حاليًا.';
+
+  @override
+  String get rpcErrorNotDriver => 'هذا الإجراء متاح لحسابات السائقين فقط.';
+
+  @override
+  String get rpcErrorAccountFrozen =>
+      'حسابك مجمّد حاليًا. تواصل مع الدعم لإعادة تفعيله.';
+
+  @override
+  String get rpcErrorUnitBusy => 'الوحدة مشغولة بطلب مؤكد. أنهِ الطلب أولًا.';
+
+  @override
+  String get rpcErrorUnitNotFound => 'الوحدة غير موجودة.';
+
+  @override
+  String get rpcErrorUnitNotActive => 'الوحدة غير مفعّلة.';
+
+  @override
+  String get rpcErrorUnitNoDriver => 'لا يوجد سائق مسند لهذه الوحدة.';
+
+  @override
+  String get rpcErrorUnitOccupied => 'هذه الوحدة مشغولة بسائق آخر.';
+
+  @override
+  String get rpcErrorUnitExists => 'المؤسسة الفردية لها وحدة واحدة بالفعل.';
+
+  @override
+  String get rpcErrorDriverBusy => 'هذا السائق منضم لمؤسسة أخرى بالفعل.';
+
+  @override
+  String get rpcErrorInvalidDriver => 'حساب السائق غير صالح أو غير متاح.';
+
+  @override
+  String get rpcErrorCannotRemoveOwner => 'لا يمكن إزالة صاحب الحساب من وحدته.';
+
+  @override
+  String get rpcErrorInvalidDispatchMode => 'وضع توزيع الطلبات غير صالح.';
+
+  @override
+  String get rpcErrorInvalidPricingMode => 'وضع التسعير غير صالح.';
+
+  @override
+  String get rpcErrorInvalidOrgName => 'اسم المؤسسة لا يمكن أن يكون فارغًا.';
+
+  @override
+  String get rpcErrorInvalidOrgAddress =>
+      'عنوان المؤسسة لا يمكن أن يكون فارغًا.';
+
+  @override
+  String get rpcErrorInvalidCommercialReg => 'رقم السجل التجاري غير صالح.';
+
+  @override
+  String get rpcErrorInvalidSupportScope => 'نطاق الخدمة غير صالح.';
+
+  @override
+  String get rpcErrorInvalidUnitStatus => 'حالة الوحدة غير صالحة.';
+
+  @override
+  String get rpcErrorInvalidSpecialization => 'أحد التخصصات المختارة غير متاح.';
+
+  @override
+  String get rpcErrorOrgCodeGenerationFailed =>
+      'تعذّر توليد كود جديد. حاول مرة أخرى.';
+
+  @override
+  String get orgDashboardTitle => 'لوحة المؤسسة';
+
+  @override
+  String get orgOverviewTab => 'نظرة عامة';
+
+  @override
+  String get orgUnitsTab => 'الوحدات';
+
+  @override
+  String get orgRequestsTab => 'طلبات الانضمام';
+
+  @override
+  String get orgCodeTitle => 'كود انضمام السواق';
+
+  @override
+  String get orgCodeHint =>
+      'شارك هذا الكود مع السواقين للانضمام إلى مؤسستك بعد موافقتك.';
+
+  @override
+  String get orgCodeCopy => 'نسخ';
+
+  @override
+  String get orgCodeCopied => 'تم نسخ الكود.';
+
+  @override
+  String get orgCodeRegenerate => 'تجديد الكود';
+
+  @override
+  String get orgCodeRegenerateConfirm =>
+      'سيتوقف الكود الحالي عن قبول انضمامات جديدة. السواقون الحاليون لا يتأثرون. تجديد الكود؟';
+
+  @override
+  String get orgCodeRegenerated => 'تم تجديد كود الانضمام.';
+
+  @override
+  String get orgSettingsTitle => 'إعدادات التوزيع والتسعير';
+
+  @override
+  String get orgDispatchModeTitle => 'توزيع الطلبات';
+
+  @override
+  String get orgDispatchManual => 'يدوي';
+
+  @override
+  String get orgDispatchManualDesc => 'أنت تسند كل طلب لوحدة بنفسك.';
+
+  @override
+  String get orgDispatchBroadcast => 'عام';
+
+  @override
+  String get orgDispatchBroadcastDesc => 'الطلب يظهر لكل وحدات المؤسسة.';
+
+  @override
+  String get orgPricingModeTitle => 'من يحدد السعر؟';
+
+  @override
+  String get orgPricingDriver => 'السائق';
+
+  @override
+  String get orgPricingDriverDesc => 'كل سائق يسعّر الطلب بنفسه.';
+
+  @override
+  String get orgPricingOrg => 'المؤسسة';
+
+  @override
+  String get orgPricingOrgDesc => 'أنت تسعّر الطلبات نيابة عن السواق.';
+
+  @override
+  String get orgSettingsSaved => 'تم حفظ الإعدادات.';
+
+  @override
+  String get orgStatUnits => 'الوحدات';
+
+  @override
+  String get orgStatActive => 'النشطة';
+
+  @override
+  String get orgStatAvailable => 'المتاحة';
+
+  @override
+  String get orgStatRequests => 'طلبات معلّقة';
+
+  @override
+  String get orgUnitAdd => 'إضافة وحدة';
+
+  @override
+  String get orgUnitAddTitle => 'وحدة جديدة';
+
+  @override
+  String get orgUnitEditTitle => 'تعديل الوحدة';
+
+  @override
+  String get orgUnitLabelField => 'اسم الوحدة';
+
+  @override
+  String get orgUnitLabelHint => 'مثال: ورشة المعادي';
+
+  @override
+  String get orgUnitMake => 'الماركة';
+
+  @override
+  String get orgUnitModel => 'الموديل';
+
+  @override
+  String get orgUnitYear => 'سنة الصنع';
+
+  @override
+  String get orgUnitPlate => 'رقم اللوحة';
+
+  @override
+  String get orgUnitColor => 'اللون';
+
+  @override
+  String get orgUnitCreated => 'تمت إضافة الوحدة.';
+
+  @override
+  String get orgUnitUpdated => 'تم تحديث الوحدة.';
+
+  @override
+  String get orgUnitPause => 'إيقاف مؤقت';
+
+  @override
+  String get orgUnitActivate => 'تفعيل';
+
+  @override
+  String get orgUnitDelete => 'حذف الوحدة';
+
+  @override
+  String get orgUnitDeleteConfirm => 'سيتم حذف الوحدة نهائيًا. هل أنت متأكد؟';
+
+  @override
+  String get orgUnitDeleted => 'تم حذف الوحدة.';
+
+  @override
+  String get orgUnitRemoveDriver => 'إزالة السائق';
+
+  @override
+  String get orgUnitRemoveDriverConfirm =>
+      'سيخرج السائق من الوحدة دون حذفها. متابعة؟';
+
+  @override
+  String get orgUnitDriverRemoved => 'تمت إزالة السائق.';
+
+  @override
+  String get orgUnitVacant => 'وحدة شاغرة';
+
+  @override
+  String get orgUnitStatusPaused => 'مؤقوفة';
+
+  @override
+  String get orgUnitStatusActive => 'نشطة';
+
+  @override
+  String get orgUnitBusy => 'مشغولة بطلب';
+
+  @override
+  String get orgUnitOnline => 'متصل';
+
+  @override
+  String get orgUnitOffline => 'غير متصل';
+
+  @override
+  String get orgUnitSpecializations => 'التخصصات';
+
+  @override
+  String get orgUnitSpecializationsSaved => 'تم حفظ التخصصات.';
+
+  @override
+  String get orgUnitSave => 'حفظ';
+
+  @override
+  String get orgIndividualSingleUnitHint =>
+      'المؤسسة الفردية لها وحدة واحدة فقط، وتُدار من حساب المزوّد.';
+
+  @override
+  String get orgUpgradeToCompany => 'التحويل إلى مؤسسة';
+
+  @override
+  String get orgUpgradeBody =>
+      'ستتمكن من إضافة وحدات وسواقين ينضمون بكود المؤسسة بعد موافقتك. يتطلب رقم السجل التجاري.';
+
+  @override
+  String get orgUpgradeDone => 'تم تحويل حسابك إلى مؤسسة.';
+
+  @override
+  String get orgDowngradeToIndividual => 'التحويل إلى مزوّد فردي';
+
+  @override
+  String get orgDowngradeBody =>
+      'يعود الحساب لوحدة واحدة بلا سواقين. أزل السواقين من الوحدات واحتفظ بوحدة واحدة فقط قبل التحويل، وستُرفض طلبات الانضمام المعلّقة. متابعة؟';
+
+  @override
+  String get orgDowngradeDone => 'تم تحويل حسابك إلى مزوّد فردي.';
+
+  @override
+  String get rpcErrorOrgHasUnits =>
+      'لا يمكن التحويل إلى مزوّد فردي الآن: أزل السواقين من الوحدات واحتفظ بوحدة واحدة فقط، ثم أعد المحاولة.';
+
+  @override
+  String get rpcErrorOrderOtherDevice =>
+      'هذا الطلب مربوط بالجهاز اللي أنشأه. كمّل عليه من نفس الجهاز، أو استنى لحد ما الطلب يخلص.';
+
+  @override
+  String get rpcErrorDeviceNotFound => 'الجهاز ده مش متسجّل على حسابك بالفعل.';
+
+  @override
+  String get rpcErrorDeviceSelf => 'ده نفس الجهاز اللي بتستخدمه دلوقتي.';
+
+  @override
+  String get orgNoUnits =>
+      'لا توجد وحدات بعد — من غير وحدات الحساب مش هيظهر للعملاء.';
+
+  @override
+  String get orgNoRequests => 'لا توجد طلبات انضمام معلّقة.';
+
+  @override
+  String get orgRequestApprove => 'قبول';
+
+  @override
+  String get orgRequestReject => 'رفض';
+
+  @override
+  String get orgRequestApproved => 'تم قبول الطلب وإنشاء وحدة للسائق.';
+
+  @override
+  String get orgRequestRejected => 'تم رفض الطلب.';
+
+  @override
+  String get orgLoadError =>
+      'تعذّر تحميل بيانات المؤسسة. حاول التحديث مرة أخرى.';
 
   @override
   String get blockReasonTitle => 'حظر المزوّد';

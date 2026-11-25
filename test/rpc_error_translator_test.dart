@@ -220,6 +220,71 @@ void main() {
     });
   });
 
+  group('RpcErrorTranslator — org account-type codes', () {
+    test('maps INVALID_ORG_TYPE and MISSING_COMMERCIAL_REG', () {
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('INVALID_ORG_TYPE', code: 'P0001'),
+          null,
+        ),
+        contains('نوع الحساب غير صالح'),
+      );
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('MISSING_COMMERCIAL_REG', code: 'P0001'),
+          null,
+        ),
+        contains('السجل التجاري'),
+      );
+    });
+
+    test('ORG_HAS_UNITS explains the downgrade requirement', () {
+      expect(
+        RpcErrorTranslator.translate(_pg('ORG_HAS_UNITS', code: 'P0001'), null),
+        contains('احتفظ بوحدة واحدة فقط'),
+      );
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('ORG_HAS_UNITS', code: 'P0001'),
+          AppLocalizationsEn(),
+        ),
+        contains('keep one unit only'),
+      );
+    });
+  });
+
+  group('RpcErrorTranslator — ORDER_OTHER_DEVICE', () {
+    test('maps the bare code', () {
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('ORDER_OTHER_DEVICE', code: 'P0001'),
+          null,
+        ),
+        contains('مربوط بالجهاز'),
+      );
+      expect(
+        RpcErrorTranslator.translate(
+          _pg('ORDER_OTHER_DEVICE', code: 'P0001'),
+          AppLocalizationsEn(),
+        ),
+        contains('device that created it'),
+      );
+    });
+
+    test('maps the documented "CODE: message" form raised by triggers', () {
+      expect(
+        RpcErrorTranslator.translate(
+          _pg(
+            'ORDER_OTHER_DEVICE: order is managed from its creating device',
+            code: 'P0001',
+          ),
+          null,
+        ),
+        contains('مربوط بالجهاز'),
+      );
+    });
+  });
+
   group('RpcErrorTranslator — unknown errors', () {
     test('returns a generic message per language', () {
       expect(

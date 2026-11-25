@@ -98,6 +98,30 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
     return (id == null || id.isEmpty) ? null : id;
   }
 
+  /// معرّف الجهاز في إشعار `new_device_login` — يخفي الإشعار على الجهاز نفسه
+  /// (اللي تم الدخول منه) ويحدّد الجهاز الذي ينهي المستخدم جلسته من غيره.
+  String? get deviceId {
+    final id = metadata?['device_id']?.toString().trim();
+    return (id == null || id.isEmpty) ? null : id;
+  }
+
+  /// منصة الجهاز في إشعار `new_device_login` (`android` / `ios` / `web`).
+  String? get devicePlatform {
+    final platform = metadata?['platform']?.toString().trim().toLowerCase();
+    return (platform == null || platform.isEmpty) ? null : platform;
+  }
+
+  /// إحداثيات لحظة تسجيل الدخول (يكتبها `register_device_token`) — غائبة إذا
+  /// لم تكن صلاحية الموقع ممنوحة على الجهاز الجديد وقت الدخول.
+  double? get loginLatitude => _coordinate(metadata?['lat'], 90);
+  double? get loginLongitude => _coordinate(metadata?['lng'], 180);
+
+  static double? _coordinate(Object? raw, double limit) {
+    final value = raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}');
+    if (value == null || !value.isFinite || value.abs() > limit) return null;
+    return value;
+  }
+
   /// هل القيمة رابط خارجي (يبدأ بـ http:// أو https://) يُفتح في المتصفح؟
   static bool isExternalLink(String value) =>
       value.startsWith('http://') || value.startsWith('https://');
@@ -169,6 +193,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
   //   support_reply    notificationTitleSupportReply /
   //                    notificationBodySupportReply | notificationBodySupportReplyNoSubject
   //                    (metadata.subject); tap → /support/ticket?id=metadata.ticket_id
+  //   new_device_login notificationTitleNewDeviceLogin /
+  //                    notificationBodyNewDeviceLogin (metadata.platform)
   //   broadcast        metadata.title_en|title and metadata.body_en|body,
   //                    fallback notificationTitleBroadcast + empty body
   //   default          notificationTitleDefault / notificationBodyDefault
@@ -300,6 +326,20 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationTitleReportReviewed;
       case 'support_reply':
         return texts.notificationTitleSupportReply;
+      case 'join_request':
+        return texts.notificationTitleJoinRequest;
+      case 'join_approved':
+        return texts.notificationTitleJoinApproved;
+      case 'join_rejected':
+        return texts.notificationTitleJoinRejected;
+      case 'unit_assigned':
+        return texts.notificationTitleUnitAssigned;
+      case 'removed_from_org':
+        return texts.notificationTitleRemovedFromOrg;
+      case 'driver_left':
+        return texts.notificationTitleDriverLeft;
+      case 'new_device_login':
+        return texts.notificationTitleNewDeviceLogin;
       default:
         return texts.notificationTitleDefault;
     }
@@ -439,6 +479,52 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
             ? texts.notificationBodySupportReplyNoSubject
             : texts.notificationBodySupportReply(subject);
       }
+      case 'join_request': {
+        final driverName =
+            meta == null ? null : _nonEmpty(meta['driver_name'] as String?);
+        return driverName == null
+            ? texts.notificationBodyJoinRequestGeneric
+            : texts.notificationBodyJoinRequest(driverName);
+      }
+      case 'join_approved': {
+        final orgName =
+            meta == null ? null : _nonEmpty(meta['workshop_name'] as String?);
+        final unitLabel =
+            meta == null ? null : _nonEmpty(meta['unit_label'] as String?);
+        return (orgName != null && unitLabel != null)
+            ? texts.notificationBodyJoinApproved(orgName, unitLabel)
+            : texts.notificationBodyJoinApprovedGeneric;
+      }
+      case 'join_rejected': {
+        final orgName =
+            meta == null ? null : _nonEmpty(meta['workshop_name'] as String?);
+        return orgName == null
+            ? texts.notificationBodyJoinRejectedGeneric
+            : texts.notificationBodyJoinRejected(orgName);
+      }
+      case 'unit_assigned': {
+        final orgName =
+            meta == null ? null : _nonEmpty(meta['workshop_name'] as String?);
+        return orgName == null
+            ? texts.notificationBodyUnitAssignedGeneric
+            : texts.notificationBodyUnitAssigned(orgName);
+      }
+      case 'removed_from_org': {
+        final orgName =
+            meta == null ? null : _nonEmpty(meta['workshop_name'] as String?);
+        return orgName == null
+            ? texts.notificationBodyRemovedFromOrgGeneric
+            : texts.notificationBodyRemovedFromOrg(orgName);
+      }
+      case 'driver_left': {
+        final driverName =
+            meta == null ? null : _nonEmpty(meta['driver_name'] as String?);
+        return driverName == null
+            ? texts.notificationBodyDriverLeftGeneric
+            : texts.notificationBodyDriverLeft(driverName);
+      }
+      case 'new_device_login':
+        return texts.notificationBodyNewDeviceLogin;
       default:
         return texts.notificationBodyDefault;
     }
@@ -500,6 +586,20 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return Icons.fact_check_rounded;
       case 'support_reply':
         return Icons.support_agent_rounded;
+      case 'join_request':
+        return Icons.person_add_alt_1_rounded;
+      case 'join_approved':
+        return Icons.verified_user_rounded;
+      case 'join_rejected':
+        return Icons.person_off_rounded;
+      case 'unit_assigned':
+        return Icons.directions_car_rounded;
+      case 'removed_from_org':
+        return Icons.person_remove_rounded;
+      case 'driver_left':
+        return Icons.person_off_rounded;
+      case 'new_device_login':
+        return Icons.devices_rounded;
       case 'broadcast':
         return Icons.campaign_rounded;
       default:
@@ -553,6 +653,17 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return AppColors.notifDefault;
       case 'price_change_expired':
         return AppColors.notifDefault;
+      case 'join_request':
+      case 'unit_assigned':
+      case 'driver_left':
+        return AppColors.notifPending;
+      case 'new_device_login':
+        return AppColors.notifPending;
+      case 'join_approved':
+        return AppColors.notifSuccess;
+      case 'join_rejected':
+      case 'removed_from_org':
+        return AppColors.notifDanger;
       case 'shift_started':
         return AppColors.notifSuccess;
       case 'shift_ended':

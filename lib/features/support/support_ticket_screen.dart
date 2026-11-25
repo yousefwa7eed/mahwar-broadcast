@@ -221,7 +221,13 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
     final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      // بلا bottomNavigationBar لا يخصم Scaffold مساحة شريط الإيماءات.
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

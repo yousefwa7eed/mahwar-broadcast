@@ -7,6 +7,7 @@ class ProviderSignupControllers {
   final phone = TextEditingController();
   final nationalId = TextEditingController();
   final workshop = TextEditingController();
+  final commercialReg = TextEditingController();
   final address = TextEditingController();
   final vehicleSpecs = TextEditingController();
   final password = TextEditingController();
@@ -17,6 +18,7 @@ class ProviderSignupControllers {
     phone.dispose();
     nationalId.dispose();
     workshop.dispose();
+    commercialReg.dispose();
     address.dispose();
     vehicleSpecs.dispose();
     password.dispose();

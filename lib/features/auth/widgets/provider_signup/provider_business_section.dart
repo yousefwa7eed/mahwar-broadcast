@@ -19,6 +19,10 @@ class ProviderBusinessSection extends StatelessWidget {
   final VoidCallback onPickWorkplace;
   final VoidCallback onPickCurrentLocation;
 
+  /// 'individual' (وحدة واحدة بدون سواقين) أو 'company' (مؤسسة بكود ووحدات).
+  final String orgType;
+  final ValueChanged<String> onOrgTypeChanged;
+
   const ProviderBusinessSection({
     super.key,
     required this.controllers,
@@ -32,6 +36,8 @@ class ProviderBusinessSection extends StatelessWidget {
     required this.workplace,
     required this.onPickWorkplace,
     required this.onPickCurrentLocation,
+    required this.orgType,
+    required this.onOrgTypeChanged,
   });
 
   @override
@@ -44,6 +50,8 @@ class ProviderBusinessSection extends StatelessWidget {
       isDark: isDark,
       isArabic: isArabic,
       children: [
+        _buildOrgTypeSelector(l10n),
+        const SizedBox(height: 18),
         TextFormField(
           controller: controllers.workshop,
           keyboardType: TextInputType.text,
@@ -64,6 +72,31 @@ class ProviderBusinessSection extends StatelessWidget {
             return null;
           },
         ),
+        if (orgType == 'company') ...[
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: controllers.commercialReg,
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.ltr,
+            decoration: signupInputDecoration(
+              label:
+                  l10n?.orgCommercialRegLabel ?? 'رقم السجل التجاري',
+              hintText:
+                  l10n?.orgCommercialRegHint ??
+                  'رقم السجل التجاري للمؤسسة',
+              icon: Icons.assignment_ind_outlined,
+              isDark: isDark,
+            ),
+            validator: (value) {
+              if (orgType != 'company') return null;
+              if (value == null || value.trim().isEmpty) {
+                return l10n?.signupMissingCommercialReg ??
+                    'أدخل رقم السجل التجاري للمؤسسة.';
+              }
+              return null;
+            },
+          ),
+        ],
         const SizedBox(height: 14),
         TextFormField(
           controller: controllers.address,
@@ -136,6 +169,125 @@ class ProviderBusinessSection extends StatelessWidget {
           const SizedBox(height: 20),
           _buildWorkplaceSection(context, l10n),
         ],
+      ],
+    );
+  }
+
+  Widget _buildOrgTypeSelector(AppLocalizations? l10n) {
+    final primary = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.lightTextPrimary;
+    final secondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+
+    Widget option({
+      required String value,
+      required IconData icon,
+      required String title,
+      required String desc,
+    }) {
+      final selected = orgType == value;
+      return Expanded(
+        child: Material(
+          color: selected
+              ? AppColors.orangePrimary.withValues(alpha: 0.10)
+              : (isDark ? Colors.white : Colors.grey).withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => onOrgTypeChanged(value),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected
+                      ? AppColors.orangePrimary
+                      : Colors.transparent,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        icon,
+                        size: 18,
+                        color: selected
+                            ? AppColors.orangePrimary
+                            : secondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    desc,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 10.5,
+                      height: 1.4,
+                      color: secondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n?.orgSignupTypeTitle ?? 'نوع الحساب',
+          style: TextStyle(
+            fontFamily: isArabic ? 'Cairo' : 'Poppins',
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: primary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              option(
+                value: 'individual',
+                icon: Icons.person_rounded,
+                title: l10n?.orgTypeIndividual ?? 'مزوّد فردي',
+                desc:
+                    l10n?.orgTypeIndividualDesc ??
+                    'حساب فردي بوحدة واحدة، بدون انضمام سواقين.',
+              ),
+              const SizedBox(width: 10),
+              option(
+                value: 'company',
+                icon: Icons.business_rounded,
+                title: l10n?.orgTypeCompany ?? 'مؤسسة',
+                desc:
+                    l10n?.orgTypeCompanyDesc ??
+                    'مؤسسة تدير عدة وحدات وسواقين ينضمون بكود.',
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

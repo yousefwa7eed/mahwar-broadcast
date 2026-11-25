@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/auth_cubit.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/auth/change_password_error.dart';
+import '../../../core/auth/phone_utils.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/app_messenger.dart';
 import '../../../l10n/app_localizations.dart';
@@ -30,6 +34,7 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
   bool _obscureNew = true;
   bool _obscureConfirm = true;
   bool _submitting = false;
+  bool _openingReset = false;
 
   late final AuthService _service = widget.service ?? SupabaseAuthService();
 
@@ -39,6 +44,36 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
     _newController.dispose();
     _confirmController.dispose();
     super.dispose();
+  }
+
+  /// من نسي كلمته الحالية لا يستطيع استخدام النموذج، فيُفتح تدفق الاستعادة
+  /// القائم عبر رمز SMS — برقم الجلسة نفسه ووجهة الدور الحالية، فلا يُعاد
+  /// إدخال الرقم. الإرسال يحدث من شاشة الاستعادة بعد مراجعة الرقم المعروض.
+  Future<void> _openForgotFlow() async {
+    if (_openingReset) return;
+    setState(() => _openingReset = true);
+    final cubit = context.read<AuthCubit>();
+    var role = cubit.cachedRole;
+    if (role == null) {
+      try {
+        role = await cubit.resolveCurrentRole();
+      } catch (_) {
+        role = null;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _openingReset = false);
+
+    final phone = PhoneUtils.normalize(cubit.currentUserPhone ?? '');
+    context.push(
+      Uri(
+        path: '/forgot-password',
+        queryParameters: <String, String>{
+          'role': ?role,
+          if (PhoneUtils.isValidEgyptianMobile(phone)) 'phone': phone,
+        },
+      ).toString(),
+    );
   }
 
   Future<void> _submit() async {
@@ -195,6 +230,30 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Center(
+            child: TextButton(
+              onPressed: _submitting || _openingReset ? null : _openForgotFlow,
+              child: _openingReset
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: primaryColor,
+                      ),
+                    )
+                  : Text(
+                      l10n.forgotPassword,
+                      style: TextStyle(
+                        fontFamily: isArabic ? 'Cairo' : 'Poppins',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: primaryColor,
                       ),
                     ),
             ),

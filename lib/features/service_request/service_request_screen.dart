@@ -14,11 +14,13 @@ import '../../../core/services/location_service.dart';
 import '../../../core/services/sound_effects_service.dart';
 import '../../../core/services/vehicle_catalog_service.dart';
 import '../../../core/utils/text_rules.dart';
+import '../../../core/widgets/collapsing_header_scroll.dart';
 import '../../../core/widgets/grouped_card.dart';
 import '../../../core/widgets/success_moment_overlay.dart';
 import '../../../l10n/app_localizations.dart';
 import 'widgets/location_picker_widget.dart';
 import 'widgets/car_selector_widget.dart';
+import 'new_request_guard.dart';
 import 'service_request_draft.dart';
 import '../../core/services/app_messenger.dart';
 
@@ -399,7 +401,10 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
       final catalog = await VehicleCatalogService.instance.load();
       final response = await _client
           .from('vehicles')
-          .select()
+          .select(
+            'id, user_id, trim_id, model_year, color_id, '
+            'plate_letters, plate_digits, is_default, created_at',
+          )
           .eq('user_id', userId)
           .order('created_at', ascending: true);
 
@@ -562,6 +567,90 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
     }
   }
 
+  /// يقرأ الطلبات النشطة للعميل ويقرر هل تُمنع هذه السيارة من طلب جديد.
+  /// فشل القراءة (شبكة) لا يمنع: الخادم هو الحكم النهائي، ولا نمنع مالكاً
+  /// شرعياً بسبب اتصال متقطع.
+  Future<({NewRequestBlock block, ActiveOrderRow? order})>
+  _checkNewRequestBlock(String userId) async {
+    try {
+      final rows = await _client
+          .from('orders')
+          .select('id, vehicle_id, is_sos')
+          .eq('car_owner_id', userId)
+          .inFilter('status', ActiveOrderRow.activeStatuses);
+      final active = rows
+          .whereType<Map<String, dynamic>>()
+          .map(ActiveOrderRow.fromJson)
+          .toList(growable: false);
+      final vehicleId = _selectedVehicle!.vehicle.id;
+      return (
+        block: evaluateNewRequest(activeOrders: active, vehicleId: vehicleId),
+        order: activeOrderForVehicle(active, vehicleId),
+      );
+    } catch (e) {
+      debugPrint('active orders guard failed: $e');
+      return (block: NewRequestBlock.none, order: null);
+    }
+  }
+
+  Future<void> _showActiveOrderBlockDialog(
+    NewRequestBlock block,
+    ActiveOrderRow? order,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final isArabic = l10n?.localeName.startsWith('ar') ?? true;
+    final sameVehicle = block == NewRequestBlock.sameVehicle;
+
+    final follow = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          sameVehicle
+              ? (l10n?.activeOrderSameVehicleTitle ??
+                  (isArabic
+                      ? 'العربية دي عليها طلب نشط'
+                      : 'This car already has an active order'))
+              : (l10n?.activeOrderLimitTitle ??
+                  (isArabic
+                      ? 'وصلت لحد الطلبات النشطة'
+                      : 'Active order limit reached')),
+        ),
+        content: Text(
+          sameVehicle
+              ? (l10n?.activeOrderSameVehicleBody ??
+                  (isArabic
+                      ? 'ما ينفعش يتبعت لنفس العربية طلبين في نفس الوقت — تابع الطلب الشغّال لحد ما يخلص.'
+                      : "You can't send two active requests for the same car — follow the running order first."))
+              : (l10n?.rpcErrorActiveOrderLimit ??
+                  (isArabic
+                      ? 'لديك طلبان نشطان بالفعل — تابع أحدهما قبل إرسال طلب جديد.'
+                      : 'You already have two active orders — follow one before sending a new request.')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n?.activeOrderOk ?? (isArabic ? 'تمام' : 'OK')),
+          ),
+          if (order != null)
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                l10n?.activeOrderBusyFollow ??
+                    (isArabic ? 'متابعة الطلب' : 'Follow order'),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    if (follow != true || !mounted || order == null) return;
+    await context.push(
+      order.isSos
+          ? '/sos?orderId=${order.id}'
+          : '/request/track?orderId=${order.id}',
+    );
+  }
+
   Future<void> _submitRequest() async {
     // حارس التكرار قبل أي await: نقرتان سريعتان كانتا تفتحان شاشة المزوّدين
     // مرتين، فيصل المستخدم لاحقًا لإنشاء طلبين لنفس المشكلة.
@@ -626,6 +715,16 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
 
     if (!await _confirmNationalIdGate(userId)) {
       if (mounted) setState(() => _isSubmitting = false);
+      return;
+    }
+
+    // حارس التكرار عبر الأجهزة: نفس السيارة لا تُطلب مرتين في نفس الوقت،
+    // وسقف الخادم (طلبان نشطان) يُكتشف هنا بدل ما يضيع وقت اختيار المزوّد.
+    final guard = await _checkNewRequestBlock(userId);
+    if (!mounted) return;
+    if (guard.block != NewRequestBlock.none) {
+      setState(() => _isSubmitting = false);
+      await _showActiveOrderBlockDialog(guard.block, guard.order);
       return;
     }
 
@@ -829,11 +928,18 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
       bottom: false,
       child: Column(
         children: [
-          _buildPremiumHeader(context, isDark, l10n),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(top: 4, bottom: 20),
-              child: _buildFormCard(context, isDark, l10n),
+            child: CollapsingHeaderScroll(
+              header: _buildHeaderCard(context, isDark, l10n),
+              pinnedBar: _buildPinnedBar(context, isDark, l10n),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.only(top: 0, bottom: 20),
+                  sliver: SliverToBoxAdapter(
+                    child: _buildFormCard(context, isDark, l10n),
+                  ),
+                ),
+              ],
             ),
           ),
           _buildSubmitBar(context, isDark, l10n),
@@ -842,18 +948,73 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
     );
   }
 
+  /// تدرّج الهيدر وشریطه الرفیع من نفس اللون والظل، حتى يبدو الشريط امتداداً
+  /// للبطاقة لا شريطاً منفصلاً.
+  BoxDecoration _headerDecoration(
+    Color accent,
+    bool isDark, {
+    double radius = 24,
+  }) {
+    final gradientStart = Color.lerp(const Color(0xFF17171B), accent, 0.20)!;
+    final gradientEnd = Color.lerp(const Color(0xFF17171B), accent, 0.62)!;
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: LinearGradient(
+        begin: AlignmentDirectional.topStart,
+        end: AlignmentDirectional.bottomEnd,
+        colors: [gradientStart, gradientEnd],
+      ),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+      boxShadow: [
+        BoxShadow(
+          color: accent.withValues(alpha: isDark ? 0.22 : 0.16),
+          blurRadius: 22,
+          offset: const Offset(0, 10),
+        ),
+      ],
+    );
+  }
+
+  /// الصف العلوي الثابت: رجوع + رقم الخطوة. يُعرض داخل البطاقة الكبيرة وفي
+  /// الشريط الرفيع معاً، فتسليم البطاقة للشريط أثناء السحب يبدو حلولاً في
+  /// مكانه لا قفزة.
+  Widget _buildStepRow(AppLocalizations? l10n) {
+    return Row(
+      children: [
+        _HeaderCircleButton(
+          icon: Icons.arrow_back_ios_rounded,
+          onTap: () => context.pop(),
+          tooltip: l10n?.backLabel ?? 'رجوع',
+        ),
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Text(
+              l10n?.createOrderStepLabel ?? 'الخطوة 1 من 2',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Zain',
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                height: 1.2,
+                color: Colors.white.withValues(alpha: 0.9),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// هيدر الصفحة: مستطيل واحد يتدرّج لون الخدمة على كامل مساحته، مع أيقونة
   /// الخدمة واسمها، ورقم الخطوة كبيراً في الطرف المقابل لاسم الخدمة.
-  Widget _buildPremiumHeader(
+  Widget _buildHeaderCard(
     BuildContext context,
     bool isDark,
     AppLocalizations? l10n,
   ) {
     final accent = _resolveServiceColor();
-    // التدرّج يبدأ داكناً ملوّناً قليلاً وينتهي بلون الخدمة مشبعاً، فيغطي
-    // المستطيل كاملاً بدل بقعة لون محصورة في زاوية واحدة.
-    final gradientStart = Color.lerp(const Color(0xFF17171B), accent, 0.20)!;
-    final gradientEnd = Color.lerp(const Color(0xFF17171B), accent, 0.62)!;
     final subtitleStyle = TextStyle(
       fontFamily: 'Cairo',
       fontSize: 12,
@@ -864,51 +1025,11 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 16, 18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [gradientStart, gradientEnd],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: isDark ? 0.22 : 0.16),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+      decoration: _headerDecoration(accent, isDark),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _HeaderCircleButton(
-                icon: Icons.arrow_back_ios_rounded,
-                onTap: () => context.pop(),
-                tooltip: l10n?.backLabel ?? 'رجوع',
-              ),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Text(
-                    l10n?.createOrderStepLabel ?? 'الخطوة 1 من 2',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Zain',
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      height: 1.2,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _buildStepRow(l10n),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -963,6 +1084,21 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
           ),
         ],
       ),
+    );
+  }
+
+  /// الشريط الرفيع الذي يثبت بعد تمرير البطاقة: نفس صف الخطوة فقط.
+  Widget _buildPinnedBar(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      height: 52,
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 16, 7),
+      decoration: _headerDecoration(_resolveServiceColor(), isDark, radius: 18),
+      child: _buildStepRow(l10n),
     );
   }
 

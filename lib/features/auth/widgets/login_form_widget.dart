@@ -85,7 +85,8 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
 
     // المزوّد بهوية رمادية فحمية بدل البرتقالي؛ وفي الوضع الداكن يميل لرمادي
     // فاتح حتى يبقى الرابط والأيقونة مقروءين فوق السطح الداكن.
-    final isProvider = widget.role == 'provider';
+    final isProvider =
+        widget.role == 'provider' || widget.role == 'driver';
     final accent = isProvider
         ? Color.lerp(
             const Color(0xFF262626),

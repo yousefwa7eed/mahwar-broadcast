@@ -335,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerServiceVehicleRequired =>
-      'Select a service vehicle or turn off the \"I have a vehicle\" option';
+      'Pick a service vehicle from the library, or change your work mode.';
 
   @override
   String get providerEnterPassword => 'Please enter password';
@@ -677,6 +677,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createOrderStepLabel => 'Step 1 of 2';
+
+  @override
+  String get chooseProviderStepLabel => 'Step 2 of 2';
 
   @override
   String get createOrderHeaderSubtitle =>
@@ -2099,6 +2102,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providersMapZoomOut => 'Zoom out';
 
   @override
+  String get providersMapSelfWorkshop => 'Your workshop';
+
+  @override
+  String get providerMapSettingsTooltip => 'Map settings';
+
+  @override
+  String get providerMapSettingsTitle => 'Map settings';
+
+  @override
+  String get providerMapSettingsSubtitle =>
+      'These settings apply to your device only — customers still see the standard look. Extra prominence and map animations are coming in the paid visibility plan.';
+
+  @override
+  String get providerMapVisibilityTitle => 'Your visibility';
+
+  @override
+  String get providerMapVisibilityHint =>
+      'A score based on your current data — complete these items to appear to more customers.';
+
+  @override
+  String get providerMapVisibilityFailed =>
+      'Could not calculate your visibility';
+
+  @override
+  String get providerMapFactorOnline => 'Your account is online';
+
+  @override
+  String get providerMapFactorWorkplace => 'Workshop location is set';
+
+  @override
+  String get providerMapFactorAvatar => 'Profile photo';
+
+  @override
+  String get providerMapFactorServices => 'Registered specializations';
+
+  @override
+  String get providerMapFactorRatings => 'Customer ratings';
+
+  @override
+  String get providerMapProminenceTitle => 'Your pin prominence';
+
+  @override
+  String get providerMapProminenceHint =>
+      'How your pin looks on your screen — customers do not see this change yet.';
+
+  @override
+  String get providerMapProminenceCalm => 'Calm';
+
+  @override
+  String get providerMapProminenceBalanced => 'Balanced';
+
+  @override
+  String get providerMapProminenceBold => 'Bold';
+
+  @override
+  String get providerMapPreviewNote => 'Preview on your device only';
+
+  @override
+  String get providerMapSettingsDone => 'Done';
+
+  @override
   String mapLoadFailed(String error) {
     return 'Couldn\'t load map data: $error';
   }
@@ -2533,6 +2597,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signupUniqueViolation =>
       'The phone number or national ID is already registered.';
+
+  @override
+  String get signupChecking => 'Checking…';
+
+  @override
+  String get signupPhoneAvailable => 'Phone number is available';
+
+  @override
+  String get signupNationalIdAvailable => 'National ID is available';
 
   @override
   String get signupAccountExistsCustomer =>
@@ -3128,6 +3201,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekdaySaturday => 'Saturday';
 
   @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get workingHoursAtLeastOneDay =>
+      'Open at least one day so customers can find your workshop';
+
+  @override
+  String get myWorkshop => 'My workshop';
+
+  @override
+  String get reviewYourData => 'Review your details';
+
+  @override
+  String get profileReviewHint =>
+      'Review your details as they are now. If everything is correct, confirm to continue — you can edit them anytime from settings.';
+
+  @override
+  String get myPersonalData => 'My details';
+
+  @override
+  String get confirmProfileData => 'Details are correct — start';
+
+  @override
+  String get nextStep => 'Next';
+
+  @override
+  String onboardingStepOf(int step) {
+    return 'Step $step of 2';
+  }
+
+  @override
+  String get dataLoadFailed => 'Couldn\'t load your details';
+
+  @override
+  String get notSet => '—';
+
+  @override
+  String get noSpecializationsSelected => 'No specializations selected';
+
+  @override
   String get welcomeToMahwar => 'Welcome to Mahwar';
 
   @override
@@ -3691,6 +3804,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerPublicProfileTitle => 'Provider profile';
 
   @override
+  String get providerMyProfileTitle => 'My profile';
+
+  @override
   String get openProviderProfileAction => 'View provider profile';
 
   @override
@@ -3735,6 +3851,78 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get providerQrScanHint =>
       'Scan the code to open the workshop profile and reviews';
+
+  @override
+  String get providerActivityStatusTitle => 'Activity status';
+
+  @override
+  String get providerOrdersEmptyHint =>
+      'Turn availability on and set your working hours and workshop location — nearby requests will reach you right away.';
+
+  @override
+  String get providerMapPreviewHint => 'See providers around you';
+
+  @override
+  String get providerReviewsEmptyAdviceTitle => 'Get discovered by customers';
+
+  @override
+  String get providerReviewsEmptyAdviceBody =>
+      'Complete your first order and ask the customer to rate you. Ratings and comments are what make new customers choose you.';
+
+  @override
+  String get providerReviewsLoadFailed => 'Could not load ratings';
+
+  @override
+  String get providerHowToReceiveTitle => 'How do you receive requests?';
+
+  @override
+  String get providerHowToReceiveStep1Title => 'Stay available';
+
+  @override
+  String get providerHowToReceiveStep1Body =>
+      'Turn on availability so nearby requests reach you instantly.';
+
+  @override
+  String get providerHowToReceiveStep2Title => 'Complete your profile';
+
+  @override
+  String get providerHowToReceiveStep2Body =>
+      'Your workshop location, working hours and specializations help customers find and pick you.';
+
+  @override
+  String get providerHowToReceiveStep3Title => 'Respond fast and finish';
+
+  @override
+  String get providerHowToReceiveStep3Body =>
+      'Quick responses and on-time arrival earn you ratings — and ratings bring customers.';
+
+  @override
+  String get providerTourActivityTitle => 'Activity status';
+
+  @override
+  String get providerTourActivityBody =>
+      'This switch decides whether you are ready to receive requests right now. Keep it on during your working hours.';
+
+  @override
+  String get providerTourOrdersTitle => 'Your current requests';
+
+  @override
+  String get providerTourOrdersBody =>
+      'New requests appear here as soon as they arrive, and you can track each one to completion.';
+
+  @override
+  String get providerTourMapTitle => 'Providers around you';
+
+  @override
+  String get providerTourMapBody =>
+      'See who is working in your area — the faster and closer you are, the better your chances.';
+
+  @override
+  String get providerTourReviewsTitle => 'Your ratings and comments';
+
+  @override
+  String get providerTourReviewsBody =>
+      'Here you see your rating and customer feedback. Good ratings are your strongest advertisement.';
 
   @override
   String get supportInboxSubtitle =>
@@ -4304,6 +4492,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'You already have two active orders — follow one of them before sending a new order.';
 
   @override
+  String get activeOrderBusyTitle => 'You have a running order';
+
+  @override
+  String get activeOrderBusyBody =>
+      'There is an active order on this account. Follow the current one, or start a new request if the problem is with another car.';
+
+  @override
+  String get activeOrderBusyFollow => 'Follow order';
+
+  @override
+  String get activeOrderBusyProceed => 'New request';
+
+  @override
+  String get activeOrderSameVehicleTitle =>
+      'This car already has an active order';
+
+  @override
+  String get activeOrderSameVehicleBody =>
+      'You can\'t send two active requests for the same car — follow the running order first.';
+
+  @override
+  String get activeOrderLimitTitle => 'Active order limit reached';
+
+  @override
+  String get activeOrderOk => 'OK';
+
+  @override
   String get rpcErrorProviderLocationStale =>
       'You cannot complete the order yet: turn on location and keep the app open until your location updates, then try again.';
 
@@ -4690,6 +4905,785 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationBodySupportReplyNoSubject =>
       'The team replied to your ticket. Tap to see the reply.';
+
+  @override
+  String get notificationTitleJoinRequest => 'Driver join request';
+
+  @override
+  String notificationBodyJoinRequest(String driverName) {
+    return '$driverName wants to join your organization.';
+  }
+
+  @override
+  String get notificationBodyJoinRequestGeneric =>
+      'A driver wants to join your organization.';
+
+  @override
+  String get notificationTitleJoinApproved => 'You joined the organization';
+
+  @override
+  String notificationBodyJoinApproved(String orgName, String unitLabel) {
+    return '$orgName approved your request — your vehicle is $unitLabel.';
+  }
+
+  @override
+  String get notificationBodyJoinApprovedGeneric =>
+      'Your join request was approved — you are now part of the team.';
+
+  @override
+  String get notificationTitleJoinRejected => 'Join request rejected';
+
+  @override
+  String notificationBodyJoinRejected(String orgName) {
+    return '$orgName rejected your join request.';
+  }
+
+  @override
+  String get notificationBodyJoinRejectedGeneric =>
+      'Your join request was rejected.';
+
+  @override
+  String get notificationTitleUnitAssigned => 'A vehicle was assigned to you';
+
+  @override
+  String notificationBodyUnitAssigned(String orgName) {
+    return '$orgName added you to one of its vehicles.';
+  }
+
+  @override
+  String get notificationBodyUnitAssignedGeneric =>
+      'You were added to one of the organization\'s vehicles.';
+
+  @override
+  String get notificationTitleRemovedFromOrg =>
+      'You were removed from the organization';
+
+  @override
+  String notificationBodyRemovedFromOrg(String orgName) {
+    return '$orgName ended your association with its vehicles.';
+  }
+
+  @override
+  String get notificationBodyRemovedFromOrgGeneric =>
+      'Your association with the organization\'s vehicles has ended.';
+
+  @override
+  String get notificationTitleDriverLeft => 'A driver left your organization';
+
+  @override
+  String notificationBodyDriverLeft(String driverName) {
+    return '$driverName left your organization.';
+  }
+
+  @override
+  String get notificationBodyDriverLeftGeneric =>
+      'A driver left your organization.';
+
+  @override
+  String get notificationTitleNewDeviceLogin => 'New device sign-in';
+
+  @override
+  String get notificationBodyNewDeviceLogin =>
+      'Your account was signed in from a new device. Orders are managed from the device that created them.';
+
+  @override
+  String get deviceLoginDetailsTitle => 'Sign-in details';
+
+  @override
+  String get deviceLoginDeviceRow => 'Device';
+
+  @override
+  String get deviceLoginDeviceIdRow => 'Device ID';
+
+  @override
+  String get deviceLoginTimeRow => 'Sign-in time';
+
+  @override
+  String get deviceLoginLocationSection => 'Sign-in location';
+
+  @override
+  String get deviceLoginLocationUnknown =>
+      'Sign-in location is unavailable — location permission was off on that device at sign-in.';
+
+  @override
+  String get deviceLoginPlatformAndroid => 'Android';
+
+  @override
+  String get deviceLoginPlatformIos => 'iPhone';
+
+  @override
+  String get deviceLoginPlatformWeb => 'Browser';
+
+  @override
+  String get deviceLoginSignOutDevice => 'Sign out this device';
+
+  @override
+  String get deviceLoginSignOutConfirmTitle => 'Sign out the device?';
+
+  @override
+  String get deviceLoginSignOutConfirmBody =>
+      'The other device will be signed out within a minute. Orders created from that device stay locked to it.';
+
+  @override
+  String get deviceLoginSignOutConfirm => 'Sign out';
+
+  @override
+  String get deviceLoginSignedOut => 'The other device has been signed out';
+
+  @override
+  String get deviceLoginThisDevice =>
+      'This sign-in came from the device you are using now.';
+
+  @override
+  String get deviceLoginIfUnknown =>
+      'If you don\'t recognize this device, change your password and sign it out now.';
+
+  @override
+  String get deviceLoginChangePassword => 'Change password';
+
+  @override
+  String get deviceLoginLoadFailed =>
+      'Couldn\'t load the sign-in details. Try again.';
+
+  @override
+  String get roleMismatchDriver =>
+      'This account is registered as a driver. Please sign in from the driver login page.';
+
+  @override
+  String get driverLabel => 'Driver';
+
+  @override
+  String get driverDesc =>
+      'Join a service provider organization and receive its orders on your unit.';
+
+  @override
+  String get driverSignupAccountTitle => 'New Driver Account';
+
+  @override
+  String get driverSignupHeaderTitle => 'Join your organization as a driver';
+
+  @override
+  String get driverSignupSubtitle =>
+      'Create your account first, then enter the organization code from the driver home screen to join after its approval.';
+
+  @override
+  String get driverSignupTerms =>
+      'I agree to the Terms & Conditions and the Driver Policy';
+
+  @override
+  String get driverSignupNameLabel => 'Full Name (Driver)';
+
+  @override
+  String get driverSignupNationalIdHelper =>
+      'Required for drivers to verify the account and security';
+
+  @override
+  String get driverHomeTitle => 'Driver Home';
+
+  @override
+  String get driverJoinTitle => 'Join an organization';
+
+  @override
+  String get driverJoinSubtitle =>
+      'Enter the organization code you got from its manager to join it.';
+
+  @override
+  String get driverOrgCodeLabel => 'Organization code';
+
+  @override
+  String get driverOrgCodeHint => 'e.g. A1B2C3';
+
+  @override
+  String get driverOrgSearch => 'Search';
+
+  @override
+  String get driverOrgNotFound =>
+      'No organization found with this code. Check the code and try again.';
+
+  @override
+  String get driverOrgNotAccepting =>
+      'This is an individual provider and does not accept driver joins.';
+
+  @override
+  String get driverOrgRequestJoin => 'Send join request';
+
+  @override
+  String get driverOrgPreviewTitle => 'Organization found';
+
+  @override
+  String get driverOrgUnitsLabel => 'Active units';
+
+  @override
+  String get driverOrgServicesLabel => 'Services';
+
+  @override
+  String get driverJoinPendingTitle => 'Your request is under review';
+
+  @override
+  String driverJoinPendingBody(String orgName) {
+    return 'Waiting for $orgName to approve. You will be notified when accepted.';
+  }
+
+  @override
+  String get driverJoinCancel => 'Cancel request';
+
+  @override
+  String get driverJoinCancelled => 'Join request cancelled.';
+
+  @override
+  String get driverOrgSectionTitle => 'Your organization';
+
+  @override
+  String get driverUnitSectionTitle => 'Your unit';
+
+  @override
+  String get driverUnitNoVehicle => 'No vehicle has been set for this unit.';
+
+  @override
+  String get driverUnitPaused =>
+      'Your unit is paused by the organization. Contact them to reactivate it.';
+
+  @override
+  String get driverPricingByOrg => 'Pricing is set by the organization';
+
+  @override
+  String get driverPricingByDriver => 'You set the price';
+
+  @override
+  String get driverDispatchManual =>
+      'The organization assigns orders to drivers';
+
+  @override
+  String get driverDispatchBroadcast =>
+      'Orders appear to all organization drivers';
+
+  @override
+  String get driverIdentityQrHint =>
+      'Show this code to the customer to verify your identity.';
+
+  @override
+  String get driverLeaveOrg => 'Leave organization';
+
+  @override
+  String get driverLeaveConfirmTitle => 'Leave organization';
+
+  @override
+  String get driverLeaveConfirmBody =>
+      'Your unit will be cleared from the organization, and you will need a new join request to return.';
+
+  @override
+  String get driverLeaveDone => 'You left the organization.';
+
+  @override
+  String get driverOrgPhoneLabel => 'Organization phone';
+
+  @override
+  String get driverLoadError =>
+      'Could not load your account data. Try refreshing again.';
+
+  @override
+  String get driverRefresh => 'Refresh';
+
+  @override
+  String get driverSettings => 'Account settings';
+
+  @override
+  String get orgSignupTypeTitle => 'Account type';
+
+  @override
+  String get orgTypeIndividual => 'Individual provider';
+
+  @override
+  String get orgTypeIndividualDesc =>
+      'An individual account with one unit, without driver joins.';
+
+  @override
+  String get orgTypeCompany => 'Organization';
+
+  @override
+  String get orgTypeCompanyDesc =>
+      'An organization managing multiple units and drivers joining by code.';
+
+  @override
+  String get orgCommercialRegLabel => 'Commercial registration number';
+
+  @override
+  String get orgCommercialRegHint =>
+      'The organization\'s commercial registration number';
+
+  @override
+  String get signupInvalidOrgType =>
+      'Invalid account type. Choose individual or organization.';
+
+  @override
+  String get signupMissingCommercialReg =>
+      'Enter the organization\'s commercial registration number.';
+
+  @override
+  String get signupInvalidWorkMode =>
+      'The selected work mode is invalid. Please choose again.';
+
+  @override
+  String get signupWorkModeRequiresVehicle =>
+      'The \"I own a vehicle\" mode requires a vehicle brand and model.';
+
+  @override
+  String get providerWorkModeTitle => 'How you work';
+
+  @override
+  String get providerWorkModeBody =>
+      'Declare how you operate — this determines whether customers can see you.';
+
+  @override
+  String get providerWorkModeOwn => 'I own a service vehicle';
+
+  @override
+  String get providerWorkModeOwnDesc =>
+      'You appear to customers with the registered vehicle you pick below.';
+
+  @override
+  String get providerWorkModeRental => 'I rent or borrow as needed';
+
+  @override
+  String get providerWorkModeRentalDesc =>
+      'You appear to customers; the vehicle is arranged once the order is confirmed.';
+
+  @override
+  String get providerWorkModeWorkshop =>
+      'No service vehicle — workshop/equipment';
+
+  @override
+  String get providerWorkModeWorkshopDesc =>
+      'You appear by your workshop location only, and receive no emergency requests.';
+
+  @override
+  String get providerWorkModeWorkshopLockedNote =>
+      'Service mode will be locked to \"Workshop only\".';
+
+  @override
+  String get providerWorkModeNoVehicleNote =>
+      'Without a registered service vehicle, your account will not appear to customers in nearby requests.';
+
+  @override
+  String get providerWorkModeRequired =>
+      'Choose how you work to continue signup.';
+
+  @override
+  String get providerOrgUnitsNoticeTitle => 'Organization units';
+
+  @override
+  String get providerOrgUnitsNoticeBody =>
+      'An organization account appears to customers through its units: every unit is a vehicle + driver + specialization. Add your first unit from the organization dashboard after signup — with no active units, the account receives no requests.';
+
+  @override
+  String get readinessVisibleLabel => 'Visible to customers';
+
+  @override
+  String get readinessVisibleBody =>
+      'Your account is ready and available — it will appear in nearby requests matching your specializations.';
+
+  @override
+  String get readinessVisibleWorkshopBody =>
+      'Your account is ready — you appear at your workshop location on the map. Roadside and emergency requests cannot reach you because you have no service vehicle.';
+
+  @override
+  String get readinessReadyOfflineLabel => 'Ready, but not available';
+
+  @override
+  String get readinessReadyOfflineBody =>
+      'Everything is ready — turn on \"Available\" from the home page to receive requests.';
+
+  @override
+  String get readinessMissingTitle => 'Missing steps to appear to customers';
+
+  @override
+  String get readinessMissingDeclare =>
+      'Declare how you work: own vehicle, rental, or workshop only.';
+
+  @override
+  String get readinessMissingAddUnit =>
+      'Add your first unit (vehicle + driver + specialization).';
+
+  @override
+  String get readinessMissingAssignDriver =>
+      'A unit has no driver — share the workshop code with a driver; once they request to join, approve them under Join requests.';
+
+  @override
+  String get readinessMissingUnitVehicle =>
+      'A unit has no registered vehicle (brand and model).';
+
+  @override
+  String get readinessMissingUnitServices =>
+      'A unit has no specializations — set what it offers.';
+
+  @override
+  String get readinessCtaDeclare => 'Declare how you work';
+
+  @override
+  String get readinessCtaAddUnit => 'Add your first unit';
+
+  @override
+  String get readinessCtaAssignDriver =>
+      'Invite a driver with the workshop code';
+
+  @override
+  String get readinessCtaEditUnit => 'Edit the unit';
+
+  @override
+  String get readinessCtaOpenUnits => 'Open workshop';
+
+  @override
+  String get workModeSaved => 'Your work mode was saved.';
+
+  @override
+  String get workModeThanksTitle => 'Thank you';
+
+  @override
+  String get workModeThanksBody =>
+      'Your work mode is saved, and how you appear to customers now matches your choice. You can change it anytime from your workshop page.';
+
+  @override
+  String get workModeRentalVehicleNote =>
+      'Vehicle is arranged once the order is confirmed';
+
+  @override
+  String get workModeWorkshopVehicleValue =>
+      'Workshop/equipment — no service vehicle';
+
+  @override
+  String get rpcErrorNotIndividualAccount =>
+      'Work mode applies to individual provider accounts only.';
+
+  @override
+  String get rpcErrorInvalidOrgCode => 'Invalid organization code.';
+
+  @override
+  String get rpcErrorOrgNotAccepting =>
+      'This organization does not accept driver joins.';
+
+  @override
+  String get rpcErrorAlreadyInOrg => 'You already belong to an organization.';
+
+  @override
+  String get rpcErrorRequestPending =>
+      'You already have a join request under review.';
+
+  @override
+  String get rpcErrorRequestNotFound => 'No matching join request found.';
+
+  @override
+  String get rpcErrorNotInOrg =>
+      'You do not currently belong to any organization.';
+
+  @override
+  String get rpcErrorNotDriver =>
+      'This action is available to driver accounts only.';
+
+  @override
+  String get rpcErrorAccountFrozen =>
+      'Your account is currently frozen. Contact support to reactivate it.';
+
+  @override
+  String get rpcErrorUnitBusy =>
+      'The unit is busy with a confirmed order. Finish it first.';
+
+  @override
+  String get rpcErrorUnitNotFound => 'Unit not found.';
+
+  @override
+  String get rpcErrorUnitNotActive => 'The unit is not active.';
+
+  @override
+  String get rpcErrorUnitNoDriver => 'No driver is assigned to this unit.';
+
+  @override
+  String get rpcErrorUnitOccupied => 'This unit is occupied by another driver.';
+
+  @override
+  String get rpcErrorUnitExists =>
+      'An individual provider already has one unit.';
+
+  @override
+  String get rpcErrorDriverBusy =>
+      'This driver already belongs to another organization.';
+
+  @override
+  String get rpcErrorInvalidDriver =>
+      'The driver account is invalid or unavailable.';
+
+  @override
+  String get rpcErrorCannotRemoveOwner =>
+      'The account owner cannot be removed from their unit.';
+
+  @override
+  String get rpcErrorInvalidDispatchMode => 'Invalid order dispatch mode.';
+
+  @override
+  String get rpcErrorInvalidPricingMode => 'Invalid pricing mode.';
+
+  @override
+  String get rpcErrorInvalidOrgName => 'The organization name cannot be empty.';
+
+  @override
+  String get rpcErrorInvalidOrgAddress =>
+      'The organization address cannot be empty.';
+
+  @override
+  String get rpcErrorInvalidCommercialReg =>
+      'Invalid commercial registration number.';
+
+  @override
+  String get rpcErrorInvalidSupportScope => 'Invalid service scope.';
+
+  @override
+  String get rpcErrorInvalidUnitStatus => 'Invalid unit status.';
+
+  @override
+  String get rpcErrorInvalidSpecialization =>
+      'One of the selected specializations is unavailable.';
+
+  @override
+  String get rpcErrorOrgCodeGenerationFailed =>
+      'Could not generate a new code. Try again.';
+
+  @override
+  String get orgDashboardTitle => 'Organization dashboard';
+
+  @override
+  String get orgOverviewTab => 'Overview';
+
+  @override
+  String get orgUnitsTab => 'Units';
+
+  @override
+  String get orgRequestsTab => 'Join requests';
+
+  @override
+  String get orgCodeTitle => 'Driver join code';
+
+  @override
+  String get orgCodeHint =>
+      'Share this code with drivers so they can join your organization after your approval.';
+
+  @override
+  String get orgCodeCopy => 'Copy';
+
+  @override
+  String get orgCodeCopied => 'Code copied.';
+
+  @override
+  String get orgCodeRegenerate => 'Regenerate code';
+
+  @override
+  String get orgCodeRegenerateConfirm =>
+      'The current code will stop accepting new joins. Existing drivers are not affected. Regenerate the code?';
+
+  @override
+  String get orgCodeRegenerated => 'Join code regenerated.';
+
+  @override
+  String get orgSettingsTitle => 'Dispatch & pricing settings';
+
+  @override
+  String get orgDispatchModeTitle => 'Order dispatch';
+
+  @override
+  String get orgDispatchManual => 'Manual';
+
+  @override
+  String get orgDispatchManualDesc =>
+      'You assign every order to a unit yourself.';
+
+  @override
+  String get orgDispatchBroadcast => 'Broadcast';
+
+  @override
+  String get orgDispatchBroadcastDesc =>
+      'Each order appears to all organization units.';
+
+  @override
+  String get orgPricingModeTitle => 'Who sets the price?';
+
+  @override
+  String get orgPricingDriver => 'Driver';
+
+  @override
+  String get orgPricingDriverDesc => 'Each driver prices the order himself.';
+
+  @override
+  String get orgPricingOrg => 'Organization';
+
+  @override
+  String get orgPricingOrgDesc => 'You price orders on behalf of your drivers.';
+
+  @override
+  String get orgSettingsSaved => 'Settings saved.';
+
+  @override
+  String get orgStatUnits => 'Units';
+
+  @override
+  String get orgStatActive => 'Active';
+
+  @override
+  String get orgStatAvailable => 'Available';
+
+  @override
+  String get orgStatRequests => 'Pending requests';
+
+  @override
+  String get orgUnitAdd => 'Add unit';
+
+  @override
+  String get orgUnitAddTitle => 'New unit';
+
+  @override
+  String get orgUnitEditTitle => 'Edit unit';
+
+  @override
+  String get orgUnitLabelField => 'Unit name';
+
+  @override
+  String get orgUnitLabelHint => 'e.g. Maadi workshop';
+
+  @override
+  String get orgUnitMake => 'Make';
+
+  @override
+  String get orgUnitModel => 'Model';
+
+  @override
+  String get orgUnitYear => 'Model year';
+
+  @override
+  String get orgUnitPlate => 'Plate number';
+
+  @override
+  String get orgUnitColor => 'Color';
+
+  @override
+  String get orgUnitCreated => 'Unit added.';
+
+  @override
+  String get orgUnitUpdated => 'Unit updated.';
+
+  @override
+  String get orgUnitPause => 'Pause';
+
+  @override
+  String get orgUnitActivate => 'Activate';
+
+  @override
+  String get orgUnitDelete => 'Delete unit';
+
+  @override
+  String get orgUnitDeleteConfirm =>
+      'The unit will be permanently deleted. Are you sure?';
+
+  @override
+  String get orgUnitDeleted => 'Unit deleted.';
+
+  @override
+  String get orgUnitRemoveDriver => 'Remove driver';
+
+  @override
+  String get orgUnitRemoveDriverConfirm =>
+      'The driver will leave the unit without deleting it. Continue?';
+
+  @override
+  String get orgUnitDriverRemoved => 'Driver removed.';
+
+  @override
+  String get orgUnitVacant => 'Vacant unit';
+
+  @override
+  String get orgUnitStatusPaused => 'Paused';
+
+  @override
+  String get orgUnitStatusActive => 'Active';
+
+  @override
+  String get orgUnitBusy => 'Busy with an order';
+
+  @override
+  String get orgUnitOnline => 'Online';
+
+  @override
+  String get orgUnitOffline => 'Offline';
+
+  @override
+  String get orgUnitSpecializations => 'Specializations';
+
+  @override
+  String get orgUnitSpecializationsSaved => 'Specializations saved.';
+
+  @override
+  String get orgUnitSave => 'Save';
+
+  @override
+  String get orgIndividualSingleUnitHint =>
+      'An individual provider has only one unit, managed from the provider account.';
+
+  @override
+  String get orgUpgradeToCompany => 'Convert to organization';
+
+  @override
+  String get orgUpgradeBody =>
+      'You will be able to add units and drivers who join with your organization code after approval. A commercial registration number is required.';
+
+  @override
+  String get orgUpgradeDone => 'Your account was converted to an organization.';
+
+  @override
+  String get orgDowngradeToIndividual => 'Convert to individual provider';
+
+  @override
+  String get orgDowngradeBody =>
+      'The account returns to a single unit with no drivers. Remove drivers from units and keep one unit only before converting; pending join requests will be rejected. Continue?';
+
+  @override
+  String get orgDowngradeDone =>
+      'Your account was converted to an individual provider.';
+
+  @override
+  String get rpcErrorOrgHasUnits =>
+      'Can\'t convert to an individual provider now: remove drivers from units and keep one unit only, then try again.';
+
+  @override
+  String get rpcErrorOrderOtherDevice =>
+      'This order is managed from the device that created it. Continue on that device, or wait until the order ends.';
+
+  @override
+  String get rpcErrorDeviceNotFound =>
+      'That device is no longer registered on your account.';
+
+  @override
+  String get rpcErrorDeviceSelf =>
+      'That is the device you are using right now.';
+
+  @override
+  String get orgNoUnits =>
+      'No units yet — without units this account will not appear to customers.';
+
+  @override
+  String get orgNoRequests => 'No pending join requests.';
+
+  @override
+  String get orgRequestApprove => 'Approve';
+
+  @override
+  String get orgRequestReject => 'Reject';
+
+  @override
+  String get orgRequestApproved =>
+      'Request approved and a unit was created for the driver.';
+
+  @override
+  String get orgRequestRejected => 'Request rejected.';
+
+  @override
+  String get orgLoadError =>
+      'Could not load organization data. Try refreshing again.';
 
   @override
   String get blockReasonTitle => 'Block provider';

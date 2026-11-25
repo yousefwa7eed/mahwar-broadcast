@@ -36,4 +36,11 @@ class ServiceTypeDirectory {
 
   /// اسم الخدمة بلغة العارض، أو null إن لم تُعرف بعد (فنرجع لاسم metadata).
   String? nameFor(String id, bool isArabic) => _byId[id]?.name(isArabic);
+
+  /// كل الخدمات المعروفة (لعرض اختيار التخصصات في لوحة المؤسسة).
+  List<ServiceType> get all {
+    final list = _byId.values.toList();
+    list.sort((a, b) => a.nameAr.compareTo(b.nameAr));
+    return list;
+  }
 }

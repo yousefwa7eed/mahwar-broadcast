@@ -1,3 +1,4 @@
+import 'national_id_utils.dart';
 import 'phone_utils.dart';
 
 /// درع جلسة أمام RPC فحص التفرّد (`is_phone_available` / `email_for_phone`).
@@ -36,6 +37,20 @@ class AvailabilityCheckGuard {
     final normalized = _requireValid(phone);
     final result = await _cached('email:$normalized', () => fetch(normalized));
     return result as String?;
+  }
+
+  /// هل الرقم القومي غير مسجّل؟ يُستدعى أثناء كتابة نموذج التسجيل — لا يمر رقم
+  /// غير مكتمل الصيغة إلى الخادم إطلاقًا. [fetch] هو مكالمة RPC الفعلية.
+  Future<bool> nationalIdAvailable(
+    String nationalId,
+    Future<bool> Function(String normalizedId) fetch,
+  ) async {
+    final normalized = NationalIdUtils.normalize(nationalId.trim());
+    if (!NationalIdUtils.isValid(normalized)) {
+      throw const FormatException('رقم قومي غير مكتمل: لا يُرسل فحصه إلى الخادم');
+    }
+    final result = await _cached('nid:$normalized', () => fetch(normalized));
+    return result as bool;
   }
 
   /// يسقط الكاش والطلبات الجارية (لتسجيل الخروج أو في الاختبارات).

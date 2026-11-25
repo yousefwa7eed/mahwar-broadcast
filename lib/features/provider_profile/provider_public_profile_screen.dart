@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -57,14 +59,71 @@ class _ProviderPublicProfileScreenState
   final Set<String> _reportedReviewIds = {};
   LoadFailure? _failure;
 
+  /// اشتراك حي على صف المزوّد وتقييماته. القاعدة (RLS) لا تسلّم إلا ما يخص
+  /// المستخدم الحالي، فيستفيد منه المزوّد على ملفه العام؛ مشاهدة ملف مزوّد
+  /// آخر تبقى جلباً عند الفتح.
+  RealtimeChannel? _providerChannel;
+  Timer? _reloadDebounce;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _subscribeToProviderChanges();
   }
 
-  Future<void> _load() async {
-    if (!_isLoading && mounted) {
+  @override
+  void dispose() {
+    _reloadDebounce?.cancel();
+    try {
+      _providerChannel?.unsubscribe();
+    } catch (_) {}
+    super.dispose();
+  }
+
+  void _subscribeToProviderChanges() {
+    void onEvent(PostgresChangePayload _) {
+      _reloadDebounce?.cancel();
+      _reloadDebounce = Timer(const Duration(milliseconds: 350), () {
+        if (mounted) unawaited(_load(silent: true));
+      });
+    }
+
+    try {
+      _providerChannel = _client
+          .channel('provider-public-${widget.providerId}')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'providers',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'id',
+              value: widget.providerId,
+            ),
+            callback: onEvent,
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'ratings',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'provider_id',
+              value: widget.providerId,
+            ),
+            callback: onEvent,
+          )
+          .subscribe();
+    } catch (e) {
+      debugPrint('[ProviderProfile] realtime subscribe failed: $e');
+      _providerChannel = null;
+    }
+  }
+
+  /// [silent] تحديث خلفي: لا يُظهر هيكل تحميل ولا يقلب واجهة ناجحة لخطأ.
+  Future<void> _load({bool silent = false}) async {
+    if (!silent && !_isLoading && mounted) {
       setState(() {
         _isLoading = true;
         _failure = null;
@@ -91,6 +150,7 @@ class _ProviderPublicProfileScreenState
 
       final detailsRows = results[0] as List;
       if (detailsRows.isEmpty) {
+        if (silent) return;
         if (mounted) {
           setState(() {
             _isLoading = false;
@@ -121,6 +181,7 @@ class _ProviderPublicProfileScreenState
         _isLoading = false;
       });
     } catch (_) {
+      if (silent) return;
       final failure = await classifyLoadFailure();
       if (mounted) {
         setState(() {
@@ -225,6 +286,8 @@ class _ProviderPublicProfileScreenState
     final primary = isDark
         ? AppColors.darkTextPrimary
         : AppColors.lightTextPrimary;
+    // المزوّد يفتح ملفه هو: العنوان يقول إنه ملفه، لا ملف مزوّد غريب.
+    final isSelf = _client.auth.currentUser?.id == widget.providerId;
 
     return Scaffold(
       backgroundColor: isDark
@@ -238,7 +301,9 @@ class _ProviderPublicProfileScreenState
           onPressed: () => context.pop(),
         ),
         title: Text(
-          l10n?.providerPublicProfileTitle ?? 'ملف المزوّد',
+          isSelf
+              ? (l10n?.providerMyProfileTitle ?? 'ملفي الحالي')
+              : (l10n?.providerPublicProfileTitle ?? 'ملف المزوّد'),
           style: TextStyle(
             fontFamily: 'Zain',
             fontSize: 22,
@@ -286,40 +351,65 @@ class _ProviderPublicProfileScreenState
     return RefreshIndicator(
       onRefresh: _load,
       color: _accent(provider),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          ProviderIdentityCard(
-            provider: provider,
-            accent: _accent(provider),
-            qrData: buildProviderProfileLink(provider.providerId),
-            serviceLabels: _serviceLabels(provider),
-          ),
-          const SizedBox(height: 12),
-          _buildStatsCard(isDark, l10n),
-          if (canBlock) ...[
-            const SizedBox(height: 12),
-            _buildActionsCard(isDark, l10n),
-          ],
-          const SizedBox(height: 20),
-          _buildReviewsHeader(isDark, l10n),
-          const SizedBox(height: 10),
-          if (_reviews.isEmpty)
-            _buildEmptyReviews(isDark, l10n)
-          else
-            ..._reviews.map(
-              (review) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _ReviewCard(
-                  review: review,
-                  isDark: isDark,
+      // الآراء بتتراكم مع «عرض المزيد»، فبتترسم sliver lazily — الكروت خارج
+      // الشاشة لا تُبنى ولا تُحمَّل صورها، خلافًا لقائمة أبناء كاملة.
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            sliver: SliverList.list(
+              children: [
+                ProviderIdentityCard(
+                  provider: provider,
                   accent: _accent(provider),
-                  onReport: () => _reportReview(review),
-                  reported: _reportedReviewIds.contains(review.ratingId),
+                  qrData: buildProviderProfileLink(provider.providerId),
+                  serviceLabels: _serviceLabels(provider),
                 ),
+                const SizedBox(height: 12),
+                _buildStatsCard(isDark, l10n),
+                if (canBlock) ...[
+                  const SizedBox(height: 12),
+                  _buildActionsCard(isDark, l10n),
+                ],
+                const SizedBox(height: 20),
+                _buildReviewsHeader(isDark, l10n),
+                const SizedBox(height: 10),
+              ],
+            ),
+          ),
+          if (_reviews.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverToBoxAdapter(
+                child: _buildEmptyReviews(isDark, l10n),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList.builder(
+                itemCount: _reviews.length,
+                itemBuilder: (context, index) {
+                  final review = _reviews[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _ReviewCard(
+                      review: review,
+                      isDark: isDark,
+                      accent: _accent(provider),
+                      onReport: () => _reportReview(review),
+                      reported: _reportedReviewIds.contains(review.ratingId),
+                    ),
+                  );
+                },
               ),
             ),
-          if (_reviews.length < _totalReviews) _buildLoadMore(isDark, l10n),
+          if (_reviews.length < _totalReviews)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverToBoxAdapter(child: _buildLoadMore(isDark, l10n)),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),
     );

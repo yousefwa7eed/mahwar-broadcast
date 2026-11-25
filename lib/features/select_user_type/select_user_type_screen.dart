@@ -409,6 +409,45 @@ class _SelectUserTypeScreenState extends State<SelectUserTypeScreen>
                                                             ),
                                                       ),
                                                     ),
+                                                    const SizedBox(height: 16),
+
+                                                    // Driver Selection Card
+                                                    _buildFadeSlide(
+                                                      interval: const Interval(
+                                                        0.6,
+                                                        1.0,
+                                                      ),
+                                                      offset: 24,
+                                                      child: UserTypeCard(
+                                                        title:
+                                                            l10n?.driverLabel ??
+                                                            (isArabic
+                                                                ? 'السائق'
+                                                                : 'Driver'),
+                                                        subtitle:
+                                                            l10n?.driverDesc ??
+                                                            (isArabic
+                                                                ? 'انضم لمؤسسة مزوّدي الخدمة واستقبل طلباتها على وحدتك.'
+                                                                : 'Join a service provider organization and receive its orders on your unit.'),
+                                                        iconData: Icons
+                                                            .local_shipping_rounded,
+                                                        gradient: AppColors
+                                                            .sosBlueGradient,
+                                                        shadowColor:
+                                                            const Color(
+                                                              0xFF2F6FED,
+                                                            ),
+                                                        themeT: palette.themeT,
+                                                        isArabic: isArabic,
+                                                        arrowProgress:
+                                                            arrowProgress,
+                                                        onTap: () =>
+                                                            _onSelectRole(
+                                                              context,
+                                                              'driver',
+                                                            ),
+                                                      ),
+                                                    ),
                                                   ],
                                                 ),
                                               ),

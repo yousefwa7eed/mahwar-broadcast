@@ -342,4 +342,59 @@ void main() {
       expect(fake.signOutCount, 0);
     });
   });
+
+  group('عزل الجهاز — تسجيل خروج هذا الجهاز من جهاز آخر', () {
+    User user() => User(
+      id: 'fake-user-id',
+      appMetadata: const {},
+      userMetadata: const {'role': 'car_owner'},
+      aud: 'authenticated',
+      createdAt: 'now',
+    );
+
+    test('إشارة عزل هذا الجهاز → خروج محلي', () async {
+      final fake = FakeAuthService()
+        ..user = user()
+        ..deviceRevoked = true;
+      final cubit = AuthCubit(service: fake);
+      addTearDown(cubit.close);
+
+      cubit.revalidateSessionOnResume();
+      await pumpEventQueue();
+
+      expect(fake.deviceRevokedCount, greaterThanOrEqualTo(1));
+      // البناء نفسه يبدأ حراسة الجلسة ثم تعيدها العودة من الخلفية — خروج
+      // واحد فقط مطلوب، والعدد الإضافي لأن الخروج الأول لا يمسح الجلسة هنا.
+      expect(fake.signOutCount, greaterThanOrEqualTo(1));
+    });
+
+    test('فشل قراءة الإشارة (null) لا يُخرج المستخدم', () async {
+      final fake = FakeAuthService()
+        ..user = user()
+        ..deviceRevoked = null;
+      final cubit = AuthCubit(service: fake);
+      addTearDown(cubit.close);
+
+      cubit.revalidateSessionOnResume();
+      await pumpEventQueue();
+
+      expect(fake.deviceRevokedCount, greaterThanOrEqualTo(1));
+      expect(fake.signOutCount, 0);
+    });
+
+    test('إشارة الحظر تسبق فحص الجهاز — خروج واحد بلا نداء عزل زائد', () async {
+      final fake = FakeAuthService()
+        ..user = user()
+        ..sessionRevoked = true
+        ..deviceRevoked = true;
+      final cubit = AuthCubit(service: fake);
+      addTearDown(cubit.close);
+
+      cubit.revalidateSessionOnResume();
+      await pumpEventQueue();
+
+      expect(fake.signOutCount, greaterThanOrEqualTo(1));
+      expect(fake.deviceRevokedCount, 0);
+    });
+  });
 }

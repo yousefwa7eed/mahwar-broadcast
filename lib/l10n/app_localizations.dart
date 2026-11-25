@@ -713,7 +713,7 @@ abstract class AppLocalizations {
   /// No description provided for @providerServiceVehicleRequired.
   ///
   /// In ar, this message translates to:
-  /// **'اختر سيارة الخدمة أو أطفئ خيار «لدي سيارة»'**
+  /// **'اختر عربية الخدمة من المكتبة، أو غيّر طريقة عملك.'**
   String get providerServiceVehicleRequired;
 
   /// No description provided for @providerEnterPassword.
@@ -1357,6 +1357,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الخطوة 1 من 2'**
   String get createOrderStepLabel;
+
+  /// No description provided for @chooseProviderStepLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوة 2 من 2'**
+  String get chooseProviderStepLabel;
 
   /// No description provided for @createOrderHeaderSubtitle.
   ///
@@ -3873,6 +3879,120 @@ abstract class AppLocalizations {
   /// **'تصغير'**
   String get providersMapZoomOut;
 
+  /// No description provided for @providersMapSelfWorkshop.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورشتك'**
+  String get providersMapSelfWorkshop;
+
+  /// No description provided for @providerMapSettingsTooltip.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات الخريطة'**
+  String get providerMapSettingsTooltip;
+
+  /// No description provided for @providerMapSettingsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات الخريطة'**
+  String get providerMapSettingsTitle;
+
+  /// No description provided for @providerMapSettingsSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعدادات هنا على جهازك فقط، والعميل لسه شايف الشكل الأساسي. بروز إضافي وأنيميشن على الخريطة جاي ضمن باقة الظهور المدفوعة.'**
+  String get providerMapSettingsSubtitle;
+
+  /// No description provided for @providerMapVisibilityTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسبة ظهورك'**
+  String get providerMapVisibilityTitle;
+
+  /// No description provided for @providerMapVisibilityHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مؤشر مبني على بياناتك الحالية — كل ما كمّلت العناصر دي، زاد ظهورك للعملاء.'**
+  String get providerMapVisibilityHint;
+
+  /// No description provided for @providerMapVisibilityFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر حساب نسبة الظهور'**
+  String get providerMapVisibilityFailed;
+
+  /// No description provided for @providerMapFactorOnline.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك متاح الآن'**
+  String get providerMapFactorOnline;
+
+  /// No description provided for @providerMapFactorWorkplace.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع الورشة محدد'**
+  String get providerMapFactorWorkplace;
+
+  /// No description provided for @providerMapFactorAvatar.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة شخصية'**
+  String get providerMapFactorAvatar;
+
+  /// No description provided for @providerMapFactorServices.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخصصات مسجّلة'**
+  String get providerMapFactorServices;
+
+  /// No description provided for @providerMapFactorRatings.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييمات من العملاء'**
+  String get providerMapFactorRatings;
+
+  /// No description provided for @providerMapProminenceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بروز علامتك'**
+  String get providerMapProminenceTitle;
+
+  /// No description provided for @providerMapProminenceHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكل علامتك على شاشتك — العميل مش شايف التعديل ده دلوقتي.'**
+  String get providerMapProminenceHint;
+
+  /// No description provided for @providerMapProminenceCalm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هادئ'**
+  String get providerMapProminenceCalm;
+
+  /// No description provided for @providerMapProminenceBalanced.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوازن'**
+  String get providerMapProminenceBalanced;
+
+  /// No description provided for @providerMapProminenceBold.
+  ///
+  /// In ar, this message translates to:
+  /// **'بارز'**
+  String get providerMapProminenceBold;
+
+  /// No description provided for @providerMapPreviewNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'معاينة على جهازك فقط'**
+  String get providerMapPreviewNote;
+
+  /// No description provided for @providerMapSettingsDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم'**
+  String get providerMapSettingsDone;
+
   /// No description provided for @mapLoadFailed.
   ///
   /// In ar, this message translates to:
@@ -4596,6 +4716,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'رقم الهاتف أو الرقم القومي مسجّل بالفعل'**
   String get signupUniqueViolation;
+
+  /// No description provided for @signupChecking.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التحقق…'**
+  String get signupChecking;
+
+  /// No description provided for @signupPhoneAvailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف متاح للتسجيل'**
+  String get signupPhoneAvailable;
+
+  /// No description provided for @signupNationalIdAvailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم القومي متاح'**
+  String get signupNationalIdAvailable;
 
   /// No description provided for @signupAccountExistsCustomer.
   ///
@@ -5605,6 +5743,78 @@ abstract class AppLocalizations {
   /// **'السبت'**
   String get weekdaySaturday;
 
+  /// No description provided for @saveChanges.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ التعديلات'**
+  String get saveChanges;
+
+  /// No description provided for @workingHoursAtLeastOneDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح يوماً واحداً على الأقل حتى تظهر ورشتك في القوائم'**
+  String get workingHoursAtLeastOneDay;
+
+  /// No description provided for @myWorkshop.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورشتي'**
+  String get myWorkshop;
+
+  /// No description provided for @reviewYourData.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة بياناتك'**
+  String get reviewYourData;
+
+  /// No description provided for @profileReviewHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجع بياناتك كما هي الآن. إن كان كل شيء صحيحًا أكّد للمتابعة — يمكنك تعديل بياناتك في أي وقت من الإعدادات'**
+  String get profileReviewHint;
+
+  /// No description provided for @myPersonalData.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتي'**
+  String get myPersonalData;
+
+  /// No description provided for @confirmProfileData.
+  ///
+  /// In ar, this message translates to:
+  /// **'البيانات صحيحة — ابدأ'**
+  String get confirmProfileData;
+
+  /// No description provided for @nextStep.
+  ///
+  /// In ar, this message translates to:
+  /// **'التالي'**
+  String get nextStep;
+
+  /// No description provided for @onboardingStepOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوة {step} من 2'**
+  String onboardingStepOf(int step);
+
+  /// No description provided for @dataLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل بياناتك'**
+  String get dataLoadFailed;
+
+  /// No description provided for @notSet.
+  ///
+  /// In ar, this message translates to:
+  /// **'—'**
+  String get notSet;
+
+  /// No description provided for @noSpecializationsSelected.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُحدَّد تخصصات'**
+  String get noSpecializationsSelected;
+
   /// No description provided for @welcomeToMahwar.
   ///
   /// In ar, this message translates to:
@@ -6607,6 +6817,12 @@ abstract class AppLocalizations {
   /// **'ملف المزوّد'**
   String get providerPublicProfileTitle;
 
+  /// No description provided for @providerMyProfileTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملفي الحالي'**
+  String get providerMyProfileTitle;
+
   /// No description provided for @openProviderProfileAction.
   ///
   /// In ar, this message translates to:
@@ -6690,6 +6906,132 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'امسح الرمز لعرض ملف الورشة والتقييمات'**
   String get providerQrScanHint;
+
+  /// No description provided for @providerActivityStatusTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة النشاط'**
+  String get providerActivityStatusTitle;
+
+  /// No description provided for @providerOrdersEmptyHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل حالتك على «متاح» وحدّد مواعيد عملك وموقع ورشتك، والطلبات القريبة هتوصل على طول.'**
+  String get providerOrdersEmptyHint;
+
+  /// No description provided for @providerMapPreviewHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف المزوّدين حواليك'**
+  String get providerMapPreviewHint;
+
+  /// No description provided for @providerReviewsEmptyAdviceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلي العملاء يلاقوك'**
+  String get providerReviewsEmptyAdviceTitle;
+
+  /// No description provided for @providerReviewsEmptyAdviceBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل أول طلب واطلب من العميل يقيّمك. التقييمات والتعليقات هي اللي بتخلي العميل الجديد يختارك.'**
+  String get providerReviewsEmptyAdviceBody;
+
+  /// No description provided for @providerReviewsLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل التقييمات'**
+  String get providerReviewsLoadFailed;
+
+  /// No description provided for @providerHowToReceiveTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزاي تستقبل الطلبات؟'**
+  String get providerHowToReceiveTitle;
+
+  /// No description provided for @providerHowToReceiveStep1Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلّيك متاح'**
+  String get providerHowToReceiveStep1Title;
+
+  /// No description provided for @providerHowToReceiveStep1Body.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل مفتاح النشاط عشان الطلبات القريبة توصلك في نفس اللحظة.'**
+  String get providerHowToReceiveStep1Body;
+
+  /// No description provided for @providerHowToReceiveStep2Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل بياناتك'**
+  String get providerHowToReceiveStep2Title;
+
+  /// No description provided for @providerHowToReceiveStep2Body.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع ورشتك ومواعيد العمل وتخصصاتك بيساعدوا العملاء يلاقوك ويختاروك.'**
+  String get providerHowToReceiveStep2Body;
+
+  /// No description provided for @providerHowToReceiveStep3Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'رد بسرعة وكمّل'**
+  String get providerHowToReceiveStep3Title;
+
+  /// No description provided for @providerHowToReceiveStep3Body.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصول في الوقت والرد السريع بيكسبوك تقييمات، والتقييمات بتجيب زباين.'**
+  String get providerHowToReceiveStep3Body;
+
+  /// No description provided for @providerTourActivityTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة النشاط'**
+  String get providerTourActivityTitle;
+
+  /// No description provided for @providerTourActivityBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'المفتاح ده بيحدد إذا كنت جاهز تستقبل طلبات دلوقتي ولا لأ. خليه متاح في أوقات شغلك.'**
+  String get providerTourActivityBody;
+
+  /// No description provided for @providerTourOrdersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلباتك الحالية'**
+  String get providerTourOrdersTitle;
+
+  /// No description provided for @providerTourOrdersBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أي طلب جديد توصلك هنا أول ما يوصلك، وتتابع حالته لحد الإتمام.'**
+  String get providerTourOrdersBody;
+
+  /// No description provided for @providerTourMapTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّدين حواليك'**
+  String get providerTourMapTitle;
+
+  /// No description provided for @providerTourMapBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف مين شغال في منطقتك — كل ما كنت أسرع وأقرب، كل ما فرصك أكتر.'**
+  String get providerTourMapBody;
+
+  /// No description provided for @providerTourReviewsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييماتك وتعليقات العملاء'**
+  String get providerTourReviewsTitle;
+
+  /// No description provided for @providerTourReviewsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هنا بتشوف تقييمك وآراء العملاء. التقييم الحلو هو أقوى إعلان ليك.'**
+  String get providerTourReviewsBody;
 
   /// No description provided for @supportInboxSubtitle.
   ///
@@ -7663,6 +8005,54 @@ abstract class AppLocalizations {
   /// **'لديك طلبان نشطان بالفعل — تابع أحدهما قبل إرسال طلب جديد.'**
   String get rpcErrorActiveOrderLimit;
 
+  /// No description provided for @activeOrderBusyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك طلب شغّال دلوقتي'**
+  String get activeOrderBusyTitle;
+
+  /// No description provided for @activeOrderBusyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيه طلب نشط على الحساب ده. تابع الطلب الحالي، أو ابدأ طلب جديد لو المشكلة في عربية تانية.'**
+  String get activeOrderBusyBody;
+
+  /// No description provided for @activeOrderBusyFollow.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة الطلب'**
+  String get activeOrderBusyFollow;
+
+  /// No description provided for @activeOrderBusyProceed.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب جديد'**
+  String get activeOrderBusyProceed;
+
+  /// No description provided for @activeOrderSameVehicleTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'العربية دي عليها طلب نشط'**
+  String get activeOrderSameVehicleTitle;
+
+  /// No description provided for @activeOrderSameVehicleBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما ينفعش يتبعت لنفس العربية طلبين في نفس الوقت — تابع الطلب الشغّال لحد ما يخلص.'**
+  String get activeOrderSameVehicleBody;
+
+  /// No description provided for @activeOrderLimitTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت لحد الطلبات النشطة'**
+  String get activeOrderLimitTitle;
+
+  /// No description provided for @activeOrderOk.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام'**
+  String get activeOrderOk;
+
   /// No description provided for @rpcErrorProviderLocationStale.
   ///
   /// In ar, this message translates to:
@@ -8334,6 +8724,1362 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ردّت الإدارة على تذكرتك. اضغط لعرض الرد.'**
   String get notificationBodySupportReplyNoSubject;
+
+  /// No description provided for @notificationTitleJoinRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب انضمام سواق'**
+  String get notificationTitleJoinRequest;
+
+  /// No description provided for @notificationBodyJoinRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'{driverName} يطلب الانضمام لمؤسستك.'**
+  String notificationBodyJoinRequest(String driverName);
+
+  /// No description provided for @notificationBodyJoinRequestGeneric.
+  ///
+  /// In ar, this message translates to:
+  /// **'سواق يطلب الانضمام لمؤسستك.'**
+  String get notificationBodyJoinRequestGeneric;
+
+  /// No description provided for @notificationTitleJoinApproved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم قبول انضمامك'**
+  String get notificationTitleJoinApproved;
+
+  /// No description provided for @notificationBodyJoinApproved.
+  ///
+  /// In ar, this message translates to:
+  /// **'وافقت {orgName} على انضمامك — وحدتك: {unitLabel}.'**
+  String notificationBodyJoinApproved(String orgName, String unitLabel);
+
+  /// No description provided for @notificationBodyJoinApprovedGeneric.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت الموافقة على طلب انضمامك — أصبحت ضمن الفريق.'**
+  String get notificationBodyJoinApprovedGeneric;
+
+  /// No description provided for @notificationTitleJoinRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم رفض طلب الانضمام'**
+  String get notificationTitleJoinRejected;
+
+  /// No description provided for @notificationBodyJoinRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعتذرت {orgName} عن قبول طلب انضمامك.'**
+  String notificationBodyJoinRejected(String orgName);
+
+  /// No description provided for @notificationBodyJoinRejectedGeneric.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم رفض طلب انضمامك.'**
+  String get notificationBodyJoinRejectedGeneric;
+
+  /// No description provided for @notificationTitleUnitAssigned.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إسناد وحدة إليك'**
+  String get notificationTitleUnitAssigned;
+
+  /// No description provided for @notificationBodyUnitAssigned.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضافتك {orgName} إلى إحدى وحداتها.'**
+  String notificationBodyUnitAssigned(String orgName);
+
+  /// No description provided for @notificationBodyUnitAssignedGeneric.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت إضافتك إلى إحدى وحدات المؤسسة.'**
+  String get notificationBodyUnitAssignedGeneric;
+
+  /// No description provided for @notificationTitleRemovedFromOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إنهاء ارتباطك بالمؤسسة'**
+  String get notificationTitleRemovedFromOrg;
+
+  /// No description provided for @notificationBodyRemovedFromOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنهت {orgName} ارتباطك بوحداتها.'**
+  String notificationBodyRemovedFromOrg(String orgName);
+
+  /// No description provided for @notificationBodyRemovedFromOrgGeneric.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إنهاء ارتباطك بوحدات المؤسسة.'**
+  String get notificationBodyRemovedFromOrgGeneric;
+
+  /// No description provided for @notificationTitleDriverLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'انسحب سواق من مؤسستك'**
+  String get notificationTitleDriverLeft;
+
+  /// No description provided for @notificationBodyDriverLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'{driverName} انسحب من مؤسستك.'**
+  String notificationBodyDriverLeft(String driverName);
+
+  /// No description provided for @notificationBodyDriverLeftGeneric.
+  ///
+  /// In ar, this message translates to:
+  /// **'انسحب أحد سواقي مؤسستك.'**
+  String get notificationBodyDriverLeftGeneric;
+
+  /// No description provided for @notificationTitleNewDeviceLogin.
+  ///
+  /// In ar, this message translates to:
+  /// **'دخول من جهاز جديد'**
+  String get notificationTitleNewDeviceLogin;
+
+  /// No description provided for @notificationBodyNewDeviceLogin.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.'**
+  String get notificationBodyNewDeviceLogin;
+
+  /// No description provided for @deviceLoginDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل تسجيل الدخول'**
+  String get deviceLoginDetailsTitle;
+
+  /// No description provided for @deviceLoginDeviceRow.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجهاز'**
+  String get deviceLoginDeviceRow;
+
+  /// No description provided for @deviceLoginDeviceIdRow.
+  ///
+  /// In ar, this message translates to:
+  /// **'معرّف الجهاز'**
+  String get deviceLoginDeviceIdRow;
+
+  /// No description provided for @deviceLoginTimeRow.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الدخول'**
+  String get deviceLoginTimeRow;
+
+  /// No description provided for @deviceLoginLocationSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكان الدخول'**
+  String get deviceLoginLocationSection;
+
+  /// No description provided for @deviceLoginLocationUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكان التسجيل غير متاح — صلاحية الموقع كانت مقفولة وقت الدخول.'**
+  String get deviceLoginLocationUnknown;
+
+  /// No description provided for @deviceLoginPlatformAndroid.
+  ///
+  /// In ar, this message translates to:
+  /// **'أندرويد'**
+  String get deviceLoginPlatformAndroid;
+
+  /// No description provided for @deviceLoginPlatformIos.
+  ///
+  /// In ar, this message translates to:
+  /// **'آيفون'**
+  String get deviceLoginPlatformIos;
+
+  /// No description provided for @deviceLoginPlatformWeb.
+  ///
+  /// In ar, this message translates to:
+  /// **'متصفح'**
+  String get deviceLoginPlatformWeb;
+
+  /// No description provided for @deviceLoginSignOutDevice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل خروج هذا الجهاز'**
+  String get deviceLoginSignOutDevice;
+
+  /// No description provided for @deviceLoginSignOutConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل خروج الجهاز؟'**
+  String get deviceLoginSignOutConfirmTitle;
+
+  /// No description provided for @deviceLoginSignOutConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيتم إنهاء الجلسة على الجهاز التاني خلال دقيقة. الطلبات اللي اتعملت من الجهاز ده هتفضل مربوطة بيه.'**
+  String get deviceLoginSignOutConfirmBody;
+
+  /// No description provided for @deviceLoginSignOutConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الخروج'**
+  String get deviceLoginSignOutConfirm;
+
+  /// No description provided for @deviceLoginSignedOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إنهاء الجلسة على الجهاز الآخر'**
+  String get deviceLoginSignedOut;
+
+  /// No description provided for @deviceLoginThisDevice.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدخول ده حصل من نفس الجهاز اللي بتستخدمه دلوقتي.'**
+  String get deviceLoginThisDevice;
+
+  /// No description provided for @deviceLoginIfUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو مش عارف الجهاز ده، غيّر كلمة المرور على طول وسجّل خروجه.'**
+  String get deviceLoginIfUnknown;
+
+  /// No description provided for @deviceLoginChangePassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير كلمة المرور'**
+  String get deviceLoginChangePassword;
+
+  /// No description provided for @deviceLoginLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل تفاصيل الدخول. حاول مرة أخرى.'**
+  String get deviceLoginLoadFailed;
+
+  /// No description provided for @roleMismatchDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الحساب مسجّل كسائق. يرجى تسجيل الدخول من صفحة تسجيل دخول السائق.'**
+  String get roleMismatchDriver;
+
+  /// No description provided for @driverLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'السائق'**
+  String get driverLabel;
+
+  /// No description provided for @driverDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'انضم لمؤسسة مزوّدي الخدمة واستقبل طلباتها على وحدتك.'**
+  String get driverDesc;
+
+  /// No description provided for @driverSignupAccountTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب سائق جديد'**
+  String get driverSignupAccountTitle;
+
+  /// No description provided for @driverSignupHeaderTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'انضم كسائق إلى مؤسستك'**
+  String get driverSignupHeaderTitle;
+
+  /// No description provided for @driverSignupSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنشئ حسابك أولًا، ثم أدخل كود المؤسسة من شاشة رئيسية السائق لتنضم إليها بعد موافقتها.'**
+  String get driverSignupSubtitle;
+
+  /// No description provided for @driverSignupTerms.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوافق على الشروط والأحكام وسياسة السائقين'**
+  String get driverSignupTerms;
+
+  /// No description provided for @driverSignupNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم رباعي (السائق)'**
+  String get driverSignupNameLabel;
+
+  /// No description provided for @driverSignupNationalIdHelper.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجباري للسائقين لتوثيق الحساب والأمان'**
+  String get driverSignupNationalIdHelper;
+
+  /// No description provided for @driverHomeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'رئيسية السائق'**
+  String get driverHomeTitle;
+
+  /// No description provided for @driverJoinTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'انضم إلى مؤسسة'**
+  String get driverJoinTitle;
+
+  /// No description provided for @driverJoinSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل كود المؤسسة الذي حصلت عليه من مسؤولها للانضمام إليها.'**
+  String get driverJoinSubtitle;
+
+  /// No description provided for @driverOrgCodeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود المؤسسة'**
+  String get driverOrgCodeLabel;
+
+  /// No description provided for @driverOrgCodeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: A1B2C3'**
+  String get driverOrgCodeHint;
+
+  /// No description provided for @driverOrgSearch.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحث'**
+  String get driverOrgSearch;
+
+  /// No description provided for @driverOrgNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد مؤسسة بهذا الكود. تأكد من الكود وحاول مرة أخرى.'**
+  String get driverOrgNotFound;
+
+  /// No description provided for @driverOrgNotAccepting.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه المؤسسة فردية ولا تستقبل انضمام سائقين.'**
+  String get driverOrgNotAccepting;
+
+  /// No description provided for @driverOrgRequestJoin.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال طلب انضمام'**
+  String get driverOrgRequestJoin;
+
+  /// No description provided for @driverOrgPreviewTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم العثور على المؤسسة'**
+  String get driverOrgPreviewTitle;
+
+  /// No description provided for @driverOrgUnitsLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدات النشطة'**
+  String get driverOrgUnitsLabel;
+
+  /// No description provided for @driverOrgServicesLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمات'**
+  String get driverOrgServicesLabel;
+
+  /// No description provided for @driverJoinPendingTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك تحت المراجعة'**
+  String get driverJoinPendingTitle;
+
+  /// No description provided for @driverJoinPendingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار موافقة {orgName}. سيصلك إشعار عند القبول.'**
+  String driverJoinPendingBody(String orgName);
+
+  /// No description provided for @driverJoinCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء الطلب'**
+  String get driverJoinCancel;
+
+  /// No description provided for @driverJoinCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إلغاء طلب الانضمام.'**
+  String get driverJoinCancelled;
+
+  /// No description provided for @driverOrgSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مؤسستك'**
+  String get driverOrgSectionTitle;
+
+  /// No description provided for @driverUnitSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدتك'**
+  String get driverUnitSectionTitle;
+
+  /// No description provided for @driverUnitNoVehicle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُحدد مركبة للوحدة.'**
+  String get driverUnitNoVehicle;
+
+  /// No description provided for @driverUnitPaused.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدتك موقوفة حاليًا من المؤسسة. تواصل معها لإعادة تفعيلها.'**
+  String get driverUnitPaused;
+
+  /// No description provided for @driverPricingByOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر تحدده المؤسسة'**
+  String get driverPricingByOrg;
+
+  /// No description provided for @driverPricingByDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت من يحدد السعر'**
+  String get driverPricingByDriver;
+
+  /// No description provided for @driverDispatchManual.
+  ///
+  /// In ar, this message translates to:
+  /// **'المؤسسة توزّع الطلبات على السواقين'**
+  String get driverDispatchManual;
+
+  /// No description provided for @driverDispatchBroadcast.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلبات تظهر لكل سواق المؤسسة'**
+  String get driverDispatchBroadcast;
+
+  /// No description provided for @driverIdentityQrHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرِ هذا الكود للعميل للتحقق من هويتك.'**
+  String get driverIdentityQrHint;
+
+  /// No description provided for @driverLeaveOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغادرة المؤسسة'**
+  String get driverLeaveOrg;
+
+  /// No description provided for @driverLeaveConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغادرة المؤسسة'**
+  String get driverLeaveConfirmTitle;
+
+  /// No description provided for @driverLeaveConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتم إخلاء وحدتك من المؤسسة، وتحتاج لطلب انضمام جديد للعودة.'**
+  String get driverLeaveConfirmBody;
+
+  /// No description provided for @driverLeaveDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت مغادرة المؤسسة.'**
+  String get driverLeaveDone;
+
+  /// No description provided for @driverOrgPhoneLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'هاتف المؤسسة'**
+  String get driverOrgPhoneLabel;
+
+  /// No description provided for @driverLoadError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل بيانات حسابك. حاول التحديث مرة أخرى.'**
+  String get driverLoadError;
+
+  /// No description provided for @driverRefresh.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث'**
+  String get driverRefresh;
+
+  /// No description provided for @driverSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات الحساب'**
+  String get driverSettings;
+
+  /// No description provided for @orgSignupTypeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الحساب'**
+  String get orgSignupTypeTitle;
+
+  /// No description provided for @orgTypeIndividual.
+  ///
+  /// In ar, this message translates to:
+  /// **'مزوّد فردي'**
+  String get orgTypeIndividual;
+
+  /// No description provided for @orgTypeIndividualDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب فردي بوحدة واحدة، بدون انضمام سواقين.'**
+  String get orgTypeIndividualDesc;
+
+  /// No description provided for @orgTypeCompany.
+  ///
+  /// In ar, this message translates to:
+  /// **'مؤسسة'**
+  String get orgTypeCompany;
+
+  /// No description provided for @orgTypeCompanyDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'مؤسسة تدير عدة وحدات وسواقين ينضمون بكود.'**
+  String get orgTypeCompanyDesc;
+
+  /// No description provided for @orgCommercialRegLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم السجل التجاري'**
+  String get orgCommercialRegLabel;
+
+  /// No description provided for @orgCommercialRegHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم السجل التجاري للمؤسسة'**
+  String get orgCommercialRegHint;
+
+  /// No description provided for @signupInvalidOrgType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الحساب غير صالح. اختر فردي أو مؤسسة.'**
+  String get signupInvalidOrgType;
+
+  /// No description provided for @signupMissingCommercialReg.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم السجل التجاري للمؤسسة.'**
+  String get signupMissingCommercialReg;
+
+  /// No description provided for @signupInvalidWorkMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة العمل المختارة غير صحيحة. جرّب تختار تاني.'**
+  String get signupInvalidWorkMode;
+
+  /// No description provided for @signupWorkModeRequiresVehicle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة عمل «عندي عربية» بتحتاج تختار ماركة وموديل العربية.'**
+  String get signupWorkModeRequiresVehicle;
+
+  /// No description provided for @providerWorkModeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة عملك'**
+  String get providerWorkModeTitle;
+
+  /// No description provided for @providerWorkModeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضّح إزاي هتشتغل — ده اللي بيحدد ظهورك للعملاء.'**
+  String get providerWorkModeBody;
+
+  /// No description provided for @providerWorkModeOwn.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندي عربية خدمة ملكي'**
+  String get providerWorkModeOwn;
+
+  /// No description provided for @providerWorkModeOwnDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتظهر للعملاء بعربيتك المسجلة اللي هتختارها تحت.'**
+  String get providerWorkModeOwnDesc;
+
+  /// No description provided for @providerWorkModeRental.
+  ///
+  /// In ar, this message translates to:
+  /// **'بستعير أو بستأجر حسب الطلب'**
+  String get providerWorkModeRental;
+
+  /// No description provided for @providerWorkModeRentalDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتظهر للعملاء، والعربية بتتنسق عند تأكيد الطلب.'**
+  String get providerWorkModeRentalDesc;
+
+  /// No description provided for @providerWorkModeWorkshop.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش عربية خدمة — شغل ورشة/معدات'**
+  String get providerWorkModeWorkshop;
+
+  /// No description provided for @providerWorkModeWorkshopDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظهورك بموقع الورشة فقط، ومش هتستلم طلبات طوارئ.'**
+  String get providerWorkModeWorkshopDesc;
+
+  /// No description provided for @providerWorkModeWorkshopLockedNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'طبيعة العمل هتتقفل على «ورشة فقط».'**
+  String get providerWorkModeWorkshopLockedNote;
+
+  /// No description provided for @providerWorkModeNoVehicleNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'من غير تسجيل عربية خدمة، حسابك مش هيظهر للعملاء في الطلبات القريبة.'**
+  String get providerWorkModeNoVehicleNote;
+
+  /// No description provided for @providerWorkModeRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدد طريقة عملك الأول عشان نكمل التسجيل.'**
+  String get providerWorkModeRequired;
+
+  /// No description provided for @providerOrgUnitsNoticeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدات المؤسسة'**
+  String get providerOrgUnitsNoticeTitle;
+
+  /// No description provided for @providerOrgUnitsNoticeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب المؤسسة بيظهر للعملاء من خلال وحداته: كل وحدة عربية + سواق + تخصص. ضيف أول وحدة من لوحة المؤسسة بعد التسجيل — من غير وحدات مفعّلة، الحساب مش هيستلم طلبات.'**
+  String get providerOrgUnitsNoticeBody;
+
+  /// No description provided for @readinessVisibleLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظاهر للعملاء'**
+  String get readinessVisibleLabel;
+
+  /// No description provided for @readinessVisibleBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك جاهز ومتاح — هيظهر في الطلبات القريبة اللي تخص تخصصاتك.'**
+  String get readinessVisibleBody;
+
+  /// No description provided for @readinessVisibleWorkshopBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك جاهز — ظهورك بموقع الورشة على الخريطة، وطلبات الطوارئ والطريق مش بتوصلك لأنك بدون عربية خدمة.'**
+  String get readinessVisibleWorkshopBody;
+
+  /// No description provided for @readinessReadyOfflineLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاهز، لكن غير متاح'**
+  String get readinessReadyOfflineLabel;
+
+  /// No description provided for @readinessReadyOfflineBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل حاجة جاهزة — فعّل «متاح» من الصفحة الرئيسية عشان تستقبل الطلبات.'**
+  String get readinessReadyOfflineBody;
+
+  /// No description provided for @readinessMissingTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ناقصك عشان تظهر للعملاء'**
+  String get readinessMissingTitle;
+
+  /// No description provided for @readinessMissingDeclare.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعلن طريقة عملك: عندك عربية خدمة، مستعير، ولا ورشة بس.'**
+  String get readinessMissingDeclare;
+
+  /// No description provided for @readinessMissingAddUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضيف أول وحدة (عربية + سواق + تخصص).'**
+  String get readinessMissingAddUnit;
+
+  /// No description provided for @readinessMissingAssignDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة من غير سواق — شير «كود الورشة» مع سواق، وأول ما يطلب الانضمام اقبله من «طلبات الانضمام».'**
+  String get readinessMissingAssignDriver;
+
+  /// No description provided for @readinessMissingUnitVehicle.
+  ///
+  /// In ar, this message translates to:
+  /// **'في وحدة من غير عربية مسجلة (ماركة وموديل).'**
+  String get readinessMissingUnitVehicle;
+
+  /// No description provided for @readinessMissingUnitServices.
+  ///
+  /// In ar, this message translates to:
+  /// **'في وحدة من غير تخصصات — حدد اللي بتقدمه.'**
+  String get readinessMissingUnitServices;
+
+  /// No description provided for @readinessCtaDeclare.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعلن طريقة عملك'**
+  String get readinessCtaDeclare;
+
+  /// No description provided for @readinessCtaAddUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف أول وحدة'**
+  String get readinessCtaAddUnit;
+
+  /// No description provided for @readinessCtaAssignDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'اجلب سواق بكود الورشة'**
+  String get readinessCtaAssignDriver;
+
+  /// No description provided for @readinessCtaEditUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدّل الوحدة'**
+  String get readinessCtaEditUnit;
+
+  /// No description provided for @readinessCtaOpenUnits.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الورشة'**
+  String get readinessCtaOpenUnits;
+
+  /// No description provided for @workModeSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ طريقة عملك.'**
+  String get workModeSaved;
+
+  /// No description provided for @workModeThanksTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكرًا لك'**
+  String get workModeThanksTitle;
+
+  /// No description provided for @workModeThanksBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة عملك اتسجلت، وظهورك للعملاء بقى مطابق لاختيارك. تقدر تعدّلها في أي وقت من «ورشتي».'**
+  String get workModeThanksBody;
+
+  /// No description provided for @workModeRentalVehicleNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'العربية تُنسّق عند تأكيد الطلب'**
+  String get workModeRentalVehicleNote;
+
+  /// No description provided for @workModeWorkshopVehicleValue.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورشة/معدات — بدون عربية خدمة'**
+  String get workModeWorkshopVehicleValue;
+
+  /// No description provided for @rpcErrorNotIndividualAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة العمل بتتحدد لحسابات المزوّد الفردي فقط.'**
+  String get rpcErrorNotIndividualAccount;
+
+  /// No description provided for @rpcErrorInvalidOrgCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود المؤسسة غير صحيح.'**
+  String get rpcErrorInvalidOrgCode;
+
+  /// No description provided for @rpcErrorOrgNotAccepting.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه المؤسسة لا تقبل انضمام سائقين.'**
+  String get rpcErrorOrgNotAccepting;
+
+  /// No description provided for @rpcErrorAlreadyInOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت منضم إلى مؤسسة بالفعل.'**
+  String get rpcErrorAlreadyInOrg;
+
+  /// No description provided for @rpcErrorRequestPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'لديك طلب انضمام قيد المراجعة بالفعل.'**
+  String get rpcErrorRequestPending;
+
+  /// No description provided for @rpcErrorRequestNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد طلب انضمام مطابق.'**
+  String get rpcErrorRequestNotFound;
+
+  /// No description provided for @rpcErrorNotInOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت غير منضم لأي مؤسسة حاليًا.'**
+  String get rpcErrorNotInOrg;
+
+  /// No description provided for @rpcErrorNotDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الإجراء متاح لحسابات السائقين فقط.'**
+  String get rpcErrorNotDriver;
+
+  /// No description provided for @rpcErrorAccountFrozen.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك مجمّد حاليًا. تواصل مع الدعم لإعادة تفعيله.'**
+  String get rpcErrorAccountFrozen;
+
+  /// No description provided for @rpcErrorUnitBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة مشغولة بطلب مؤكد. أنهِ الطلب أولًا.'**
+  String get rpcErrorUnitBusy;
+
+  /// No description provided for @rpcErrorUnitNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة غير موجودة.'**
+  String get rpcErrorUnitNotFound;
+
+  /// No description provided for @rpcErrorUnitNotActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة غير مفعّلة.'**
+  String get rpcErrorUnitNotActive;
+
+  /// No description provided for @rpcErrorUnitNoDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد سائق مسند لهذه الوحدة.'**
+  String get rpcErrorUnitNoDriver;
+
+  /// No description provided for @rpcErrorUnitOccupied.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الوحدة مشغولة بسائق آخر.'**
+  String get rpcErrorUnitOccupied;
+
+  /// No description provided for @rpcErrorUnitExists.
+  ///
+  /// In ar, this message translates to:
+  /// **'المؤسسة الفردية لها وحدة واحدة بالفعل.'**
+  String get rpcErrorUnitExists;
+
+  /// No description provided for @rpcErrorDriverBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا السائق منضم لمؤسسة أخرى بالفعل.'**
+  String get rpcErrorDriverBusy;
+
+  /// No description provided for @rpcErrorInvalidDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب السائق غير صالح أو غير متاح.'**
+  String get rpcErrorInvalidDriver;
+
+  /// No description provided for @rpcErrorCannotRemoveOwner.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن إزالة صاحب الحساب من وحدته.'**
+  String get rpcErrorCannotRemoveOwner;
+
+  /// No description provided for @rpcErrorInvalidDispatchMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع توزيع الطلبات غير صالح.'**
+  String get rpcErrorInvalidDispatchMode;
+
+  /// No description provided for @rpcErrorInvalidPricingMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع التسعير غير صالح.'**
+  String get rpcErrorInvalidPricingMode;
+
+  /// No description provided for @rpcErrorInvalidOrgName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المؤسسة لا يمكن أن يكون فارغًا.'**
+  String get rpcErrorInvalidOrgName;
+
+  /// No description provided for @rpcErrorInvalidOrgAddress.
+  ///
+  /// In ar, this message translates to:
+  /// **'عنوان المؤسسة لا يمكن أن يكون فارغًا.'**
+  String get rpcErrorInvalidOrgAddress;
+
+  /// No description provided for @rpcErrorInvalidCommercialReg.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم السجل التجاري غير صالح.'**
+  String get rpcErrorInvalidCommercialReg;
+
+  /// No description provided for @rpcErrorInvalidSupportScope.
+  ///
+  /// In ar, this message translates to:
+  /// **'نطاق الخدمة غير صالح.'**
+  String get rpcErrorInvalidSupportScope;
+
+  /// No description provided for @rpcErrorInvalidUnitStatus.
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة الوحدة غير صالحة.'**
+  String get rpcErrorInvalidUnitStatus;
+
+  /// No description provided for @rpcErrorInvalidSpecialization.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحد التخصصات المختارة غير متاح.'**
+  String get rpcErrorInvalidSpecialization;
+
+  /// No description provided for @rpcErrorOrgCodeGenerationFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر توليد كود جديد. حاول مرة أخرى.'**
+  String get rpcErrorOrgCodeGenerationFailed;
+
+  /// No description provided for @orgDashboardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة المؤسسة'**
+  String get orgDashboardTitle;
+
+  /// No description provided for @orgOverviewTab.
+  ///
+  /// In ar, this message translates to:
+  /// **'نظرة عامة'**
+  String get orgOverviewTab;
+
+  /// No description provided for @orgUnitsTab.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدات'**
+  String get orgUnitsTab;
+
+  /// No description provided for @orgRequestsTab.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات الانضمام'**
+  String get orgRequestsTab;
+
+  /// No description provided for @orgCodeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كود انضمام السواق'**
+  String get orgCodeTitle;
+
+  /// No description provided for @orgCodeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'شارك هذا الكود مع السواقين للانضمام إلى مؤسستك بعد موافقتك.'**
+  String get orgCodeHint;
+
+  /// No description provided for @orgCodeCopy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ'**
+  String get orgCodeCopy;
+
+  /// No description provided for @orgCodeCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ الكود.'**
+  String get orgCodeCopied;
+
+  /// No description provided for @orgCodeRegenerate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجديد الكود'**
+  String get orgCodeRegenerate;
+
+  /// No description provided for @orgCodeRegenerateConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتوقف الكود الحالي عن قبول انضمامات جديدة. السواقون الحاليون لا يتأثرون. تجديد الكود؟'**
+  String get orgCodeRegenerateConfirm;
+
+  /// No description provided for @orgCodeRegenerated.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تجديد كود الانضمام.'**
+  String get orgCodeRegenerated;
+
+  /// No description provided for @orgSettingsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات التوزيع والتسعير'**
+  String get orgSettingsTitle;
+
+  /// No description provided for @orgDispatchModeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'توزيع الطلبات'**
+  String get orgDispatchModeTitle;
+
+  /// No description provided for @orgDispatchManual.
+  ///
+  /// In ar, this message translates to:
+  /// **'يدوي'**
+  String get orgDispatchManual;
+
+  /// No description provided for @orgDispatchManualDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت تسند كل طلب لوحدة بنفسك.'**
+  String get orgDispatchManualDesc;
+
+  /// No description provided for @orgDispatchBroadcast.
+  ///
+  /// In ar, this message translates to:
+  /// **'عام'**
+  String get orgDispatchBroadcast;
+
+  /// No description provided for @orgDispatchBroadcastDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلب يظهر لكل وحدات المؤسسة.'**
+  String get orgDispatchBroadcastDesc;
+
+  /// No description provided for @orgPricingModeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'من يحدد السعر؟'**
+  String get orgPricingModeTitle;
+
+  /// No description provided for @orgPricingDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'السائق'**
+  String get orgPricingDriver;
+
+  /// No description provided for @orgPricingDriverDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل سائق يسعّر الطلب بنفسه.'**
+  String get orgPricingDriverDesc;
+
+  /// No description provided for @orgPricingOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'المؤسسة'**
+  String get orgPricingOrg;
+
+  /// No description provided for @orgPricingOrgDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت تسعّر الطلبات نيابة عن السواق.'**
+  String get orgPricingOrgDesc;
+
+  /// No description provided for @orgSettingsSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ الإعدادات.'**
+  String get orgSettingsSaved;
+
+  /// No description provided for @orgStatUnits.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدات'**
+  String get orgStatUnits;
+
+  /// No description provided for @orgStatActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'النشطة'**
+  String get orgStatActive;
+
+  /// No description provided for @orgStatAvailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتاحة'**
+  String get orgStatAvailable;
+
+  /// No description provided for @orgStatRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات معلّقة'**
+  String get orgStatRequests;
+
+  /// No description provided for @orgUnitAdd.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة وحدة'**
+  String get orgUnitAdd;
+
+  /// No description provided for @orgUnitAddTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدة جديدة'**
+  String get orgUnitAddTitle;
+
+  /// No description provided for @orgUnitEditTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل الوحدة'**
+  String get orgUnitEditTitle;
+
+  /// No description provided for @orgUnitLabelField.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم الوحدة'**
+  String get orgUnitLabelField;
+
+  /// No description provided for @orgUnitLabelHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: ورشة المعادي'**
+  String get orgUnitLabelHint;
+
+  /// No description provided for @orgUnitMake.
+  ///
+  /// In ar, this message translates to:
+  /// **'الماركة'**
+  String get orgUnitMake;
+
+  /// No description provided for @orgUnitModel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموديل'**
+  String get orgUnitModel;
+
+  /// No description provided for @orgUnitYear.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنة الصنع'**
+  String get orgUnitYear;
+
+  /// No description provided for @orgUnitPlate.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم اللوحة'**
+  String get orgUnitPlate;
+
+  /// No description provided for @orgUnitColor.
+  ///
+  /// In ar, this message translates to:
+  /// **'اللون'**
+  String get orgUnitColor;
+
+  /// No description provided for @orgUnitCreated.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت إضافة الوحدة.'**
+  String get orgUnitCreated;
+
+  /// No description provided for @orgUnitUpdated.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تحديث الوحدة.'**
+  String get orgUnitUpdated;
+
+  /// No description provided for @orgUnitPause.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف مؤقت'**
+  String get orgUnitPause;
+
+  /// No description provided for @orgUnitActivate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل'**
+  String get orgUnitActivate;
+
+  /// No description provided for @orgUnitDelete.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الوحدة'**
+  String get orgUnitDelete;
+
+  /// No description provided for @orgUnitDeleteConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتم حذف الوحدة نهائيًا. هل أنت متأكد؟'**
+  String get orgUnitDeleteConfirm;
+
+  /// No description provided for @orgUnitDeleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حذف الوحدة.'**
+  String get orgUnitDeleted;
+
+  /// No description provided for @orgUnitRemoveDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة السائق'**
+  String get orgUnitRemoveDriver;
+
+  /// No description provided for @orgUnitRemoveDriverConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيخرج السائق من الوحدة دون حذفها. متابعة؟'**
+  String get orgUnitRemoveDriverConfirm;
+
+  /// No description provided for @orgUnitDriverRemoved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت إزالة السائق.'**
+  String get orgUnitDriverRemoved;
+
+  /// No description provided for @orgUnitVacant.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدة شاغرة'**
+  String get orgUnitVacant;
+
+  /// No description provided for @orgUnitStatusPaused.
+  ///
+  /// In ar, this message translates to:
+  /// **'مؤقوفة'**
+  String get orgUnitStatusPaused;
+
+  /// No description provided for @orgUnitStatusActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'نشطة'**
+  String get orgUnitStatusActive;
+
+  /// No description provided for @orgUnitBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشغولة بطلب'**
+  String get orgUnitBusy;
+
+  /// No description provided for @orgUnitOnline.
+  ///
+  /// In ar, this message translates to:
+  /// **'متصل'**
+  String get orgUnitOnline;
+
+  /// No description provided for @orgUnitOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير متصل'**
+  String get orgUnitOffline;
+
+  /// No description provided for @orgUnitSpecializations.
+  ///
+  /// In ar, this message translates to:
+  /// **'التخصصات'**
+  String get orgUnitSpecializations;
+
+  /// No description provided for @orgUnitSpecializationsSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ التخصصات.'**
+  String get orgUnitSpecializationsSaved;
+
+  /// No description provided for @orgUnitSave.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ'**
+  String get orgUnitSave;
+
+  /// No description provided for @orgIndividualSingleUnitHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المؤسسة الفردية لها وحدة واحدة فقط، وتُدار من حساب المزوّد.'**
+  String get orgIndividualSingleUnitHint;
+
+  /// No description provided for @orgUpgradeToCompany.
+  ///
+  /// In ar, this message translates to:
+  /// **'التحويل إلى مؤسسة'**
+  String get orgUpgradeToCompany;
+
+  /// No description provided for @orgUpgradeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ستتمكن من إضافة وحدات وسواقين ينضمون بكود المؤسسة بعد موافقتك. يتطلب رقم السجل التجاري.'**
+  String get orgUpgradeBody;
+
+  /// No description provided for @orgUpgradeDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تحويل حسابك إلى مؤسسة.'**
+  String get orgUpgradeDone;
+
+  /// No description provided for @orgDowngradeToIndividual.
+  ///
+  /// In ar, this message translates to:
+  /// **'التحويل إلى مزوّد فردي'**
+  String get orgDowngradeToIndividual;
+
+  /// No description provided for @orgDowngradeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يعود الحساب لوحدة واحدة بلا سواقين. أزل السواقين من الوحدات واحتفظ بوحدة واحدة فقط قبل التحويل، وستُرفض طلبات الانضمام المعلّقة. متابعة؟'**
+  String get orgDowngradeBody;
+
+  /// No description provided for @orgDowngradeDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تحويل حسابك إلى مزوّد فردي.'**
+  String get orgDowngradeDone;
+
+  /// No description provided for @rpcErrorOrgHasUnits.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن التحويل إلى مزوّد فردي الآن: أزل السواقين من الوحدات واحتفظ بوحدة واحدة فقط، ثم أعد المحاولة.'**
+  String get rpcErrorOrgHasUnits;
+
+  /// No description provided for @rpcErrorOrderOtherDevice.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الطلب مربوط بالجهاز اللي أنشأه. كمّل عليه من نفس الجهاز، أو استنى لحد ما الطلب يخلص.'**
+  String get rpcErrorOrderOtherDevice;
+
+  /// No description provided for @rpcErrorDeviceNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجهاز ده مش متسجّل على حسابك بالفعل.'**
+  String get rpcErrorDeviceNotFound;
+
+  /// No description provided for @rpcErrorDeviceSelf.
+  ///
+  /// In ar, this message translates to:
+  /// **'ده نفس الجهاز اللي بتستخدمه دلوقتي.'**
+  String get rpcErrorDeviceSelf;
+
+  /// No description provided for @orgNoUnits.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد وحدات بعد — من غير وحدات الحساب مش هيظهر للعملاء.'**
+  String get orgNoUnits;
+
+  /// No description provided for @orgNoRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد طلبات انضمام معلّقة.'**
+  String get orgNoRequests;
+
+  /// No description provided for @orgRequestApprove.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبول'**
+  String get orgRequestApprove;
+
+  /// No description provided for @orgRequestReject.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض'**
+  String get orgRequestReject;
+
+  /// No description provided for @orgRequestApproved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم قبول الطلب وإنشاء وحدة للسائق.'**
+  String get orgRequestApproved;
+
+  /// No description provided for @orgRequestRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم رفض الطلب.'**
+  String get orgRequestRejected;
+
+  /// No description provided for @orgLoadError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل بيانات المؤسسة. حاول التحديث مرة أخرى.'**
+  String get orgLoadError;
 
   /// No description provided for @blockReasonTitle.
   ///

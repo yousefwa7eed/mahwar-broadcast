@@ -377,6 +377,18 @@ test("support_reply: subject in both languages, no-subject fallback", () => {
   });
 });
 
+test("new_device_login: bilingual, platform metadata does not leak", () => {
+  assert.deepEqual(buildTitleBody("new_device_login", { platform: "android" }, "ar"), {
+    title: "دخول من جهاز جديد",
+    body: "تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.",
+  });
+  assert.deepEqual(buildTitleBody("new_device_login", { platform: "ios" }, "en"), {
+    title: "New device sign-in",
+    body:
+      "Your account was signed in from a new device. Orders are managed from the device that created them.",
+  });
+});
+
 test("broadcast: arabic uses title/body", () => {
   assert.deepEqual(buildTitleBody("broadcast", { title: "عرض", body: "خصم 20%" }, "ar"), {
     title: "عرض",

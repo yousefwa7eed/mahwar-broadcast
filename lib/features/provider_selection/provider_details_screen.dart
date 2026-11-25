@@ -3,19 +3,24 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/auth/profile_cubit.dart';
+import '../../core/auth/role_gate.dart';
 import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/models/vehicle.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/services/image_compression_service.dart';
+import '../../core/services/service_type_directory.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/services/user_block_params.dart';
 import '../../core/services/vehicle_catalog_service.dart';
 import '../../core/widgets/block_reason_sheet.dart';
+import '../../core/widgets/collapsing_header_scroll.dart';
 import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../core/widgets/provider_identity_card.dart';
@@ -28,7 +33,15 @@ import '../../core/services/app_messenger.dart';
 class ProviderDetailsScreen extends StatefulWidget {
   final String providerId;
 
-  const ProviderDetailsScreen({super.key, required this.providerId});
+  /// نسخة سابقة من بيانات المزوّد من شاشة القائمة/الخريطة. إن وُجدت تُرسم
+  /// الشاشة فورًا بها، ويعمل نداء RPC في الخلفية لتحديثها بدل حجب الشاشة.
+  final ProviderDetails? initialProvider;
+
+  const ProviderDetailsScreen({
+    super.key,
+    required this.providerId,
+    this.initialProvider,
+  });
 
   @override
   State<ProviderDetailsScreen> createState() => _ProviderDetailsScreenState();
@@ -53,6 +66,11 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialProvider;
+    if (initial != null) {
+      _provider = initial;
+      _isLoading = false;
+    }
     unawaited(_loadDraft());
     _load();
   }
@@ -81,7 +99,10 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
       final catalog = await VehicleCatalogService.instance.load();
       final row = await _client
           .from('vehicles')
-          .select()
+          .select(
+            'id, user_id, trim_id, model_year, color_id, '
+            'plate_letters, plate_digits, is_default, created_at',
+          )
           .eq('id', vehicleId)
           .maybeSingle();
       if (!mounted || row == null) return;
@@ -126,15 +147,15 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
 
       final rows = response as List;
       if (rows.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _failure = LoadFailure.failed;
-            _error =
-                AppLocalizations.of(context)?.providerDataUnavailable ??
-                'بيانات المزوّد غير متاحة';
-            _isLoading = false;
-          });
-        }
+        // لا نطمس نسخة القائمة إن كانت معروضة: أسوأ الحالات بيانات أقدم قليلًا.
+        if (!mounted || _provider != null) return;
+        setState(() {
+          _failure = LoadFailure.failed;
+          _error =
+              AppLocalizations.of(context)?.providerDataUnavailable ??
+              'بيانات المزوّد غير متاحة';
+          _isLoading = false;
+        });
         return;
       }
 
@@ -142,12 +163,12 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
         Map<String, dynamic>.from(rows.first as Map),
       );
 
-      final services = await _client
-          .from('service_types')
-          .select('id, name_ar');
+      // أسماء الخدمات من الذاكرة المشتركة (تُحمَّل مرة واحدة عند الإقلاع) بدل
+      // استعلام service_types في كل فتحة للشاشة.
+      await ServiceTypeDirectory.instance.ensureLoaded();
       final serviceNames = {
-        for (final row in services)
-          row['id'] as String: row['name_ar'] as String? ?? row['id'] as String,
+        for (final type in ServiceTypeDirectory.instance.all)
+          type.id: type.nameAr,
       };
 
       if (mounted) {
@@ -158,10 +179,11 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
         });
       }
     } catch (_) {
+      // مع نسخة معروضة نتجاهل فشل التحديث الصامت؛ الخطأ يُعرض فقط حين لا شيء.
+      if (!mounted || _provider != null) return;
       // النص الخام للاستثناء (ClientException / SocketException) لا يُعرض
       // للمستخدم أبدًا: نصنّف الفشل أولًا — انقطاع شبكة ⇒ «لا يوجد اتصال»،
       // غير ذلك ⇒ رسالة عامة — مع زر إعادة محاولة في الحالتين.
-      if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       final failure = await classifyLoadFailure();
       if (!mounted) return;
@@ -224,33 +246,43 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
     // مسارات الصور المرفوعة — تُحذف عند فشل الطلب كي لا تبقى ملفات يتيمة.
     final uploadedPaths = <String>[];
     try {
-      // ضغط ورفع الصور لحظة الإرسال فقط (لا نرفع شيئاً إن لم يُرسَل الطلب).
-      final imageUrls = <String>[];
+      // ضغط الصور محلي ومتسلسل (احتواء الذاكرة)، ثم رفعها كلها معاً: كل
+      // ثانية يقضيها الرفع تؤجّل إنشاء الطلب ووصول إشعار المزوّد.
       final validPaths = draft.imagePaths
           .where((path) => File(path).existsSync())
           .toList();
-      for (var i = 0; i < validPaths.length; i++) {
-        final compressed = await _compressionService.compress(
-          File(validPaths[i]),
-        );
-        final fileExt = compressed.path.split('.').last;
-        final filePath =
-            'orders/$userId/${DateTime.now().millisecondsSinceEpoch}_$i.$fileExt';
-        await _client.storage
-            .from('order-attachments')
-            .upload(
-              filePath,
-              compressed,
-              fileOptions: const FileOptions(
-                cacheControl: '3600',
-                upsert: false,
-              ),
-            );
-        uploadedPaths.add(filePath);
-        imageUrls.add(
-          _client.storage.from('order-attachments').getPublicUrl(filePath),
+      final compressedImages = <File>[];
+      for (final path in validPaths) {
+        compressedImages.add(
+          await _compressionService.compress(File(path)),
         );
       }
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final uploadedInOrder = List<String?>.filled(compressedImages.length, null);
+      await Future.wait(
+        List.generate(compressedImages.length, (i) async {
+          final compressed = compressedImages[i];
+          final fileExt = compressed.path.split('.').last;
+          final filePath = 'orders/$userId/${stamp}_$i.$fileExt';
+          await _client.storage
+              .from('order-attachments')
+              .upload(
+                filePath,
+                compressed,
+                fileOptions: const FileOptions(
+                  cacheControl: '3600',
+                  upsert: false,
+                ),
+              );
+          uploadedInOrder[i] = filePath;
+          uploadedPaths.add(filePath);
+        }),
+      );
+      final imageUrls = [
+        for (final path in uploadedInOrder)
+          if (path != null)
+            _client.storage.from('order-attachments').getPublicUrl(path),
+      ];
 
       // إنشاء الطلب ذرّياً مع المزوّد المختار (SECURITY DEFINER): صف واحد
       // يكتمل بـ provider_id وrespond_deadline وإشعار المزوّد. الخادم يتحقق
@@ -383,36 +415,41 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
+    final contentReady = !_isLoading && _error == null && _provider != null;
 
     return Scaffold(
       backgroundColor: isDark
           ? AppColors.darkBackground
           : AppColors.lightBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_rounded,
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          l10n?.providerDetailsTitle ?? 'بيانات المزوّد',
-          style: TextStyle(
-            fontFamily: 'Zain',
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      // الشريط العلوي يبقى لحالتي التحميل والفشل فقط: بعد وصول البيانات يصبح
+      // رجوع الشاشة داخل بطاقة الهوية، ويحل الشريط الرفيع محل الشريط عند التمرير.
+      appBar: contentReady
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_rounded,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                ),
+                onPressed: () => context.pop(),
+              ),
+              title: Text(
+                l10n?.providerDetailsTitle ?? 'بيانات المزوّد',
+                style: TextStyle(
+                  fontFamily: 'Zain',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                ),
+              ),
+              centerTitle: true,
+            ),
       body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.orangePrimary),
@@ -422,6 +459,124 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
                 ? OfflineView(onRetry: _retryLoad)
                 : LoadFailedView(message: _error!, onRetry: _retryLoad))
           : _buildContent(context, isDark),
+      // إرسال الطلب والاتصال ثابتان أسفل الشاشة — لا سحب للوصول إليهما.
+      bottomNavigationBar: contentReady
+          ? _buildActionBar(isDark, l10n)
+          : null,
+    );
+  }
+
+  /// شريط الإجراءات السفلي: «إرسال الطلب» بلون المجال و«اتصال» بجانبه؛ ومن
+  /// يفتح الشاشة بلا طلب (خريطة/QR) يرى زر الاتصال وحده بعرض كامل.
+  Widget _buildActionBar(bool isDark, AppLocalizations? l10n) {
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final background =
+        isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final accent = _accent;
+    final hasOrder = _hasOrderToSend;
+    final phoneAvailable = (_provider?.phoneNumber ?? '').isNotEmpty;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: background.withValues(alpha: 0.97),
+        border: Border(top: BorderSide(color: borderColor, width: 0.6)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Row(
+            children: [
+              if (hasOrder) ...[
+                Expanded(
+                  flex: 3,
+                  child: SizedBox(
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _isSending ? null : _sendRequest,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor:
+                            accent.withValues(alpha: 0.55),
+                        disabledForegroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_isSending)
+                              const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            else
+                              const Icon(
+                                Icons.send_rounded,
+                                size: 19,
+                                color: Colors.white,
+                              ),
+                            const SizedBox(width: 9),
+                            Text(
+                              l10n?.sendRequest ?? 'إرسال الطلب',
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontFamily: 'Zain',
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                flex: hasOrder ? 2 : 1,
+                child: SizedBox(
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: phoneAvailable ? _callProvider : null,
+                    icon: const Icon(Icons.phone_rounded, size: 18),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        l10n?.call ?? 'اتصال مباشر',
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.success,
+                        ),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.success),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -432,152 +587,187 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
         ? AppColors.darkTextSecondary
         : AppColors.lightTextSecondary;
 
+    // الحظر أداة عميل تجاه مزوّد آخر فقط: لا يظهر لمزوّد يتصفح زميلاً، ولا
+    // لصاحب الصفحة نفسه (كان الزر يظهر له ويُخفق على الخادم بـ CANNOT_BLOCK_SELF).
+    final profileState = context.watch<ProfileCubit>().state;
+    final viewerRole = profileState is ProfileLoaded
+        ? AppRole.tryParse(profileState.profile.role)
+        : null;
+    final canBlock =
+        viewerRole == AppRole.carOwner &&
+        _client.auth.currentUser?.id != widget.providerId;
+
     final serviceLabels = p.services.map((s) => _serviceNames[s] ?? s).toList();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ProviderIdentityCard(
-            provider: p,
-            accent: _accent,
-            qrData: buildProviderProfileLink(p.providerId),
-            serviceLabels: serviceLabels,
-            footer: Center(
-              child: _ProfileHintButton(
-                label: l10n?.viewProviderProfile ?? 'عرض الملف الشخصي',
-                onPressed: _openProfile,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          _buildContactCard(p, isDark, l10n),
-          const SizedBox(height: 12),
-          _buildServiceCard(p, isDark, l10n),
-          // قسم الإرسال كله يخصّ صفحة الطلب فقط: تُفتح الشاشة من الخريطة أيضاً
-          // بلا أي طلب، وحينها تبقى صفحة تعريف بالمزوّد بلا زر إرسال يفشل حتماً.
-          if (_hasOrderToSend) ...[
-            const SizedBox(height: 12),
-            _buildOrderSummaryCard(isDark, l10n, _draft!),
-            // ملاحظة الإلغاء التلقائي تظهر فقط لو فعّله العميل في نموذج الطلب؛
-            // من لم يفعّله لا يُربك بمهلة لا تنطبق على طلبه.
-            if (_autoCancelEnabled) ...[
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline_rounded, size: 16, color: secondary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n?.sendRequestNote ??
-                          'سيُرسل الطلب لهذا المزوّد فقط، وله مهلة قصيرة للرد قبل الإلغاء التلقائي.',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12,
-                        height: 1.5,
-                        color: secondary,
-                      ),
-                    ),
+    return SafeArea(
+      bottom: false,
+      child: CollapsingHeaderScroll(
+        // بطاقة الهوية هي الهيدر المتقلّص: تكبر التمرير تصعد وتصغر، والملخص
+        // والإرسال تحتها — بنفس فكرة كارت صفحة إنشاء الطلب.
+        header: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+          child: Stack(
+            children: [
+              ProviderIdentityCard(
+                provider: p,
+                accent: _accent,
+                qrData: buildProviderProfileLink(p.providerId),
+                serviceLabels: serviceLabels,
+                footer: Center(
+                  child: _ProfileHintButton(
+                    label: l10n?.viewProviderProfile ?? 'عرض الملف الشخصي',
+                    onPressed: _openProfile,
                   ),
-                ],
+                ),
+              ),
+              PositionedDirectional(
+                top: 10,
+                start: 10,
+                child: _HeaderCircleButton(
+                  icon: Icons.arrow_back_ios_rounded,
+                  onTap: () => context.pop(),
+                  tooltip: l10n?.backLabel ?? 'رجوع',
+                ),
               ),
             ],
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton.icon(
-                onPressed: _isSending ? null : _sendRequest,
-                icon: _isSending
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+          ),
+        ),
+        pinnedBar: _buildPinnedBar(p, isDark, l10n),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildContactCard(p, isDark, l10n),
+                  const SizedBox(height: 12),
+                  _buildServiceCard(p, isDark, l10n),
+                  // قسم الإرسال كله يخصّ صفحة الطلب فقط: تُفتح الشاشة من
+                  // الخريطة أيضاً بلا أي طلب، وحينها تبقى صفحة تعريف بالمزوّد
+                  // بلا ملخص ولا زر إرسال في الشريط السفلي.
+                  if (_hasOrderToSend) ...[
+                    const SizedBox(height: 12),
+                    _buildOrderSummaryCard(isDark, l10n, _draft!),
+                    // ملاحظة الإلغاء التلقائي تظهر فقط لو فعّله العميل في نموذج
+                    // الطلب؛ من لم يفعّله لا يُربك بمهلة لا تنطبق على طلبه.
+                    if (_autoCancelEnabled) ...[
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: secondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              l10n?.sendRequestNote ??
+                                  'سيُرسل الطلب لهذا المزوّد فقط، وله مهلة قصيرة للرد قبل الإلغاء التلقائي.',
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 12,
+                                height: 1.5,
+                                color: secondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                  if (canBlock) ...[
+                    const SizedBox(height: 10),
+                    // الحظر آخر خيار وبشكل ثانوي: يُخفي المزوّد من القوائم
+                    // والخريطة على الخادم، ويُلغى من الإعدادات ← المحظورون.
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _isBlocking ? null : _blockProvider,
+                        icon: _isBlocking
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.error,
+                                ),
+                              )
+                            : Icon(
+                                Icons.block_rounded,
+                                size: 18,
+                                color: secondary.withValues(alpha: 0.8),
+                              ),
+                        label: Text(
+                          l10n?.blockProviderAction ?? 'حظر هذا المزوّد',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: secondary,
+                          ),
                         ),
-                      )
-                    : const Icon(Icons.send_rounded),
-                label: Text(
-                  l10n?.sendRequestToProvider ?? 'إرسال الطلب لهذا المزوّد',
-                  style: const TextStyle(
-                    fontFamily: 'Zain',
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.orangePrimary,
-                  // أثناء الإرسال يبقى الزر برتقاليًا باهتًا بدل الرمادي
-                  // الافتراضي: القفل يُقرأ كـ«جاري التنفيذ» لا كتعطّل.
-                  disabledBackgroundColor:
-                      AppColors.orangePrimary.withValues(alpha: 0.55),
-                  disabledForegroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ] else
-            // بلا طلب: مسافة أوسع تفصل كارت الخدمة عن زر الاتصال.
-            const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: OutlinedButton.icon(
-              onPressed: _callProvider,
-              icon: const Icon(Icons.phone_rounded, size: 18),
-              label: Text(
-                l10n?.call ?? 'اتصال مباشر',
-                style: const TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.success,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.success),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          // الحظر آخر خيار وبشكل ثانوي: يُخفي المزوّد من القوائم والخريطة
-          // على الخادم، ويُلغى من الإعدادات ← المحظورون.
-          Center(
-            child: TextButton.icon(
-              onPressed: _isBlocking ? null : _blockProvider,
-              icon: _isBlocking
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.error,
-                      ),
-                    )
-                  : Icon(
-                      Icons.block_rounded,
-                      size: 18,
-                      color: secondary.withValues(alpha: 0.8),
-                    ),
-              label: Text(
-                l10n?.blockProviderAction ?? 'حظر هذا المزوّد',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: secondary,
-                ),
+        ],
+      ),
+    );
+  }
+
+  /// الشريط الرفيع الثابت بعد تمرير بطاقة الهوية: رجوع + اسم المزوّد.
+  Widget _buildPinnedBar(
+    ProviderDetails p,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final accent = _accent;
+    final gradientStart = Color.lerp(const Color(0xFF17171B), accent, 0.20)!;
+    final gradientEnd = Color.lerp(const Color(0xFF17171B), accent, 0.62)!;
+    final title = p.workshopName.isNotEmpty ? p.workshopName : p.fullName;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      height: 52,
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 14, 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [gradientStart, gradientEnd],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: isDark ? 0.22 : 0.16),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          _HeaderCircleButton(
+            icon: Icons.arrow_back_ios_rounded,
+            onTap: () => context.pop(),
+            tooltip: l10n?.backLabel ?? 'رجوع',
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Zain',
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
               ),
             ),
           ),
@@ -714,12 +904,29 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
           isDark,
           icon: Icons.car_repair,
           label: l10n?.serviceVehicle ?? 'سيارة الخدمة',
-          value: p.hasVehicle
-              ? (p.vehicleType ?? (l10n?.hasServiceVehicle ?? 'لديه سيارة خدمة'))
-              : (l10n?.noServiceVehicle ?? 'بدون سيارة خدمة'),
+          value: _serviceVehicleLabel(p, l10n),
         ),
       ],
     );
+  }
+
+  /// وضع العمل المعلن يحدد النص: عربية ملك تظهر بنوعها، الاستعارة تُنسّق عند
+  /// التأكيد، والورشة بلا عربية مكتوبة بصراحة. غياب الوضع = النص القديم.
+  String _serviceVehicleLabel(ProviderDetails p, AppLocalizations? l10n) {
+    switch (p.workMode) {
+      case 'rental':
+        return l10n?.workModeRentalVehicleNote ??
+            'العربية تُنسّق عند تأكيد الطلب';
+      case 'workshop_only':
+        return l10n?.workModeWorkshopVehicleValue ??
+            'ورشة/معدات — بدون عربية خدمة';
+      default:
+        if (!p.hasVehicle) {
+          return l10n?.noServiceVehicle ?? 'بدون سيارة خدمة';
+        }
+        return p.vehicleType ??
+            (l10n?.hasServiceVehicle ?? 'لديه سيارة خدمة');
+    }
   }
 
   Widget _buildInfoRow(
@@ -929,6 +1136,35 @@ class _ProfileHintButtonState extends State<_ProfileHintButton>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// زر دائري شفاف فوق التدرّج (رجوع) — نفس لغة أزرار شاشتَي الإنشاء والاختيار.
+class _HeaderCircleButton extends StatelessWidget {
+  const _HeaderCircleButton({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.14),
+      shape: const CircleBorder(),
+      child: IconButton(
+        onPressed: onTap,
+        tooltip: tooltip,
+        icon: Icon(icon, size: 17, color: Colors.white),
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+        padding: EdgeInsets.zero,
       ),
     );
   }

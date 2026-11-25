@@ -27,6 +27,9 @@ String? roleHomeRedirectFor({required String path, required String? role}) {
   if (path == AppRole.provider.homeRoute && actual != AppRole.provider) {
     return actual.homeRoute;
   }
+  if (path == AppRole.driver.homeRoute && actual != AppRole.driver) {
+    return actual.homeRoute;
+  }
   return null;
 }
 

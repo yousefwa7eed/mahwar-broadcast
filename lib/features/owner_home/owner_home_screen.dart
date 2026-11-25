@@ -29,6 +29,7 @@ import '../../core/widgets/app_version_label.dart';
 import '../../core/widgets/avatar_edit_badge.dart';
 import '../../core/widgets/account_exit_flow.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/device_status_strip.dart';
 import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
@@ -744,28 +745,73 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.darkBackground
-          : AppColors.lightBackground,
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _tabCurve,
-          child: SlideTransition(
-            position: _tabOffset,
-            child: IndexedStack(
-              index: _currentIndex,
-              children: [
-                _buildHomeTab(context, isDark, l10n),
-                _buildOrdersTab(context, isDark, l10n),
-                _buildNotificationsTab(context, isDark, l10n),
-                _buildProfileTab(context, isDark, l10n),
-              ],
-            ),
+    final tabs = SafeArea(
+      child: FadeTransition(
+        opacity: _tabCurve,
+        child: SlideTransition(
+          position: _tabOffset,
+          child: IndexedStack(
+            index: _currentIndex,
+            children: [
+              _buildHomeTab(context, isDark, l10n),
+              _buildOrdersTab(context, isDark, l10n),
+              _buildNotificationsTab(context, isDark, l10n),
+              _buildProfileTab(context, isDark, l10n),
+            ],
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNav(context, isDark),
+    );
+
+    final backgroundColor =
+        isDark ? AppColors.darkBackground : AppColors.lightBackground;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // الشاشات المتوسطة والكبيرة (تابلت/قابل للطي): شريط جانبي وعمود
+        // محتوى بعرض محدود، بدل شريط سفلي يمتد بعرض الجهاز كاملًا.
+        if (constraints.maxWidth < 600) {
+          return Scaffold(
+            backgroundColor: backgroundColor,
+            body: tabs,
+            bottomNavigationBar: _buildBottomNav(context, isDark),
+          );
+        }
+        return Scaffold(
+          backgroundColor: backgroundColor,
+          // الشريط الجانبي يمتد لحدود الشاشة تحت شريط الحالة وشريط الإيماءات،
+          // فيبقى سطح واحد متصل بدل شريط أبيض منفصل فوقه.
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: Row(
+              children: [
+                _buildNavRail(context, isDark, l10n),
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.paddingOf(context).top,
+                  ),
+                  child: VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: isDark
+                        ? AppColors.darkBorder
+                        : AppColors.lightBorder,
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: SizedBox.expand(child: tabs),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -879,9 +925,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
             const SizedBox(height: 12),
             ServicesGrid(
               key: _servicesTourKey,
-              onServiceTap: (service) {
-                context.push('/request/create?serviceId=${service.id}');
-              },
+              onServiceTap: _onServiceTap,
             ),
             const SizedBox(height: 12),
             // الخريطة تحت خدمات الطوارئ: كشف الموقع ثانيتين ثم خفوت ودعوة
@@ -1002,6 +1046,50 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
           ],
         ),
       ),
+    );
+  }
+
+  /// طلب جديد من شبكة الخدمات: لو فيه طلب نشط نعرض تنبيه واضح أولاً بدل فتح
+  /// النموذج مباشرة. الحساب نفسه على جهاز آخر يرى الطلب النشط فوراً (Realtime)،
+  /// فالجهاز التاني بيقف عند نفس التنبيه بدل ما يبعته لسيارة عليها طلب شغّال.
+  Future<void> _onServiceTap(ServiceCategory service) async {
+    final l10n = AppLocalizations.of(context);
+    final active = _activeOrders;
+    if (active.isEmpty) {
+      context.push('/request/create?serviceId=${service.id}');
+      return;
+    }
+
+    final first = active.first;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n?.activeOrderBusyTitle ?? 'عندك طلب شغّال دلوقتي'),
+        content: Text(
+          l10n?.activeOrderBusyBody ??
+              'فيه طلب نشط على الحساب ده. تابع الطلب الحالي، أو ابدأ طلب جديد لو المشكلة في عربية تانية.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n?.activeOrderBusyFollow ?? 'متابعة الطلب'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n?.activeOrderBusyProceed ?? 'طلب جديد'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || proceed == null) return;
+    if (proceed) {
+      context.push('/request/create?serviceId=${service.id}');
+      return;
+    }
+    context.push(
+      first.isSos
+          ? '/sos?orderId=${first.id}'
+          : '/request/track?orderId=${first.id}',
     );
   }
 
@@ -1436,6 +1524,93 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     );
   }
 
+  void _onNavTap(int index) {
+    _selectTab(index);
+    if (index == 1) {
+      _loadRecentOrders();
+    }
+    if (index == 2) {
+      context.read<NotificationCubit>().loadNotifications();
+    }
+  }
+
+  /// شريط التنقل الجانبي للشاشات المتوسطة والكبيرة — نفس وجهات الشريط
+  /// السفلي (أيقونة + نص) حتى لا يختلف التنقل بين الهاتف والتابلت.
+  Widget _buildNavRail(
+    BuildContext context,
+    bool isDark,
+    AppLocalizations? l10n,
+  ) {
+    final unselected = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+    final rail = NavigationRail(
+      selectedIndex: _currentIndex,
+      onDestinationSelected: _onNavTap,
+      labelType: NavigationRailLabelType.all,
+      // الأزرار في منتصف الارتفاع الرأسي، والشريط العلوي يبقى لشريط الحالة
+      // إن وُجد.
+      groupAlignment: 0,
+      minWidth: 88,
+      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+      indicatorColor: AppColors.orangePrimary.withValues(alpha: 0.12),
+      selectedIconTheme: const IconThemeData(
+        color: AppColors.orangePrimary,
+      ),
+      unselectedIconTheme: IconThemeData(color: unselected),
+      selectedLabelTextStyle: const TextStyle(
+        fontFamily: 'Cairo',
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: AppColors.orangePrimary,
+      ),
+      unselectedLabelTextStyle: TextStyle(
+        fontFamily: 'Cairo',
+        fontSize: 11,
+        color: unselected,
+      ),
+      destinations: [
+        NavigationRailDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: Text(l10n?.home ?? 'الرئيسية'),
+        ),
+        NavigationRailDestination(
+          icon: const Icon(Icons.receipt_long_outlined),
+          selectedIcon: const Icon(Icons.receipt_long),
+          label: Text(l10n?.orders ?? 'الطلبات'),
+        ),
+        NavigationRailDestination(
+          icon: const Icon(Icons.notifications_outlined),
+          selectedIcon: const Icon(Icons.notifications_rounded),
+          label: Text(l10n?.notifications ?? 'الإشعارات'),
+        ),
+        NavigationRailDestination(
+          icon: const Icon(Icons.person_outline_rounded),
+          selectedIcon: const Icon(Icons.person_rounded),
+          label: Text(l10n?.myAccount ?? 'حسابي'),
+        ),
+      ],
+    );
+    // شريط الحالة المرسوم (ساعة/اتصال/بطارية) لمنظور التابلت وحده. الهاتف
+    // بالعرض يتخطى حدّ ٦٠٠ عرضًا لكن أقصر ضلع فيه صغير، فالمنظور يبقى أزرار
+    // تنقل فقط بلا شريط حالة يسرق ارتفاعها.
+    final isTablet = MediaQuery.sizeOf(context).shortestSide >= 600;
+
+    return SizedBox(
+      width: 88,
+      child: ColoredBox(
+        color: isDark ? AppColors.darkSurface : Colors.white,
+        child: Column(
+          children: [
+            if (isTablet) DeviceStatusStrip(isDark: isDark),
+            Expanded(child: rail),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomNav(BuildContext context, bool isDark) {
     final l10n = AppLocalizations.of(context);
     return Container(
@@ -1451,15 +1626,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
       ),
       child: BottomNavigationBar(
         currentIndex: _currentIndex,
-        onTap: (index) {
-          _selectTab(index);
-          if (index == 1) {
-            _loadRecentOrders();
-          }
-          if (index == 2) {
-            context.read<NotificationCubit>().loadNotifications();
-          }
-        },
+        onTap: _onNavTap,
         type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.transparent,
         elevation: 0,

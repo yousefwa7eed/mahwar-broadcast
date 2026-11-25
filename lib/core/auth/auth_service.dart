@@ -6,12 +6,16 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
+import '../services/device_identity.dart';
+import '../services/device_key.dart';
 import 'account_exit_params.dart';
 import 'change_password_error.dart';
 import 'last_account_store.dart';
+import 'national_id_utils.dart';
 import 'phone_availability_params.dart';
 import 'phone_utils.dart';
 import 'session_revocation.dart';
+import 'signup_identity_params.dart';
 
 abstract class AuthService {
   User? get currentUser;
@@ -57,6 +61,9 @@ abstract class AuthService {
     String? vehicleColor,
     List<String>? specializations,
     Map<String, dynamic>? vehicleMetadata,
+    String? orgType,
+    String? commercialRegNo,
+    String? workMode,
   });
 
   Future<AuthResponse> signInWithEmail({
@@ -100,6 +107,15 @@ abstract class AuthService {
   /// الخادم (`INVALID_PHONE` / `TOO_MANY_LOOKUPS` / `NOT_AUTHENTICATED`) عند
   /// رفض الفحص — فلا يجوز تفسير الخطأ على أنه «متاح».
   Future<bool> isPhoneAvailable(String localPhone);
+
+  /// هل الرقم القومي غير مسجّل في أي حساب؟ فحص حي قبل التسجيل — لأن GoTrue
+  /// يستبدل خطأ `NATIONAL_ID_EXISTS` برسالة 500 عامة، فلا يمكن تمييز سبب
+  /// الرفض من استجابة التسجيل نفسها.
+  Future<bool> isNationalIdAvailable(String nationalId);
+
+  /// هل رقم الهاتف غير مسجّل؟ النسخة القابلة للنداء قبل المصادقة (شاشة
+  /// التسجيل)، بعكس `is_phone_available` التي تتطلب جلسة.
+  Future<bool> isSignupPhoneAvailable(String localPhone);
 
   /// يضبط كلمة مرور جديدة للمستخدم الحالي (جلسة دخول OTP من استعادة كلمة المرور).
   Future<void> setNewPassword(String newPassword);
@@ -206,6 +222,15 @@ abstract class AuthService {
   /// هذا هو «قاطع الجلسة» الفوري: يصل حدث Realtime خلال لحظات من الحظر عوض
   /// انتظار انتهاء صلاحية الـ JWT. إلغاء الاشتراك يُغلق قناة Realtime التابعة.
   Stream<bool> watchSessionRevoked(String uid);
+
+  /// هل عُزل **هذا الجهاز** من جهاز آخر (زر «تسجيل خروج هذا الجهاز» في
+  /// تفاصيل إشعار الدخول)؟
+  ///
+  /// تُقرأ إشارة `device_revocations` لهذا الجهاز، وتُقارن بزمن بداية الجلسة
+  /// بنفس قاعدة [isRevocationSignalForSession]: جلسة بدأت بعد الإشارة (دخول
+  /// جديد بـ OTP على نفس الجهاز) شرعية. تُرجع `null` عند تعذّر القراءة حتى
+  /// لا يُخرج انقطاعُ شبكةٍ عابرٌ المستخدم.
+  Future<bool?> isDeviceRevoked();
 }
 
 class SupabaseAuthService extends AuthService {
@@ -316,6 +341,29 @@ class SupabaseAuthService extends AuthService {
   }
 
   @override
+  Future<bool?> isDeviceRevoked() async {
+    final deviceId = await DeviceIdentity.instance.get();
+    try {
+      final raw = await _client.rpc(
+        'my_device_revoked_at',
+        params: {'p_device_id': deviceId},
+      );
+      return isRevocationSignalForSession(raw, _sessionSignedInAt());
+    } catch (e) {
+      debugPrint('[AuthService] device revocation check failed: $e');
+      return null;
+    }
+  }
+
+  /// بداية الجلسة الحالية لهذا الجهاز — `last_sign_in_at` أولًا لأنه لا
+  /// يتغيّر مع تجديد التوكن (بخلاف `iat`)، فيبقى المرجع صالحًا طوال الجلسة.
+  DateTime? _sessionSignedInAt() {
+    final raw = _client.auth.currentUser?.lastSignInAt;
+    final signedInAt = raw == null ? null : DateTime.tryParse(raw)?.toUtc();
+    return signedInAt ?? _currentSessionIssuedAt();
+  }
+
+  @override
   Stream<bool> watchSessionRevoked(String uid) {
     final channel = _client.realtime.channel('session-watch:$uid');
     final controller = StreamController<bool>();
@@ -374,6 +422,9 @@ class SupabaseAuthService extends AuthService {
     String? vehicleColor,
     List<String>? specializations,
     Map<String, dynamic>? vehicleMetadata,
+    String? orgType,
+    String? commercialRegNo,
+    String? workMode,
   }) async {
     return await _client.auth.signUp(
       email: email,
@@ -396,6 +447,9 @@ class SupabaseAuthService extends AuthService {
         'vehicle_year': vehicleYear,
         'vehicle_plate': vehiclePlate,
         'vehicle_color': vehicleColor,
+        'org_type': orgType,
+        'commercial_reg_no': commercialRegNo,
+        'work_mode': workMode,
         ...?vehicleMetadata,
       },
     );
@@ -556,6 +610,26 @@ class SupabaseAuthService extends AuthService {
     final response = await _client.rpc(
       'is_phone_available',
       params: buildIsPhoneAvailableParams(phone: sanitized),
+    );
+    return response as bool;
+  }
+
+  @override
+  Future<bool> isNationalIdAvailable(String nationalId) async {
+    final normalized = NationalIdUtils.normalize(nationalId.trim());
+    final response = await _client.rpc(
+      'is_national_id_available',
+      params: buildNationalIdAvailabilityParams(nationalId: normalized),
+    );
+    return response as bool;
+  }
+
+  @override
+  Future<bool> isSignupPhoneAvailable(String localPhone) async {
+    final sanitized = PhoneUtils.normalize(localPhone);
+    final response = await _client.rpc(
+      'is_signup_phone_available',
+      params: buildSignupPhoneAvailabilityParams(phone: sanitized),
     );
     return response as bool;
   }
@@ -729,6 +803,10 @@ class SupabaseAuthService extends AuthService {
     final verifier = SupabaseClient(
       AppConfig.supabaseUrl,
       AppConfig.supabaseAnonKey,
+      headers: {
+        if (DeviceKey.instance.value != null)
+          'x-device-key': DeviceKey.instance.value!,
+      },
       authOptions: const AuthClientOptions(autoRefreshToken: false),
     );
     try {

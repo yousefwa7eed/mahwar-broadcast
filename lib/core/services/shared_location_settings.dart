@@ -31,9 +31,11 @@ LocationSettings buildSharedLocationSettings({
         notificationTitle: notificationTitle,
         notificationText: notificationText,
         notificationChannelName: notificationChannelName,
+        // قناع أبيض فقط: أيقونة التطبيق الملونة تُرسم كما هي على الأجهزة
+        // الحديثة فتظهر لوجو المحور بدل أيقونة شريط الحالة البيضاء.
         notificationIcon: const AndroidResource(
-          name: 'launcher_icon',
-          defType: 'mipmap',
+          name: 'ic_stat_mahwar',
+          defType: 'drawable',
         ),
         setOngoing: true,
       ),

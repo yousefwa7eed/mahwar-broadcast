@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -34,10 +36,57 @@ class CarsSectionState extends State<CarsSection> {
   bool _isLoading = true;
   bool _isMutating = false;
 
+  /// اشتراك حي على سيارات المستخدم: إضافة/تعديل/حذف من جهاز آخر ينعكس هنا
+  /// فوراً بدل انتظار إعادة فتح الشاشة.
+  RealtimeChannel? _carsChannel;
+  Timer? _carsReloadDebounce;
+
   @override
   void initState() {
     super.initState();
     _loadCars();
+    _subscribeToCarChanges();
+  }
+
+  void _subscribeToCarChanges() {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    try {
+      _carsChannel = _client
+          .channel('cars-$userId')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'vehicles',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'user_id',
+              value: userId,
+            ),
+            callback: (_) {
+              _carsReloadDebounce?.cancel();
+              _carsReloadDebounce = Timer(
+                const Duration(milliseconds: 350),
+                () {
+                  if (mounted) unawaited(_loadCars());
+                },
+              );
+            },
+          )
+          .subscribe();
+    } catch (e) {
+      debugPrint('[CarsSection] realtime subscribe failed: $e');
+      _carsChannel = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _carsReloadDebounce?.cancel();
+    try {
+      _carsChannel?.unsubscribe();
+    } catch (_) {}
+    super.dispose();
   }
 
   Future<void> _loadCars() async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +16,7 @@ import 'core/models/notification_model.dart';
 import 'core/notifications/notification_cubit.dart';
 import 'core/services/app_messenger.dart';
 import 'core/services/app_version.dart';
+import 'core/services/device_key.dart';
 import 'core/services/location_gate_service.dart';
 import 'core/services/order_alarm_service.dart';
 import 'core/services/order_prefetch_service.dart';
@@ -49,12 +51,19 @@ Future<void> clearLegacySharedPreferencesSessionKey() async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // المحتوى بيعدّي تحت شريط الحالة وشريط الإيماءات (نمط الآيفون)، والألوان
+  // تأتي من الشاشة نفسها بدل شريط أبيض منفصل من النظام.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await clearLegacySharedPreferencesSessionKey();
   await Firebase.initializeApp();
 
+  // سرّ الجهاز يُحمَّل قبل تهيئة Supabase ليُرسَل مع كل طلب (خادم الطلبات
+  // يربط الطلب بمنشئه ويرفض تعديله من جهاز آخر).
+  await DeviceKey.instance.load();
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseAnonKey,
+    headers: {'x-device-key': DeviceKey.instance.value!},
     authOptions: const FlutterAuthClientOptions(
       localStorage: SecureLocalStorage(),
     ),
@@ -208,6 +217,10 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
           // والاختبارات تضخ الودجتات مباشرة بدونه للتحقق من المرونة الذاتية.
           builder: (context, child) {
             final mediaQuery = MediaQuery.of(context);
+            final isDark =
+                settings.themeMode == ThemeMode.dark ||
+                (settings.themeMode == ThemeMode.system &&
+                    mediaQuery.platformBrightness == Brightness.dark);
             return MediaQuery(
               data: mediaQuery.copyWith(
                 textScaler: mediaQuery.textScaler.clamp(
@@ -215,8 +228,28 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
                   maxScaleFactor: 1.3,
                 ),
               ),
-              child: ConnectionGate(
-                child: InputLockScope(child: child ?? const SizedBox.shrink()),
+              // شريط حالة شفاف فوق محتوى الشاشة نفسها: لون الخلفية والأيقونات
+              // يتبعان وضع التطبيق، بدل شريط منفصل من النظام.
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: isDark
+                      ? Brightness.light
+                      : Brightness.dark,
+                  // iOS: عكس أيقونات أندرويد — القيمة هنا وصف لخلفية الشريط.
+                  statusBarBrightness: isDark
+                      ? Brightness.dark
+                      : Brightness.light,
+                  systemNavigationBarColor: Colors.transparent,
+                  systemNavigationBarIconBrightness: isDark
+                      ? Brightness.light
+                      : Brightness.dark,
+                ),
+                child: ConnectionGate(
+                  child: InputLockScope(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
               ),
             );
           },

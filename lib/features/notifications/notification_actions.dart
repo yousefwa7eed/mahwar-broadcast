@@ -57,6 +57,12 @@ Future<void> openNotificationFromList(
     return;
   }
 
+  // تسجيل دخول من جهاز جديد → تفاصيل الحدث (الزمن والمكان وإنهاء الجلسة).
+  if (notification.type == 'new_device_login') {
+    context.push('/notifications/device-login?id=${notification.id}');
+    return;
+  }
+
   // أي إشعار مرتبط بطلب يفتح شاشة تفاصيل الإشعار بالمعرّف (لا بالكائن) — الشاشة
   // تجلبه مقيّدًا بـ user_id الجلسة الحالية، وتعرض زر «تفاصيل الطلب» الذي يوجّه
   // المزوّد لشاشة تفاصيل الطلب الخاصة به والمالك لشاشة التتبع. إشعار التقييم

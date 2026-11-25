@@ -75,8 +75,8 @@ class _ColorStep extends StatelessWidget {
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 20),
             itemCount: colors.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 120,
               mainAxisSpacing: 18,
               crossAxisSpacing: 12,
               childAspectRatio: 0.78,

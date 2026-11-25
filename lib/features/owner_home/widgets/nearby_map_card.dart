@@ -31,12 +31,17 @@ class NearbyMapCard extends StatefulWidget {
   /// يزيد كل مرة تُفتح فيها الرئيسية، فتُعاد دورة الكشف من جديد.
   final int revealTick;
 
+  /// الهامش الأفقي حول البطاقة. المالك يستخدم الافتراضي، والمزوّد يمرّر صفراً
+  /// لأن صفحته تضيف هامشها الخاص حول كل الأقسام.
+  final double horizontalPadding;
+
   const NearbyMapCard({
     super.key,
     required this.onTap,
     this.location,
     this.isLocating = false,
     this.revealTick = 0,
+    this.horizontalPadding = 20,
   });
 
   @override
@@ -162,7 +167,7 @@ class _NearbyMapCardState extends State<NearbyMapCard>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,

@@ -10,12 +10,15 @@ import '../../../l10n/app_localizations.dart';
 /// ونقطة حالة)، شرائح حالة/تقييم/مسافة، تخصصات، ثم «عرض الملف» و«الاتجاهات».
 ///
 /// مستقلة عن الشاشة كي تُعرض وتُختبر وحدها؛ الشاشة تمرر الإجراءين فقط.
+/// [isSelf] تعني أن هذه ورشة صاحب الحساب نفسه: شارة «ورشتك»، بلا مسافة (هي
+/// على بُعد صفر) وبلا اتجاهات، وزر واحد يفتح ملفه العام.
 Future<void> showProviderMapSheet(
   BuildContext context, {
   required ProviderDetails provider,
   required Map<String, String> serviceNames,
   required VoidCallback onViewProfile,
   required VoidCallback onDirections,
+  bool isSelf = false,
 }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final sheetBg = isDark ? AppColors.darkSurface : Colors.white;
@@ -32,14 +35,19 @@ Future<void> showProviderMapSheet(
       serviceNames: serviceNames,
       onViewProfile: onViewProfile,
       onDirections: onDirections,
+      isSelf: isSelf,
     ),
   );
 }
 
-/// وجه أفاتار المزوّد: صورة إن وُجدت، وإلا الأفاتار المختار، وإلا دائرة
-/// رمادية بأيقونة شخص (على طريقة واتساب). مشتركة مع علامات الخريطة.
-Widget providerMapAvatarFace(ProviderDetails p, {required double size}) {
-  final url = (p.avatarUrl ?? '').trim();
+/// وجه أفاتار المزوّد: صورة إن وُجدت، وإلا الأفاتار المختار، وإلا وجه محايد.
+/// مشتركة بين علامات الخريطة وقائمة المزوّدين وبطاقة التفاصيل.
+Widget providerMapAvatarFace({
+  String? avatarId,
+  String? avatarUrl,
+  required double size,
+}) {
+  final url = (avatarUrl ?? '').trim();
   if (url.isNotEmpty) {
     return Image.network(
       url,
@@ -49,22 +57,30 @@ Widget providerMapAvatarFace(ProviderDetails p, {required double size}) {
       errorBuilder: (_, _, _) => _defaultAvatarFace(size),
     );
   }
-  final avatarId = (p.avatarId ?? '').trim();
-  if (avatarId.isNotEmpty) {
-    return AvatarWidget(avatarId: avatarId, role: 'provider', size: size);
+  final id = (avatarId ?? '').trim();
+  if (id.isNotEmpty) {
+    return AvatarWidget(avatarId: id, role: 'provider', size: size);
   }
   return _defaultAvatarFace(size);
 }
 
+/// الوجه الافتراضي لمزوّد بلا صورة: تدرّج هادئ وأيقونة ورشة بدل دائرة رمادية
+/// بلا ملامح — الشكل القديم كان يُقرأ كخطأ تحميل.
 Widget _defaultAvatarFace(double size) {
   return Container(
     width: size,
     height: size,
-    color: const Color(0xFFBDBDBD),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFCBD3DF), Color(0xFF9AA7B8)],
+      ),
+    ),
     child: Icon(
-      Icons.person_rounded,
+      Icons.storefront_rounded,
       color: Colors.white,
-      size: size * 0.58,
+      size: size * 0.52,
     ),
   );
 }
@@ -76,12 +92,14 @@ class ProviderMapSheet extends StatelessWidget {
     required this.serviceNames,
     required this.onViewProfile,
     required this.onDirections,
+    this.isSelf = false,
   });
 
   final ProviderDetails provider;
   final Map<String, String> serviceNames;
   final VoidCallback onViewProfile;
   final VoidCallback onDirections;
+  final bool isSelf;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +168,11 @@ class ProviderMapSheet extends StatelessWidget {
                         child: SizedBox(
                           width: 64,
                           height: 64,
-                          child: providerMapAvatarFace(p, size: 64),
+                          child: providerMapAvatarFace(
+                            avatarId: p.avatarId,
+                            avatarUrl: p.avatarUrl,
+                            size: 64,
+                          ),
                         ),
                       ),
                     ),
@@ -175,17 +197,55 @@ class ProviderMapSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        p.workshopName.isNotEmpty ? p.workshopName : p.fullName,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Zain',
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                          height: 1.2,
-                          color: primary,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              p.workshopName.isNotEmpty
+                                  ? p.workshopName
+                                  : p.fullName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Zain',
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                                color: primary,
+                              ),
+                            ),
+                          ),
+                          if (isSelf) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.orangePrimary.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AppColors.orangePrimary.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                l10n?.providersMapSelfWorkshop ?? 'ورشتك',
+                                style: const TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.orangePrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       if (p.workshopName.isNotEmpty && p.fullName.isNotEmpty) ...[
                         const SizedBox(height: 3),
@@ -266,35 +326,36 @@ class ProviderMapSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                _SheetPill(
-                  background: chipBg,
-                  border: border,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.near_me_outlined,
-                        size: 14,
-                        color: secondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        formatApproxDistance(
-                          p.distanceMeters,
-                          meterUnit: l10n?.m ?? 'م',
-                          kmUnit: l10n?.km ?? 'كم',
-                        ),
-                        textDirection: TextDirection.rtl,
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                if (!isSelf)
+                  _SheetPill(
+                    background: chipBg,
+                    border: border,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.near_me_outlined,
+                          size: 14,
                           color: secondary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          formatApproxDistance(
+                            p.distanceMeters,
+                            meterUnit: l10n?.m ?? 'م',
+                            kmUnit: l10n?.km ?? 'كم',
+                          ),
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: secondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
             if (serviceLabels.isNotEmpty) ...[
@@ -331,59 +392,86 @@ class ProviderMapSheet extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onViewProfile();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.orangePrimary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+            if (isSelf)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    onViewProfile();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.orangePrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text(
-                      l10n?.providersMapViewProfile ?? 'عرض التفاصيل',
-                      style: const TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  ),
+                  child: Text(
+                    l10n?.providerPublicProfileMenu ?? 'ملفي العام',
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: OutlinedButton.icon(
-                    onPressed: onDirections,
-                    icon: const Icon(Icons.directions_rounded, size: 20),
-                    label: Text(
-                      l10n?.providersMapDirections ?? 'الاتجاهات',
-                      style: const TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onViewProfile();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.orangePrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.orangePrimary,
-                      side: const BorderSide(color: AppColors.orangePrimary),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                      child: Text(
+                        l10n?.providersMapViewProfile ?? 'عرض التفاصيل',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton.icon(
+                      onPressed: onDirections,
+                      icon: const Icon(Icons.directions_rounded, size: 20),
+                      label: Text(
+                        l10n?.providersMapDirections ?? 'الاتجاهات',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.orangePrimary,
+                        side: const BorderSide(color: AppColors.orangePrimary),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

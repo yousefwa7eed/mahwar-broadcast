@@ -31,6 +31,7 @@ import '../../../core/widgets/order_report_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../price_revision/price_revision_params.dart';
 import '../price_revision/widgets/owner_price_revision_card.dart';
+import '../service_request/service_request_draft.dart';
 import 'offer_rejection_params.dart';
 import 'provider_alert_prompt_store.dart';
 import 'provider_alert_service.dart';
@@ -282,6 +283,54 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   /// يجيب بيانات المزوّد المرتبط بالطلب عبر RPC آمن (profiles مخفي بالـ RLS)
   bool _isOwner(Order order) =>
       _client.auth.currentUser?.id == order.carOwnerId;
+
+  /// معرّف الخدمة في واجهة التطبيق من معرّف `service_types` في قاعدة البيانات.
+  static const Map<String, String> _uiServiceIdByTypeId = {
+    'crane': 'crane',
+    'tire': 'tires',
+    'fuel': 'fuel',
+    'battery': 'battery',
+    'mechanical': 'mechanic',
+  };
+
+  /// إعادة طلب بمزوّد آخر: نعبّئ المسودة من الطلب نفسه (السيارة، الموقع،
+  /// الملاحظات) قبل فتح شاشة الاختيار — الإرسال من شاشة تفاصيل المزوّد يقرأ
+  /// المسودة وحدها، وبلا تعبئتها كان العميل يعيد كل البيانات يدوياً.
+  Future<void> _reorderWithAnotherProvider(Order order) async {
+    final uiServiceId =
+        _uiServiceIdByTypeId[order.serviceTypeId] ?? order.serviceTypeId;
+    final vehicleId = order.vehicleId;
+    if (vehicleId == null) {
+      // طلب قديم بلا سيارة مرتبطة: نموذج طلب جديد بنفس المجال هو المتاح.
+      context.push('/request/create?serviceId=$uiServiceId');
+      return;
+    }
+    final userId = _client.auth.currentUser?.id;
+    if (userId != null) {
+      final draft = ServiceRequestDraft(
+        userId: userId,
+        serviceId: uiServiceId,
+        serviceTypeId: order.serviceTypeId,
+        latitude: order.latitude,
+        longitude: order.longitude,
+        vehicleId: vehicleId,
+        notes: order.notes ?? '',
+        autoCancel: order.autoCancel,
+        imagePaths: const [],
+        savedAt: DateTime.now(),
+      );
+      try {
+        await ServiceRequestDraftStore().save(draft);
+      } catch (_) {
+        // فشل الحفظ لا يمنع فتح الشاشة؛ الإرسال حينها ينبّه لبيانات ناقصة.
+      }
+    }
+    if (!mounted) return;
+    context.push(
+      '/request/providers?serviceId=${order.serviceTypeId}'
+      '&lat=${order.latitude}&lng=${order.longitude}',
+    );
+  }
 
   /// منبّه الصمت المحلي يخص الطلب المؤكَّد وحده: أي حالة أخرى (نهائية أو
   /// عودة للانتظار) تُلغي المنبّه المعلّق كي لا يرنّ لطلب انتهى.
@@ -1240,10 +1289,12 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
       _providerLat,
       _providerLng,
     );
-    // انسحاب المزوّد (بعد رفض السعر الجديد) يعيد العميل مباشرة إلى اختيار
+    // انسحاب المزوّد أو إلغاء العميل للطلب يعيد العميل مباشرة إلى اختيار
     // مزوّد آخر بدل البدء من الصفر عبر الرئيسية.
     final canPickAnotherProvider =
-        order.status == OrderStatus.rejectedByProvider && _isOwner(order);
+        _isOwner(order) &&
+        (order.status == OrderStatus.rejectedByProvider ||
+            order.status == OrderStatus.cancelled);
     // طلب مُسند لمزوّد بعينه = أُرسل وينتظر ردّه، لا «بحث عن مزوّد».
     final sentToProvider = (order.providerId ?? '').isNotEmpty;
 
@@ -1654,10 +1705,9 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: () => context.push(
-                      '/request/providers?serviceId=${order.serviceTypeId}'
-                      '&lat=${order.latitude}&lng=${order.longitude}',
-                    ),
+                    onPressed: _isActing
+                        ? null
+                        : () => unawaited(_reorderWithAnotherProvider(order)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: accent,
                       shape: RoundedRectangleBorder(

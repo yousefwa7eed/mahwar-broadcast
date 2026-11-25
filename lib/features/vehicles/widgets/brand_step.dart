@@ -111,8 +111,10 @@ class _BrandStepState extends State<_BrandStep> {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
       sliver: SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
+        // سقف لعرض الخلية بدل عدد أعمدة ثابت: ٣ أعمدة على الهواتف، وتزيد
+        // تلقائيًا على التابلت بدل أن تتضخم البطاقات مع الشاشة.
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 130,
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
           childAspectRatio: 1.05,

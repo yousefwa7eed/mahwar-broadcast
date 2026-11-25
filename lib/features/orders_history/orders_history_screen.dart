@@ -292,7 +292,14 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen>
                           onRefresh: () => runWithSkeleton(_loadOrders),
                           color: AppColors.orangePrimary,
                           child: ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                            // لا يوجد bottomNavigationBar هنا، فالـ Scaffold لا
+                            // يخصم مساحة شريط الإيماءات — نضيفها بأنفسنا.
+                            padding: EdgeInsets.fromLTRB(
+                              20,
+                              4,
+                              20,
+                              8 + MediaQuery.paddingOf(context).bottom,
+                            ),
                             itemCount:
                                 _filteredOrders.length +
                                 (_hasMore || _loadingMore ? 1 : 0),

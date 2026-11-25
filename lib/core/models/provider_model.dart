@@ -15,6 +15,9 @@ class ProviderModel {
   final bool isOnline;
   final DateTime? createdAt;
 
+  /// own_vehicle | rental | workshop_only (فردي)؛ null لحساب قديم أو شركة.
+  final String? workMode;
+
   const ProviderModel({
     required this.id,
     required this.workshopName,
@@ -27,6 +30,7 @@ class ProviderModel {
     this.vehicleSpecs,
     this.isOnline = true,
     this.createdAt,
+    this.workMode,
   });
 
   factory ProviderModel.fromJson(Map<String, dynamic> json) {
@@ -42,6 +46,7 @@ class ProviderModel {
       vehicleSpecs: json['vehicle_specs'] as String?,
       isOnline: json['is_online'] as bool? ?? true,
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at'] as String) : null,
+      workMode: json['work_mode'] as String?,
     );
   }
 

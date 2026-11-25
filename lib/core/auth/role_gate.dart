@@ -9,7 +9,8 @@ import '../../l10n/app_localizations.dart';
 /// توجيه المزوّد إلى رئيسية مالك السيارة).
 enum AppRole {
   carOwner('car_owner', '/home/owner'),
-  provider('provider', '/home/provider');
+  provider('provider', '/home/provider'),
+  driver('driver', '/home/driver');
 
   const AppRole(this.dbValue, this.homeRoute);
 
@@ -33,6 +34,8 @@ enum AppRole {
         return AppRole.carOwner;
       case 'provider':
         return AppRole.provider;
+      case 'driver':
+        return AppRole.driver;
       default:
         return null;
     }
@@ -50,6 +53,10 @@ String roleMismatchMessage({
   if (isProvider) {
     return l10n?.roleMismatchProvider ??
         'هذا الحساب مسجّل كمزوّد. يرجى تسجيل الدخول من صفحة تسجيل دخول المزوّد.';
+  }
+  if (actualRole == AppRole.driver) {
+    return l10n?.roleMismatchDriver ??
+        'هذا الحساب مسجّل كسائق. يرجى تسجيل الدخول من صفحة تسجيل دخول السائق.';
   }
   return l10n?.roleMismatchCustomer ??
       'هذا الحساب مسجّل كعميل. يرجى تسجيل الدخول من صفحة تسجيل دخول العميل.';

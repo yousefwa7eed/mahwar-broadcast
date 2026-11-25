@@ -139,7 +139,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
             color: AppColors.orangePrimary,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 8, bottom: 24),
+              // بلا bottomNavigationBar لا يخصم Scaffold مساحة شريط الإيماءات.
+              padding: EdgeInsets.only(
+                top: 8,
+                bottom: 24 + MediaQuery.paddingOf(context).bottom,
+              ),
               child: GroupedCard(
                 children: [
                   for (final notification in state.notifications)

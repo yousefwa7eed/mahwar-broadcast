@@ -77,6 +77,26 @@
 //   support_reply   title → notificationTitleSupportReply
 //                   body  → notificationBodySupportReply (metadata.subject)
 //                           / notificationBodySupportReplyNoSubject
+//   join_request    title → notificationTitleJoinRequest
+//                   body  → notificationBodyJoinRequest (metadata.driver_name)
+//                           / notificationBodyJoinRequestGeneric
+//   join_approved   title → notificationTitleJoinApproved
+//                   body  → notificationBodyJoinApproved (metadata.workshop_name/unit_label)
+//                           / notificationBodyJoinApprovedGeneric
+//   join_rejected   title → notificationTitleJoinRejected
+//                   body  → notificationBodyJoinRejected (metadata.workshop_name)
+//                           / notificationBodyJoinRejectedGeneric
+//   unit_assigned   title → notificationTitleUnitAssigned
+//                   body  → notificationBodyUnitAssigned (metadata.workshop_name)
+//                           / notificationBodyUnitAssignedGeneric
+//   removed_from_org title → notificationTitleRemovedFromOrg
+//                   body  → notificationBodyRemovedFromOrg (metadata.workshop_name)
+//                           / notificationBodyRemovedFromOrgGeneric
+//   driver_left     title → notificationTitleDriverLeft
+//                   body  → notificationBodyDriverLeft (metadata.driver_name)
+//                           / notificationBodyDriverLeftGeneric
+//   new_device_login title → notificationTitleNewDeviceLogin
+//                   body  → notificationBodyNewDeviceLogin (metadata.platform, unused in text)
 //   broadcast       title → metadata.title_en (en) / metadata.title, fallback "Notification"/"إشعار"
 //                   body  → metadata.body_en (en) / metadata.body
 //   default         title → notificationTitleDefault
@@ -395,6 +415,96 @@ export function buildTitleBody(
             : "ردّت الإدارة على تذكرتك. اضغط لعرض الرد."),
       };
     }
+    // دورة انضمام السواق للمؤسسة. الأسماء تأتي من metadata لكن النص
+    // يجب أن يظل مفهوماً لو وصل ناقصاً، فلكل نوع نسخة عامة.
+    case "join_request": {
+      const driverName = nonEmptyString(metadata["driver_name"]);
+      return {
+        title: en ? "Driver join request" : "طلب انضمام سواق",
+        body: driverName
+          ? (en
+            ? `${driverName} wants to join your organization`
+            : `${driverName} يطلب الانضمام لمؤسستك`)
+          : (en
+            ? "A driver wants to join your organization"
+            : "سواق يطلب الانضمام لمؤسستك"),
+      };
+    }
+    case "join_approved": {
+      const orgName = nonEmptyString(metadata["workshop_name"]);
+      const unitLabel = nonEmptyString(metadata["unit_label"]);
+      return {
+        title: en ? "You joined the organization" : "تم قبول انضمامك",
+        body: orgName && unitLabel
+          ? (en
+            ? `${orgName} approved your request — your vehicle is ${unitLabel}`
+            : `وافقت ${orgName} على انضمامك — وحدتك: ${unitLabel}`)
+          : (en
+            ? "Your join request was approved — you are now part of the team"
+            : "تمت الموافقة على طلب انضمامك — أصبحت ضمن الفريق"),
+      };
+    }
+    case "join_rejected": {
+      const orgName = nonEmptyString(metadata["workshop_name"]);
+      return {
+        title: en ? "Join request rejected" : "تم رفض طلب الانضمام",
+        body: orgName
+          ? (en
+            ? `${orgName} rejected your join request`
+            : `اعتذرت ${orgName} عن قبول طلب انضمامك`)
+          : (en
+            ? "Your join request was rejected"
+            : "تم رفض طلب انضمامك"),
+      };
+    }
+    case "unit_assigned": {
+      const orgName = nonEmptyString(metadata["workshop_name"]);
+      return {
+        title: en ? "A vehicle was assigned to you" : "تم إسناد وحدة إليك",
+        body: orgName
+          ? (en
+            ? `${orgName} added you to one of its vehicles`
+            : `أضافتك ${orgName} إلى إحدى وحداتها`)
+          : (en
+            ? "You were added to one of the organization's vehicles"
+            : "تمت إضافتك إلى إحدى وحدات المؤسسة"),
+      };
+    }
+    case "removed_from_org": {
+      const orgName = nonEmptyString(metadata["workshop_name"]);
+      return {
+        title: en ? "You were removed from the organization" : "تم إنهاء ارتباطك بالمؤسسة",
+        body: orgName
+          ? (en
+            ? `${orgName} ended your association with its vehicles`
+            : `أنهت ${orgName} ارتباطك بوحداتها`)
+          : (en
+            ? "Your association with the organization's vehicles has ended"
+            : "تم إنهاء ارتباطك بوحدات المؤسسة"),
+      };
+    }
+    case "driver_left": {
+      const driverName = nonEmptyString(metadata["driver_name"]);
+      return {
+        title: en ? "A driver left your organization" : "انسحب سواق من مؤسستك",
+        body: driverName
+          ? (en
+            ? `${driverName} left your organization`
+            : `${driverName} انسحب من مؤسستك`)
+          : (en
+            ? "A driver left your organization"
+            : "انسحب أحد سواقي مؤسستك"),
+      };
+    }
+    // أمان الحساب: تسجيل نفس الحساب على جهاز جديد. النص يطابق مفاتيح ARB
+    // حرفاً بحرف ويذكر قاعدة الجهاز المالك للطلب قبل أن يصطدم بها المستخدم.
+    case "new_device_login":
+      return {
+        title: en ? "New device sign-in" : "دخول من جهاز جديد",
+        body: en
+          ? "Your account was signed in from a new device. Orders are managed from the device that created them."
+          : "تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.",
+      };
     case "broadcast": {
       // إشعار عام: العنوان والنص يأتيان مباشرة من metadata (محددان من المالك).
       // English uses the *_en variants when present, else falls back to the Arabic ones.

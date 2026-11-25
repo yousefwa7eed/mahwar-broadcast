@@ -95,30 +95,39 @@ class ServicesGrid extends StatelessWidget {
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
               ),
             ),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.95,
-              ),
-              // خمس خدمات + مربع «قريباً» = صفّان كاملان بثلاثة أعمدة.
-              itemCount: kServiceCategories.length + 1,
-              itemBuilder: (context, index) {
-                if (index == kServiceCategories.length) {
-                  return _ComingSoonCard(
-                    isDark: isDark,
-                    l10n: l10n,
-                    onTap: () => context.push('/more-services'),
-                  );
-                }
-                final service = kServiceCategories[index];
-                return _ServiceCard(
-                  service: service,
-                  isDark: isDark,
-                  onTap: () => onServiceTap(service),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // على التابلت يبقى صفّان بثلاثة أعمدة لكن بخلايا أعرض وأقصر
+                // وأيقونات أكبر — لا صفّ واحد بستة أعمدة مضغوطة.
+                final wide = constraints.maxWidth >= 560;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: wide ? 12 : 8,
+                    crossAxisSpacing: wide ? 12 : 8,
+                    childAspectRatio: wide ? 1.9 : 0.95,
+                  ),
+                  // خمس خدمات + مربع «قريباً»: صفّان بثلاثة أعمدة دائمًا.
+                  itemCount: kServiceCategories.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == kServiceCategories.length) {
+                      return _ComingSoonCard(
+                        isDark: isDark,
+                        l10n: l10n,
+                        large: wide,
+                        onTap: () => context.push('/more-services'),
+                      );
+                    }
+                    final service = kServiceCategories[index];
+                    return _ServiceCard(
+                      service: service,
+                      isDark: isDark,
+                      large: wide,
+                      onTap: () => onServiceTap(service),
+                    );
+                  },
                 );
               },
             ),
@@ -134,10 +143,14 @@ class _ServiceCard extends StatelessWidget {
   final bool isDark;
   final VoidCallback onTap;
 
+  /// حجم كبير لخلايا التابلت: أيقونة أوسع وخط أوضح.
+  final bool large;
+
   const _ServiceCard({
     required this.service,
     required this.isDark,
     required this.onTap,
+    this.large = false,
   });
 
   @override
@@ -157,20 +170,24 @@ class _ServiceCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(large ? 16 : 12),
                     decoration: BoxDecoration(
                       // نمط iOS: أيقونة بيضاء فوق تدرّج مطفي بلون الخدمة نفسه —
                       // التمييز يأتي من درجة اللون، لا من لمعانه.
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(large ? 16 : 13),
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: _mutedGradient(service.color, isDark: isDark),
                       ),
                     ),
-                    child: Icon(service.icon, color: Colors.white, size: 28),
+                    child: Icon(
+                      service.icon,
+                      color: Colors.white,
+                      size: large ? 36 : 28,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: large ? 10 : 8),
                   Text(
                     Localizations.localeOf(context).languageCode == 'ar'
                         ? service.nameAr
@@ -178,7 +195,7 @@ class _ServiceCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: 12,
+                      fontSize: large ? 13 : 12,
                       fontWeight: FontWeight.w600,
                       color: isDark
                           ? AppColors.darkTextPrimary
@@ -240,8 +257,14 @@ class _ComingSoonCard extends StatelessWidget {
   final bool isDark;
   final AppLocalizations? l10n;
   final VoidCallback? onTap;
+  final bool large;
 
-  const _ComingSoonCard({required this.isDark, required this.l10n, this.onTap});
+  const _ComingSoonCard({
+    required this.isDark,
+    required this.l10n,
+    this.onTap,
+    this.large = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -264,9 +287,9 @@ class _ComingSoonCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(large ? 16 : 12),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(large ? 16 : 13),
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -282,16 +305,16 @@ class _ComingSoonCard extends StatelessWidget {
                     child: Icon(
                       Icons.more_horiz_rounded,
                       color: muted,
-                      size: 28,
+                      size: large ? 36 : 28,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: large ? 10 : 8),
                   Text(
                     l10n?.comingSoonMoreServices ?? 'قريباً المزيد من الخدمات',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: 11,
+                      fontSize: large ? 13 : 11,
                       fontWeight: FontWeight.w600,
                       color: muted,
                     ),

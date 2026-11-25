@@ -19,7 +19,12 @@ import 'widgets/error_dialog.dart';
 /// مسجّل أو حساب غير مكتمل التفعيل تُرسم برسالة واحدة لا تكشف حالة الرقم.
 class ForgotPasswordScreen extends StatefulWidget {
   final String role;
-  const ForgotPasswordScreen({super.key, required this.role});
+
+  /// رقم مُقترَح يُملأ مسبقًا — يأتي من جلسة المستخدم عند فتح الاستعادة من
+  /// داخل التطبيق (شاشة تغيير كلمة المرور)، فيبقى قابلًا للتعديل.
+  final String? initialPhone;
+
+  const ForgotPasswordScreen({super.key, required this.role, this.initialPhone});
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -31,6 +36,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _submitting = false;
 
   bool get _isProvider => widget.role == 'provider';
+
+  @override
+  void initState() {
+    super.initState();
+    final phone = PhoneUtils.normalize(widget.initialPhone ?? '');
+    if (phone.isNotEmpty) _phoneController.text = phone;
+  }
 
   @override
   void dispose() {

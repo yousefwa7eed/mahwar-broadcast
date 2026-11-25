@@ -14,6 +14,7 @@ import '../../../core/widgets/loading_form_lock.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../vehicles/vehicle_picker_screen.dart';
 import '../../vehicles/widgets/vehicle_selection_card.dart';
+import 'unique_identity_field.dart';
 
 class OwnerSignupFormWidget extends StatefulWidget {
   final Function(
@@ -153,8 +154,9 @@ class _OwnerSignupFormWidgetState extends State<OwnerSignupFormWidget> {
                 const SizedBox(height: 14),
 
                 // Phone Number
-                TextFormField(
+                UniqueIdentityField(
                   controller: _phoneController,
+                  kind: SignupIdentityKind.phone,
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -178,8 +180,9 @@ class _OwnerSignupFormWidgetState extends State<OwnerSignupFormWidget> {
                 const SizedBox(height: 14),
 
                 // National ID (Optional at signup)
-                TextFormField(
+                UniqueIdentityField(
                   controller: _nationalIdController,
+                  kind: SignupIdentityKind.nationalId,
                   keyboardType: TextInputType.number,
                   textDirection: TextDirection.ltr,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],

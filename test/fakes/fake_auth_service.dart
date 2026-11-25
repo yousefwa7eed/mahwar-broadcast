@@ -46,6 +46,9 @@ class FakeAuthService extends AuthService {
   /// آخر metadata سيارة أُرسلت في [signUpWithEmail] — لاختبار ربط سيارة
   /// المالك بالكتالوج دون شبكة.
   Map<String, dynamic>? lastVehicleMetadata;
+  String? lastOrgType;
+  String? lastCommercialRegNo;
+  String? lastWorkMode;
   int signOutCount = 0;
   int clearLocalSessionCount = 0;
   int signOutFromRejectionCount = 0;
@@ -102,6 +105,18 @@ class FakeAuthService extends AuthService {
 
   int isPhoneAvailableCount = 0;
   String? lastIsPhoneAvailablePhone;
+
+  /// نتيجة `isNationalIdAvailable` لكل رقم قومي؛ الغياب = متاح (true).
+  final Map<String, bool> nationalIdAvailability = {};
+  Object? nationalIdAvailableError;
+  int isNationalIdAvailableCount = 0;
+  String? lastIsNationalIdAvailableId;
+
+  /// نتيجة `isSignupPhoneAvailable` لكل رقم محلي؛ الغياب = متاح (true).
+  final Map<String, bool> signupPhoneAvailability = {};
+  Object? signupPhoneAvailableError;
+  int isSignupPhoneAvailableCount = 0;
+  String? lastIsSignupPhoneAvailablePhone;
 
   Object? attachError;
   Object? verifyError;
@@ -234,6 +249,17 @@ class FakeAuthService extends AuthService {
     return sessionRevokedController.stream;
   }
 
+  /// قيمة `isDeviceRevoked` المعلّبة: true = الجهاز معزول من جهاز آخر،
+  /// false/غير مضبوطة = سليم، null = فشل قراءة (لا يجوز أن يُخرج المستخدم).
+  bool? deviceRevoked;
+  int deviceRevokedCount = 0;
+
+  @override
+  Future<bool?> isDeviceRevoked() async {
+    deviceRevokedCount++;
+    return deviceRevoked;
+  }
+
   @override
   Future<AuthResponse> signUpWithEmail({
     required String email,
@@ -256,8 +282,14 @@ class FakeAuthService extends AuthService {
     String? vehicleColor,
     List<String>? specializations,
     Map<String, dynamic>? vehicleMetadata,
+    String? orgType,
+    String? commercialRegNo,
+    String? workMode,
   }) async {
     lastVehicleMetadata = vehicleMetadata;
+    lastOrgType = orgType;
+    lastCommercialRegNo = commercialRegNo;
+    lastWorkMode = workMode;
     user = User(
       id: 'fake-user-id',
       appMetadata: const {},
@@ -323,6 +355,22 @@ class FakeAuthService extends AuthService {
     lastIsPhoneAvailablePhone = localPhone;
     if (isPhoneAvailableError != null) throw isPhoneAvailableError!;
     return phoneAvailability[localPhone] ?? true;
+  }
+
+  @override
+  Future<bool> isNationalIdAvailable(String nationalId) async {
+    isNationalIdAvailableCount++;
+    lastIsNationalIdAvailableId = nationalId;
+    if (nationalIdAvailableError != null) throw nationalIdAvailableError!;
+    return nationalIdAvailability[nationalId] ?? true;
+  }
+
+  @override
+  Future<bool> isSignupPhoneAvailable(String localPhone) async {
+    isSignupPhoneAvailableCount++;
+    lastIsSignupPhoneAvailablePhone = localPhone;
+    if (signupPhoneAvailableError != null) throw signupPhoneAvailableError!;
+    return signupPhoneAvailability[localPhone] ?? true;
   }
 
   @override

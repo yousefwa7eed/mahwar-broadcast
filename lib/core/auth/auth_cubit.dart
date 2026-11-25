@@ -220,11 +220,17 @@ class AuthCubit extends Cubit<AuthState> {
     });
   }
 
-  /// يقرأ الإشارة المخزنية — [AuthService.isSessionRevoked] يبتلع فشل الشبكة
-  /// ويعيد null، فلا يُخرج المستخدم انقطاعٌ عابر (الحارس الحقيقي هو بوابة
-  /// الخادم عند كل طلب).
+  /// يقرأ الإشارتين المخزنيتين — [AuthService.isSessionRevoked] و
+  /// [AuthService.isDeviceRevoked] تبتلعان فشل الشبكة وتعيدان null، فلا
+  /// يُخرج المستخدم انقطاعٌ عابر (الحارس الحقيقي هو بوابة الخادم عند كل طلب).
   Future<void> _checkAndApplyRevokedSession(String uid) async {
     if (await _authService.isSessionRevoked(uid) == true) {
+      await _enforceSignOutOnRevokedSession();
+      return;
+    }
+    // عزل الجهاز من جهاز آخر (زر «تسجيل خروج هذا الجهاز» في تفاصيل إشعار
+    // الدخول) — نفس مصير الحظر: خروج محلي فور قراءة الإشارة.
+    if (await _authService.isDeviceRevoked() == true) {
       await _enforceSignOutOnRevokedSession();
     }
   }
@@ -407,6 +413,9 @@ class AuthCubit extends Cubit<AuthState> {
     String? vehicleColor,
     List<String>? specializations,
     VehicleSelection? vehicle,
+    String? orgType,
+    String? commercialRegNo,
+    String? workMode,
   }) async {
     try {
       emit(const AuthLoading());
@@ -434,6 +443,9 @@ class AuthCubit extends Cubit<AuthState> {
         vehicleColor: vehicleColor,
         specializations: specializations,
         vehicleMetadata: vehicle?.toSignupMetadata(),
+        orgType: orgType,
+        commercialRegNo: commercialRegNo,
+        workMode: workMode,
       );
 
       final user = response.user;
@@ -635,6 +647,16 @@ class AuthCubit extends Cubit<AuthState> {
   /// `NOT_AUTHENTICATED`) عند رفض الفحص.
   Future<bool> isPhoneAvailable(String localPhone) =>
       _authService.isPhoneAvailable(localPhone);
+
+  /// هل الرقم القومي غير مسجّل في أي حساب؟ يستدعيه نموذج التسجيل أثناء الكتابة
+  /// لأن استجابة التسجيل نفسها لا تحمل سبب الرفض (GoTrue يحوّل أخطاء الـ
+  /// trigger إلى 500 عامة).
+  Future<bool> isNationalIdAvailable(String nationalId) =>
+      _authService.isNationalIdAvailable(nationalId);
+
+  /// هل رقم الهاتف غير مسجّل؟ نسخة الفحص قبل إنشاء الحساب (بلا جلسة).
+  Future<bool> isSignupPhoneAvailable(String localPhone) =>
+      _authService.isSignupPhoneAvailable(localPhone);
 
   /// إيميل المستخدم الحالي — لتمييز رقمه الخاص عن رقم مملوك لحساب آخر في
   /// الفحص المسبق لتغيير الرقم. null خارج جلسة مصادَقة.

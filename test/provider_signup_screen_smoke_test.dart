@@ -44,7 +44,7 @@ void main() {
     expect(find.text('حساب مقدم خدمة جديد'), findsOneWidget);
     expect(find.text('تعديل البيانات الشخصية'), findsOneWidget);
     expect(find.text('بيانات الورشة والخدمة'), findsOneWidget);
-    expect(find.text('سيارتك'), findsOneWidget);
+    expect(find.text('طريقة عملك'), findsOneWidget);
     expect(find.text('تغيير كلمة المرور'), findsOneWidget);
     // بقايا شاشة الدخول اختفت.
     expect(find.text('سجل دخول'), findsNothing);

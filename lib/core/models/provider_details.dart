@@ -22,6 +22,9 @@ class ProviderDetails {
   final String? avatarUrl;
   final DateTime? locationUpdatedAt;
 
+  /// طريقة العمل المعلنة للمزوّد الفردي: own_vehicle | rental | workshop_only.
+  final String? workMode;
+
   const ProviderDetails({
     required this.providerId,
     required this.fullName,
@@ -43,6 +46,7 @@ class ProviderDetails {
     this.avatarId,
     this.avatarUrl,
     this.locationUpdatedAt,
+    this.workMode,
   });
 
   factory ProviderDetails.fromJson(Map<String, dynamic> json) {
@@ -71,6 +75,7 @@ class ProviderDetails {
       locationUpdatedAt: DateTime.tryParse(
         json['location_updated_at'] as String? ?? '',
       )?.toUtc(),
+      workMode: json['work_mode'] as String?,
     );
   }
 

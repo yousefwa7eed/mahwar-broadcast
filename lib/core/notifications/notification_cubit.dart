@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/notification_model.dart';
 import '../services/connectivity_service.dart';
+import '../services/device_identity.dart';
 import '../services/server_clock.dart';
 
 class NotificationsState extends Equatable {
@@ -93,6 +94,18 @@ class NotificationCubit extends Cubit<NotificationsState> {
 
   String? get _userId => _client.auth.currentUser?.id;
 
+  /// معرّف هذا الجهاز — يُستخدم لإخفاء إشعار «تسجيل الدخول» الذي أنشأه هو.
+  String? _myDeviceId;
+
+  /// إشعار «تسجيل دخول من جهاز جديد» لا يُعرض على الجهاز الذي تم الدخول منه:
+  /// الحدث موجّه للأجهزة الأخرى صاحبة الحساب، لا لصاحب الدخول نفسه.
+  bool _isOwnDeviceLogin(NotificationModel n) {
+    final mine = _myDeviceId;
+    return mine != null &&
+        n.type == 'new_device_login' &&
+        n.deviceId == mine;
+  }
+
   void _listenToAuth() {
     _authSubscriptions.add(
       _client.auth.onAuthStateChange.listen((data) {
@@ -105,6 +118,7 @@ class NotificationCubit extends Cubit<NotificationsState> {
         } else if (data.event == AuthChangeEvent.signedOut) {
           _channel?.unsubscribe();
           _channel = null;
+          _myDeviceId = null;
           emit(const NotificationsState());
         }
       }),
@@ -170,10 +184,14 @@ class NotificationCubit extends Cubit<NotificationsState> {
           .order('created_at', ascending: false)
           .limit(50);
 
-      final notifications =
-          response.map((json) => NotificationModel.fromJson(json)).toList();
+      final deviceId = await DeviceIdentity.instance.get();
+      _myDeviceId = deviceId;
+      final notifications = response
+          .map((json) => NotificationModel.fromJson(json))
+          .where((n) => !_isOwnDeviceLogin(n))
+          .toList();
 
-      final unreadCount = await _loadUnreadTotal(userId);
+      final unreadCount = await _loadUnreadTotal(userId, deviceId);
 
       unawaited(clockRefresh);
       emit(
@@ -203,15 +221,22 @@ class NotificationCubit extends Cubit<NotificationsState> {
   }
 
   /// العدد الإجمالي للإشعارات غير المقروءة (من الخادم، لا من آخر 50 محمَّلة)
-  /// حتى تبقى الشارة صحيحة مهما كثرت الإشعارات.
-  Future<int> _loadUnreadTotal(String userId) async {
-    final res = await _client
+  /// حتى تبقى الشارة صحيحة مهما كثرت الإشعارات — مع استبعاد إشعار الدخول
+  /// الذي أنشأه هذا الجهاز نفسه لأنه مخفي من القائمة أيضاً.
+  Future<int> _loadUnreadTotal(String userId, String myDeviceId) async {
+    final rows = await _client
         .from('notifications')
-        .select('id')
+        .select('id, type, metadata')
         .eq('user_id', userId)
-        .eq('is_read', false)
-        .count(CountOption.exact);
-    return res.count;
+        .eq('is_read', false);
+    var count = 0;
+    for (final row in rows) {
+      final meta = row['metadata'];
+      final deviceId = meta is Map ? meta['device_id']?.toString() : null;
+      if (row['type'] == 'new_device_login' && deviceId == myDeviceId) continue;
+      count++;
+    }
+    return count;
   }
 
   Future<void> markAsRead(String notificationId) async {
@@ -318,6 +343,7 @@ class NotificationCubit extends Cubit<NotificationsState> {
     if (payload.eventType == PostgresChangeEvent.insert) {
       final isRead = (record['is_read'] as bool?) ?? false;
       final model = NotificationModel.fromJson(record);
+      if (_isOwnDeviceLogin(model)) return;
       emit(state.copyWith(
         notifications: [model, ...state.notifications],
         unreadCount: isRead ? state.unreadCount : state.unreadCount + 1,

@@ -90,6 +90,44 @@ class RpcErrorTranslator {
     'REVIEW_NOT_FOUND',
     'CANNOT_REPORT_OWN_REVIEW',
     'REVIEW_REPORT_ALREADY_SUBMITTED',
+    // المؤسسات والسواق (Phase 2)
+    'INVALID_ORG_CODE',
+    'ORG_NOT_ACCEPTING',
+    'ALREADY_IN_ORG',
+    'REQUEST_PENDING',
+    'REQUEST_NOT_FOUND',
+    'NOT_IN_ORG',
+    'NOT_DRIVER',
+    'ACCOUNT_FROZEN',
+    'UNIT_BUSY',
+    'UNIT_NOT_FOUND',
+    'UNIT_NOT_ACTIVE',
+    'UNIT_NO_DRIVER',
+    'UNIT_OCCUPIED',
+    'UNIT_EXISTS',
+    'DRIVER_BUSY',
+    'INVALID_DRIVER',
+    'CANNOT_REMOVE_OWNER',
+    'INVALID_DISPATCH_MODE',
+    'INVALID_PRICING_MODE',
+    'INVALID_ORG_NAME',
+    'INVALID_ORG_ADDRESS',
+    'INVALID_COMMERCIAL_REG',
+    'INVALID_SUPPORT_SCOPE',
+    'INVALID_UNIT_STATUS',
+    'INVALID_SPECIALIZATION',
+    'ORG_CODE_GENERATION_FAILED',
+    'INVALID_ORG_TYPE',
+    'MISSING_COMMERCIAL_REG',
+    'ORG_HAS_UNITS',
+    'NOT_INDIVIDUAL_ACCOUNT',
+    'INVALID_WORK_MODE',
+    'WORK_MODE_REQUIRES_VEHICLE',
+    // ربط الطلب بالجهاز المنشئ
+    'ORDER_OTHER_DEVICE',
+    // إنهاء جلسة جهاز آخر من تفاصيل إشعار الدخول
+    'DEVICE_NOT_FOUND',
+    'DEVICE_SELF',
   };
 
   /// ترجمة أي خطأ Supabase معكوس من دالة RPC إلى رسالة واضحة حسب [l10n].
@@ -321,6 +359,100 @@ class RpcErrorTranslator {
       case 'REVIEW_REPORT_ALREADY_SUBMITTED':
         return l10n?.rpcErrorReviewReportAlreadySubmitted ??
             'سبق إنك بلّغت عن التعليق ده، وهو عند الإدارة.';
+      // المؤسسات والسواق
+      case 'INVALID_ORG_CODE':
+        return l10n?.rpcErrorInvalidOrgCode ?? 'كود المؤسسة غير صحيح.';
+      case 'ORG_NOT_ACCEPTING':
+        return l10n?.rpcErrorOrgNotAccepting ??
+            'هذه المؤسسة لا تقبل انضمام سائقين.';
+      case 'ALREADY_IN_ORG':
+        return l10n?.rpcErrorAlreadyInOrg ?? 'أنت منضم إلى مؤسسة بالفعل.';
+      case 'REQUEST_PENDING':
+        return l10n?.rpcErrorRequestPending ??
+            'لديك طلب انضمام قيد المراجعة بالفعل.';
+      case 'REQUEST_NOT_FOUND':
+        return l10n?.rpcErrorRequestNotFound ?? 'لا يوجد طلب انضمام مطابق.';
+      case 'NOT_IN_ORG':
+        return l10n?.rpcErrorNotInOrg ?? 'أنت غير منضم لأي مؤسسة حاليًا.';
+      case 'NOT_DRIVER':
+        return l10n?.rpcErrorNotDriver ??
+            'هذا الإجراء متاح لحسابات السائقين فقط.';
+      case 'ACCOUNT_FROZEN':
+        return l10n?.rpcErrorAccountFrozen ??
+            'حسابك مجمّد حاليًا. تواصل مع الدعم لإعادة تفعيله.';
+      case 'UNIT_BUSY':
+        return l10n?.rpcErrorUnitBusy ??
+            'الوحدة مشغولة بطلب مؤكد. أنهِ الطلب أولًا.';
+      case 'UNIT_NOT_FOUND':
+        return l10n?.rpcErrorUnitNotFound ?? 'الوحدة غير موجودة.';
+      case 'UNIT_NOT_ACTIVE':
+        return l10n?.rpcErrorUnitNotActive ?? 'الوحدة غير مفعّلة.';
+      case 'UNIT_NO_DRIVER':
+        return l10n?.rpcErrorUnitNoDriver ?? 'لا يوجد سائق مسند لهذه الوحدة.';
+      case 'UNIT_OCCUPIED':
+        return l10n?.rpcErrorUnitOccupied ?? 'هذه الوحدة مشغولة بسائق آخر.';
+      case 'UNIT_EXISTS':
+        return l10n?.rpcErrorUnitExists ??
+            'المؤسسة الفردية لها وحدة واحدة بالفعل.';
+      case 'DRIVER_BUSY':
+        return l10n?.rpcErrorDriverBusy ??
+            'هذا السائق منضم لمؤسسة أخرى بالفعل.';
+      case 'INVALID_DRIVER':
+        return l10n?.rpcErrorInvalidDriver ??
+            'حساب السائق غير صالح أو غير متاح.';
+      case 'CANNOT_REMOVE_OWNER':
+        return l10n?.rpcErrorCannotRemoveOwner ??
+            'لا يمكن إزالة صاحب الحساب من وحدته.';
+      case 'INVALID_DISPATCH_MODE':
+        return l10n?.rpcErrorInvalidDispatchMode ??
+            'وضع توزيع الطلبات غير صالح.';
+      case 'INVALID_PRICING_MODE':
+        return l10n?.rpcErrorInvalidPricingMode ?? 'وضع التسعير غير صالح.';
+      case 'INVALID_ORG_NAME':
+        return l10n?.rpcErrorInvalidOrgName ??
+            'اسم المؤسسة لا يمكن أن يكون فارغًا.';
+      case 'INVALID_ORG_ADDRESS':
+        return l10n?.rpcErrorInvalidOrgAddress ??
+            'عنوان المؤسسة لا يمكن أن يكون فارغًا.';
+      case 'INVALID_COMMERCIAL_REG':
+        return l10n?.rpcErrorInvalidCommercialReg ??
+            'رقم السجل التجاري غير صالح.';
+      case 'INVALID_SUPPORT_SCOPE':
+        return l10n?.rpcErrorInvalidSupportScope ?? 'نطاق الخدمة غير صالح.';
+      case 'INVALID_UNIT_STATUS':
+        return l10n?.rpcErrorInvalidUnitStatus ?? 'حالة الوحدة غير صالحة.';
+      case 'INVALID_SPECIALIZATION':
+        return l10n?.rpcErrorInvalidSpecialization ??
+            'أحد التخصصات المختارة غير متاح.';
+      case 'ORG_CODE_GENERATION_FAILED':
+        return l10n?.rpcErrorOrgCodeGenerationFailed ??
+            'تعذّر توليد كود جديد. حاول مرة أخرى.';
+      case 'INVALID_ORG_TYPE':
+        return l10n?.signupInvalidOrgType ??
+            'نوع الحساب غير صالح. اختر فردي أو مؤسسة.';
+      case 'MISSING_COMMERCIAL_REG':
+        return l10n?.signupMissingCommercialReg ??
+            'أدخل رقم السجل التجاري للمؤسسة.';
+      case 'ORG_HAS_UNITS':
+        return l10n?.rpcErrorOrgHasUnits ??
+            'لا يمكن التحويل إلى مزوّد فردي الآن: أزل السواقين من الوحدات واحتفظ بوحدة واحدة فقط، ثم أعد المحاولة.';
+      case 'NOT_INDIVIDUAL_ACCOUNT':
+        return l10n?.rpcErrorNotIndividualAccount ??
+            'طريقة العمل بتتحدد لحسابات المزوّد الفردي فقط.';
+      case 'INVALID_WORK_MODE':
+        return l10n?.signupInvalidWorkMode ??
+            'طريقة العمل المختارة غير صحيحة. جرّب تختار تاني.';
+      case 'WORK_MODE_REQUIRES_VEHICLE':
+        return l10n?.signupWorkModeRequiresVehicle ??
+            'طريقة عمل «عندي عربية» بتحتاج تختار ماركة وموديل العربية.';
+      case 'ORDER_OTHER_DEVICE':
+        return l10n?.rpcErrorOrderOtherDevice ??
+            'هذا الطلب مربوط بالجهاز اللي أنشأه. كمّل عليه من نفس الجهاز، أو استنى لحد ما الطلب يخلص.';
+      case 'DEVICE_NOT_FOUND':
+        return l10n?.rpcErrorDeviceNotFound ??
+            'الجهاز ده مش متسجّل على حسابك بالفعل.';
+      case 'DEVICE_SELF':
+        return l10n?.rpcErrorDeviceSelf ?? 'ده نفس الجهاز اللي بتستخدمه دلوقتي.';
       default:
         return null;
     }
@@ -334,8 +466,13 @@ class RpcErrorTranslator {
       if (postgrestCode != null && _knownCodes.contains(postgrestCode)) {
         return postgrestCode;
       }
-      if (error.message.isNotEmpty) {
-        return error.message;
+      final message = error.message.trim();
+      if (message.isNotEmpty) {
+        // العقد الموثّق: الخادم قد يرفع «CODE: توضيح» — الرمز هو ما قبل
+        // النقطتين الأولى، والباقي شرح لا يُعرض للمستخدم.
+        final prefix = message.split(':').first.trim();
+        if (prefix != message && _knownCodes.contains(prefix)) return prefix;
+        return message;
       }
     }
     final raw = error.toString();
