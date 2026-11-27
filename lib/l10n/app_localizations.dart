@@ -3351,6 +3351,12 @@ abstract class AppLocalizations {
   /// **'جاري تحديد الموقع...'**
   String get locatingLocation;
 
+  /// No description provided for @openingBrowser.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ فتح المتصفح...'**
+  String get openingBrowser;
+
   /// No description provided for @providerDataUnavailable.
   ///
   /// In ar, this message translates to:
@@ -5884,7 +5890,7 @@ abstract class AppLocalizations {
   /// No description provided for @bannerHeadline.
   ///
   /// In ar, this message translates to:
-  /// **'سلكناها للطريق!'**
+  /// **'رفيقك الأول في الطريق'**
   String get bannerHeadline;
 
   /// No description provided for @betaVersionNotice.
@@ -5976,6 +5982,54 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'سواء احتجت ونش، أو تغير إطار، بنزين، بطارية، أو ميكانيكي طوارئ.'**
   String get onboardingDesc3;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'يلا نبدأ'**
+  String get onboardingStart;
+
+  /// No description provided for @membershipSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'العضوية'**
+  String get membershipSectionTitle;
+
+  /// No description provided for @membershipTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'عضوية محور'**
+  String get membershipTitle;
+
+  /// No description provided for @membershipFounderBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'مؤسس'**
+  String get membershipFounderBadge;
+
+  /// No description provided for @membershipSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظهورك وتفاعلك مجانًا في مرحلة التأسيس'**
+  String get membershipSubtitle;
+
+  /// No description provided for @membershipDialogTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنت من أول مزوّدين محور'**
+  String get membershipDialogTitle;
+
+  /// No description provided for @membershipDialogBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل حاجة في محور مجانية دلوقتي: ظهورك على الخريطة، اقتراحك للعملاء، والطلبات مفتوحة للجميع.\n\nنداء النجدة وسحب الطوارئ مجاني للأبد — في كل المراحل بلا استثناء.\n\nبعد فترة التأسيس: العضوية الاختيارية بتفتح ظهورك وورشتك على الخريطة واقتراحك للعملاء وأولوية الطلبات (وللمؤسسات: لكل سيارة خدمة). غير المشترك هيظهر في اختيار طلبات الطوارئ بس، وبترتيب أدنى. السعر والموعد هيتنشروا على موقع محور الأول، ومفيش رسوم على حد من غير موافقته.'**
+  String get membershipDialogBody;
+
+  /// No description provided for @membershipSiteLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل نظام الاشتراك'**
+  String get membershipSiteLink;
 
   /// No description provided for @legalLastUpdated.
   ///
@@ -8845,6 +8899,18 @@ abstract class AppLocalizations {
   /// **'تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.'**
   String get notificationBodyNewDeviceLogin;
 
+  /// No description provided for @notificationTitleProviderVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'مبروك — ورشتك بقت موثّقة في محور'**
+  String get notificationTitleProviderVerified;
+
+  /// No description provided for @notificationBodyProviderVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'حصلت على علامة التوثيق وعضوية محور من أول يوم — أنت دلوقتي مزوّد موثّق وعضو مؤسس، وأي طلب قريب منك هيوصلّك على طول. يارب دايماً في الشغل.'**
+  String get notificationBodyProviderVerified;
+
   /// No description provided for @deviceLoginDetailsTitle.
   ///
   /// In ar, this message translates to:
@@ -9354,6 +9420,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ظاهر للعملاء'**
   String get readinessVisibleLabel;
+
+  /// No description provided for @verifiedBadgeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مزوّد موثّق'**
+  String get verifiedBadgeLabel;
 
   /// No description provided for @readinessVisibleBody.
   ///

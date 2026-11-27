@@ -1,0 +1,6 @@
+[submodule "ECC"]
+	path = ECC
+	url = https://github.com/affaan-m/ECC
+[submodule "broadcast-tool"]
+	path = broadcast-tool
+	url = https://github.com/yousefwa7eed/mahwar-broadcast.git

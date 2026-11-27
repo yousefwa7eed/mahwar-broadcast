@@ -26,8 +26,12 @@ patrol test                      # real-device integration (needs a real test ac
 cd admin-dashboard && npm install && npm run dev
 ```
 
-There is **no CI** (`.github/` does not exist). Run `flutter analyze` and `flutter test` yourself
-before declaring work done. `analysis_options.yaml` is plain `flutter_lints` v6 with no overrides.
+CI lives in `.github/workflows/client.yml` (push to `main`, PRs, manual dispatch): it runs the
+migration-drift gate (`node tools/check_migrations.mjs`), regenerates l10n and fails on uncommitted
+diff, then `flutter analyze`, `flutter test`, and `npm ci && npm run build` for `admin-dashboard`.
+Submodules are intentionally not checked out in CI. Still run `flutter analyze` and `flutter test`
+yourself before declaring work done — CI is a backstop, not a substitute.
+`analysis_options.yaml` is plain `flutter_lints` v6 with no overrides.
 
 ## Architecture
 

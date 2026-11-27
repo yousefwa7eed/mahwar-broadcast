@@ -71,6 +71,9 @@ class AppColors {
   static const Color error = Color(0xFFDC3545);
   static const Color warning = Color(0xFFFFC107);
 
+  /// أزرق علامة التوثيق — نفس درجة العلامة المعروفة، فلا يُقلّدها لون آخر.
+  static const Color verifiedBlue = Color(0xFF1D9BF0);
+
   // Notification Colors (مصدر واحد للألوان الخاصة بالإشعارات)
   static const Color notifSuccess = Color(0xFF28A745); // مؤكد / مكتمل
   static const Color notifDanger = Color(0xFFE53935); // مرفوض / ملغى
@@ -112,5 +115,9 @@ class AppColors {
   static const List<Color> iconSlateTile = [
     Color(0xFF7F8E9C),
     Color(0xFF63717E),
+  ];
+  static const List<Color> iconVerifiedTile = [
+    Color(0xFF4C9BE8),
+    Color(0xFF2E7BC4),
   ];
 }

@@ -40,6 +40,11 @@ void main() {
               SplashScreen(roleFetchTimeout: timeout),
         ),
         GoRoute(
+          path: '/onboarding',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('INTRO', key: Key('intro')))),
+        ),
+        GoRoute(
           path: '/select-user-type',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('SELECT', key: Key('select')))),
@@ -256,7 +261,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('تثبيت جديد (لا جلسة، hint فارغ) → /select-user-type', (tester) async {
+  testWidgets('أول تشغيل (لا جلسة، لم تُشاهد المقدمة) → /onboarding',
+      (tester) async {
+    final fake = FakeAuthService(); // user/serverUser كلاهما null
+    final (app, router) = buildApp(fake);
+
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+
+    expect(currentPath(router), '/onboarding');
+    expect(find.byKey(const Key('intro')), findsOneWidget);
+    expect(await RoleHintCache().read(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('تثبيت شاهد المقدمة سابقًا (لا جلسة) → /select-user-type',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_seen_v1': true});
     final fake = FakeAuthService(); // user/serverUser كلاهما null
     final (app, router) = buildApp(fake);
 
@@ -264,7 +285,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(currentPath(router), '/select-user-type');
-    expect(await RoleHintCache().read(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 

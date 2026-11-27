@@ -6,6 +6,7 @@ import '../constants/app_colors.dart';
 import '../constants/avatar_config.dart';
 import '../models/provider_details.dart';
 import 'pulsing_dot.dart';
+import 'verified_badge.dart';
 
 /// بطاقة هوية المزوّد العليا — نفس تدرّج لون مجال الخدمة الذي اختاره العميل
 /// (مثل بانر قائمة المزوّدين)، فتظهر الشاشة كامتداد للمسار بدل شاشة منفصلة.
@@ -20,10 +21,14 @@ class ProviderIdentityCard extends StatelessWidget {
     required this.accent,
     required this.qrData,
     this.serviceLabels = const [],
+    this.isVerified = false,
     this.footer,
   });
 
   final ProviderDetails provider;
+
+  /// هل مرّ على تسجيل المزوّد يومان فأصبح موثّقاً — تُعرض العلامة الزرقاء بجوار اسمه.
+  final bool isVerified;
 
   /// لون هوية مجال الخدمة — يرسم التدرّج والظلّ.
   final Color accent;
@@ -100,17 +105,31 @@ class ProviderIdentityCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Zain',
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        height: 1.15,
-                        color: Colors.white,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Zain',
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              height: 1.15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        if (isVerified) ...[
+                          const SizedBox(width: 6),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: VerifiedBadge(size: 20),
+                          ),
+                        ],
+                      ],
                     ),
                     if (hasSubtitle) ...[
                       const SizedBox(height: 2),

@@ -127,6 +127,13 @@ void main() {
       'Your account was signed in from a new device. Orders are managed from the device that created them.',
     ],
     [
+      'provider_verified',
+      'مبروك — ورشتك بقت موثّقة في محور',
+      'حصلت على علامة التوثيق وعضوية محور من أول يوم — أنت دلوقتي مزوّد موثّق وعضو مؤسس، وأي طلب قريب منك هيوصلّك على طول. يارب دايماً في الشغل.',
+      'Congrats — your workshop is verified on Mahwar',
+      "You've earned the verification badge and Mahwar founding membership — you're now a verified provider and a founding member, and nearby orders will reach you right away.",
+    ],
+    [
       'some_unknown_type',
       'إشعار جديد',
       'يوجد تحديث جديد لتطبيق محور',

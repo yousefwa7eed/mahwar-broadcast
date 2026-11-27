@@ -246,6 +246,9 @@ tbody tr:hover { background: var(--accent-soft); }
 .badge.st-confirmed { color: var(--accent2); border-color: rgba(45,212,191,.35); }
 .badge.st-completed { color: var(--ok); border-color: rgba(52,211,153,.35); }
 .badge.st-rejected, .badge.st-cancelled { color: var(--danger); border-color: rgba(255,93,108,.35); }
+
+/* علامة التوثيق — نفس العلامة الزرقاء التي يراها المستخدم في التطبيق. */
+.verified-mark { display: inline-flex; vertical-align: -2px; margin-inline-start: 4px; }
 .muted { color: var(--muted); }
 .small { font-size: 12.5px; }
 .tiny { font-size: 11px; }

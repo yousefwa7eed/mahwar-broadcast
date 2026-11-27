@@ -1,0 +1,24 @@
+{
+  "missingFile": [],
+  "orphanFile": [
+    "20260820000000_add_get_email_by_phone.sql",
+    "20260820000001_add_update_auth_email.sql",
+    "20260903120000_add_notify_push_trigger.sql",
+    "20260916140000_auto_toggle_availability_boundaries.sql",
+    "20260916143000_drop_schedule_gate_from_nearest_providers.sql",
+    "20260916150000_realtime_providers_publication.sql",
+    "20260918090000_harden_order_state_transitions.sql",
+    "20260921000000_send_sms_hook_support.sql",
+    "20261013120000_role_locked_entrypoints.sql",
+    "20261015000000_provider_heartbeat.sql",
+    "20261114232218_admin_activity_tracking.sql",
+    "20261114232218_admin_ai_reports.sql",
+    "20261117002800_user_blocks_and_block_rpcs.sql",
+    "20261117221135_review_reports_and_admin_actions.sql",
+    "20261117223659_review_report_reporter_actions.sql",
+    "20261118063525_user_block_reasons.sql",
+    "20261118063526_account_freeze_and_deletion_feedback.sql",
+    "20261118063527_new_order_alarm_repush.sql"
+  ],
+  "nameMismatch": []
+}

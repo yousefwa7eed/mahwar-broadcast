@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/models/provider_details.dart';
+import '../../core/services/provider_verification_service.dart';
 import '../../core/services/server_clock.dart';
 import '../../core/services/service_type_directory.dart';
 import '../../core/utils/distance_format.dart';
 import '../../core/widgets/collapsing_header_scroll.dart';
+import '../../core/widgets/verified_badge.dart';
 import '../../l10n/app_localizations.dart';
 import 'nearby_providers_params.dart';
 
@@ -203,6 +205,14 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen>
             ),
           )
           .toList();
+
+      unawaited(
+        ProviderVerificationService.instance
+            .ensureLoaded(providers.map((p) => p.providerId))
+            .then((_) {
+              if (mounted) setState(() {});
+            }),
+      );
 
       _consecutiveFailures = 0;
       if (mounted) {
@@ -767,18 +777,32 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      p.workshopName.isNotEmpty ? p.workshopName : p.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Zain',
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            p.workshopName.isNotEmpty
+                                ? p.workshopName
+                                : p.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Zain',
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary,
+                            ),
+                          ),
+                        ),
+                        if (ProviderVerificationService.instance.isVerified(
+                          p.providerId,
+                        )) ...[
+                          const SizedBox(width: 5),
+                          const VerifiedBadge(size: 15),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(

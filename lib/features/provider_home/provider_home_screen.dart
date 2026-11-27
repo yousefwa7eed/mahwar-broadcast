@@ -26,6 +26,7 @@ import '../../core/services/location_service.dart';
 import '../../core/services/order_alarm_service.dart';
 import '../../core/services/order_prefetch_service.dart';
 import '../../core/services/pending_workplace_store.dart';
+import '../../core/services/provider_verification_service.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/services/work_mode_notice.dart';
 import '../../core/settings/app_settings_cubit.dart';
@@ -45,6 +46,7 @@ import '../../core/widgets/mark_all_read_button.dart';
 import '../../core/widgets/skeletons.dart';
 import '../../core/widgets/view_all_button.dart';
 import '../../core/widgets/support_dialog.dart';
+import '../../core/widgets/verified_badge.dart';
 import '../../core/widgets/workplace_map_picker.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/notification_actions.dart';
@@ -63,7 +65,10 @@ import 'provider_heartbeat.dart';
 import 'provider_heartbeat_params.dart';
 import 'provider_order_location_sharer.dart';
 import 'widgets/active_order_card.dart';
+import 'widgets/activity_visibility_note.dart';
 import 'widgets/availability_toggle.dart';
+import 'widgets/membership_card.dart';
+import 'widgets/membership_dialog.dart';
 import 'widgets/nearby_request_card.dart';
 import 'widgets/provider_home_header.dart';
 import 'widgets/provider_how_to_receive_card.dart';
@@ -112,6 +117,9 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
   String _workshopName = '';
   double _providerLat = 0;
   double _providerLng = 0;
+
+  /// مرّ على تسجيل المزوّد يومان — العلامة الزرقاء بجوار اسمه (له وللعملاء).
+  bool _isSelfVerified = false;
 
   // موقع الورشة (خريطة الخدمات) — منفصل عن نبضة الموقع الحيّ. مزوّد الطوارئ
   // وحده قد لا يملك ورشة ثابتة، فلا يُطالب بموقع عمل.
@@ -408,6 +416,19 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
           setState(() => _orgReadiness = MyOrg.fromJson(orgRaw));
         }
       } catch (_) {}
+
+      // التوثيق لا يؤخّر تحميل اللوحة: يُقرأ بالتوازي ويظهر عند وصوله.
+      unawaited(
+        ProviderVerificationService.instance.ensureLoaded([userId]).then((_) {
+          if (!mounted) return;
+          final verified = ProviderVerificationService.instance.isVerified(
+            userId,
+          );
+          if (verified != _isSelfVerified) {
+            setState(() => _isSelfVerified = verified);
+          }
+        }),
+      );
     } catch (e) {
       // silent
     }
@@ -1618,6 +1639,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
             onAddressTap: () => _loadCurrentAddress(forceRefresh: true),
             unreadNotifications: unreadNotifications,
             onNotificationTap: () => _selectTab(2),
+            isVerified: _isSelfVerified,
           ),
           const SizedBox(height: 20),
 
@@ -1640,6 +1662,9 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
             onToggle: _toggleOnline,
           ),
 
+          // حالة الظهور المؤقتة تحت الزر: تتبدّل معه وتختفي بعد 5 ثوان.
+          ActivityVisibilityNote(isOnline: _isOnline),
+
           // مزوّد ورشة بلا موقع عمل: لا يظهر على خريطة الخدمات حتى يحدده.
           if (_needsWorkplace) ...[
             const SizedBox(height: 14),
@@ -1655,7 +1680,10 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
             ),
           ],
           // جاهزية الظهور: تُحسب على الخادم من الوحدات القابلة للتشغيل.
-          if (_orgReadiness?.hasReadiness == true) ...[
+          // تُعرض هنا للنواقص القابلة للحل فقط؛ حالتا «ظاهر» و«جاهز غير متاح»
+          // يغطيهما سطر الحالة المؤقت أسفل زر النشاط، فلا تبقى رسالة دائمة.
+          if (_orgReadiness?.hasReadiness == true &&
+              _orgReadiness!.missing.isNotEmpty) ...[
             const SizedBox(height: 14),
             OrgReadinessCard(
               org: _orgReadiness!,
@@ -2279,16 +2307,29 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
           // اسم الورشة أولوية؛ وعند غيابه (أو أثناء تحميل الملف الشخصي)
           // يظهر شيمر مكان الاسم مع إعادة محاولة عند الخطأ.
           if (_workshopName.isNotEmpty)
-            Text(
-              _workshopName,
-              style: TextStyle(
-                fontFamily: 'Zain',
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    _workshopName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Zain',
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
+                    ),
+                  ),
+                ),
+                if (_isSelfVerified) ...[
+                  const SizedBox(width: 6),
+                  const VerifiedBadge(size: 20),
+                ],
+              ],
             )
           else
             ProfileNameText(
@@ -2407,6 +2448,16 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
                 onTap: () => context.push('/profile/change-password'),
               ),
             ],
+          ),
+          const SizedBox(height: 20),
+          _buildSectionLabel(
+            l10n?.membershipSectionTitle ?? 'العضوية',
+            isDark,
+          ),
+          MembershipCard(
+            isDark: isDark,
+            onTap: () =>
+                showMembershipDialog(context, workshopName: _workshopName),
           ),
           const SizedBox(height: 20),
           _buildSectionLabel(
@@ -2582,6 +2633,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     required VoidCallback onTap,
     // السهم يعني «الصف بيفتح شاشة»؛ يُخفى لصفوف التبديل والنوافذ.
     bool showArrow = true,
+    // سطر توضيحي تحت العنوان للصفوف التي تحتاج سياقًا فوريًا.
+    String? subtitle,
   }) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -2610,6 +2663,18 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
               : AppColors.lightTextPrimary,
         ),
       ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 12,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
       trailing: showArrow
           ? Icon(
               Icons.arrow_forward_ios_rounded,

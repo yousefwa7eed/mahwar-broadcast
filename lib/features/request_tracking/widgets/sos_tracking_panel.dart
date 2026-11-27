@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/avatar_config.dart';
 import '../../../../core/models/order.dart';
+import '../../../../core/widgets/verified_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// لوحة متابعة نداء النجدة — الشكل المخصّص لصفحة تتبع نجدة فورية.
@@ -18,6 +19,9 @@ class SosTrackingPanel extends StatelessWidget {
   final String? avatarUrl;
   final VoidCallback? onCall;
 
+  /// مرّ على تسجيل المزوّد يومان — تُعرض العلامة الزرقاء بجوار اسمه.
+  final bool isVerified;
+
   const SosTrackingPanel({
     super.key,
     required this.order,
@@ -25,6 +29,7 @@ class SosTrackingPanel extends StatelessWidget {
     this.workshopName = '',
     this.avatarId,
     this.avatarUrl,
+    this.isVerified = false,
     this.onCall,
   });
 
@@ -122,6 +127,7 @@ class SosTrackingPanel extends StatelessWidget {
             avatarUrl: avatarUrl,
             etaMinutes: order.etaMinutes,
             onCall: onCall,
+            isVerified: isVerified,
             isDark: isDark,
             l10n: l10n,
           ),
@@ -395,6 +401,7 @@ class _ProviderRow extends StatelessWidget {
     required this.avatarUrl,
     required this.etaMinutes,
     required this.onCall,
+    required this.isVerified,
     required this.isDark,
     required this.l10n,
   });
@@ -405,6 +412,7 @@ class _ProviderRow extends StatelessWidget {
   final String? avatarUrl;
   final int? etaMinutes;
   final VoidCallback? onCall;
+  final bool isVerified;
   final bool isDark;
   final AppLocalizations? l10n;
 
@@ -456,16 +464,26 @@ class _ProviderRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Zain',
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: primary,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Zain',
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: primary,
+                        ),
+                      ),
+                    ),
+                    if (isVerified) ...[
+                      const SizedBox(width: 5),
+                      const VerifiedBadge(size: 16),
+                    ],
+                  ],
                 ),
                 if (fullName.isNotEmpty && fullName != title) ...[
                   const SizedBox(height: 1),

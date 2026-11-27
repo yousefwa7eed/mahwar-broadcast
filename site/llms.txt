@@ -24,6 +24,7 @@
 - [معايير الاستخدام](https://mahwar.app/standards) / [Usage Standards](https://mahwar.app/en/standards)
 - [الموقف القانوني](https://mahwar.app/legal) / [Legal Stance](https://mahwar.app/en/legal)
 - [الدعم والإبلاغ](https://mahwar.app/support) / [Support & Reporting](https://mahwar.app/en/support)
+- [الاشتراكات](https://mahwar.app/subscriptions) / [Subscriptions](https://mahwar.app/en/subscriptions)
 - [حذف الحساب](https://mahwar.app/delete-account) / [Delete your account](https://mahwar.app/en/delete-account)
 
 ## الأدلة — Guides

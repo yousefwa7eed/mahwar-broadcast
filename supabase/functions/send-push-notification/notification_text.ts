@@ -97,6 +97,8 @@
 //                           / notificationBodyDriverLeftGeneric
 //   new_device_login title → notificationTitleNewDeviceLogin
 //                   body  → notificationBodyNewDeviceLogin (metadata.platform, unused in text)
+//   provider_verified title → notificationTitleProviderVerified
+//                   body  → notificationBodyProviderVerified (metadata.deep_link = home)
 //   broadcast       title → metadata.title_en (en) / metadata.title, fallback "Notification"/"إشعار"
 //                   body  → metadata.body_en (en) / metadata.body
 //   default         title → notificationTitleDefault
@@ -504,6 +506,18 @@ export function buildTitleBody(
         body: en
           ? "Your account was signed in from a new device. Orders are managed from the device that created them."
           : "تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.",
+      };
+    // تهنئة لمرة واحدة بعد اكتمال مدة التوثيق (يومان من تسجيل المزوّد):
+    // التوثيق نفسه محسوب على العميل من created_at، فهذا الإشعار هو حدث الخادم
+    // الوحيد الذي يُثبت لحظة «حصوله» ويُضمن ألا يتكرر.
+    case "provider_verified":
+      return {
+        title: en
+          ? "Congrats — your workshop is verified on Mahwar"
+          : "مبروك — ورشتك بقت موثّقة في محور",
+        body: en
+          ? "You've earned the verification badge and Mahwar founding membership — you're now a verified provider and a founding member, and nearby orders will reach you right away."
+          : "حصلت على علامة التوثيق وعضوية محور من أول يوم — أنت دلوقتي مزوّد موثّق وعضو مؤسس، وأي طلب قريب منك هيوصلّك على طول. يارب دايماً في الشغل.",
       };
     case "broadcast": {
       // إشعار عام: العنوان والنص يأتيان مباشرة من metadata (محددان من المالك).

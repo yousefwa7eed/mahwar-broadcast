@@ -389,6 +389,19 @@ test("new_device_login: bilingual, platform metadata does not leak", () => {
   });
 });
 
+test("provider_verified: bilingual congratulations", () => {
+  assert.deepEqual(buildTitleBody("provider_verified", { deep_link: "home" }, "ar"), {
+    title: "مبروك — ورشتك بقت موثّقة في محور",
+    body:
+      "حصلت على علامة التوثيق وعضوية محور من أول يوم — أنت دلوقتي مزوّد موثّق وعضو مؤسس، وأي طلب قريب منك هيوصلّك على طول. يارب دايماً في الشغل.",
+  });
+  assert.deepEqual(buildTitleBody("provider_verified", { deep_link: "home" }, "en"), {
+    title: "Congrats — your workshop is verified on Mahwar",
+    body:
+      "You've earned the verification badge and Mahwar founding membership — you're now a verified provider and a founding member, and nearby orders will reach you right away.",
+  });
+});
+
 test("broadcast: arabic uses title/body", () => {
   assert.deepEqual(buildTitleBody("broadcast", { title: "عرض", body: "خصم 20%" }, "ar"), {
     title: "عرض",

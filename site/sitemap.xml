@@ -5,7 +5,7 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/"/>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -14,7 +14,7 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/"/>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -107,6 +107,24 @@
     <lastmod>2026-11-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/subscriptions</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/subscriptions"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/subscriptions"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/subscriptions"/>
+    <lastmod>2026-11-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mahwar.app/en/subscriptions</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mahwar.app/subscriptions"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mahwar.app/en/subscriptions"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mahwar.app/subscriptions"/>
+    <lastmod>2026-11-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://mahwar.app/delete-account</loc>

@@ -7,6 +7,7 @@ import '../config/app_config.dart';
 import '../services/app_messenger.dart';
 import '../services/location_gate_service.dart';
 import '../services/screen_time_service.dart';
+import 'telemetry_route_observer.dart';
 import '../../core/auth/auth_cubit.dart';
 import '../../core/auth/home_route.dart';
 import '../../core/auth/install_login_store.dart';
@@ -354,8 +355,12 @@ final GoRouter appRouter = GoRouter(
   // يتيح لـ AppMessenger عرض التوست من أماكن بلا سياق شاشة.
   navigatorKey: AppMessenger.navigatorKey,
   redirect: appRedirect,
-  // تسجيل مسار المستخدم (شاشة/مدة/من→إلى) للوحلة الإدارية.
-  observers: <NavigatorObserver>[ScreenTimeService.instance],
+  // تسجيل مسار المستخدم (شاشة/مدة/من→إلى) للوحة الإدارية، وزمن فتح الشاشات
+  // البطيئة لأحداث التطبيق.
+  observers: <NavigatorObserver>[
+    ScreenTimeService.instance,
+    TelemetryRouteObserver(),
+  ],
   routes: [
     GoRoute(
       path: '/splash',

@@ -16,6 +16,8 @@ import 'core/models/notification_model.dart';
 import 'core/notifications/notification_cubit.dart';
 import 'core/services/app_messenger.dart';
 import 'core/services/app_version.dart';
+import 'core/services/client_telemetry.dart';
+import 'core/services/crash_reporter.dart';
 import 'core/services/device_key.dart';
 import 'core/services/location_gate_service.dart';
 import 'core/services/order_alarm_service.dart';
@@ -56,6 +58,8 @@ void main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await clearLegacySharedPreferencesSessionKey();
   await Firebase.initializeApp();
+  // تقارير الأعطال: أول شيء بعد Firebase حتى تلتقط أي فشل في بقية الإقلاع.
+  await CrashReporter.start();
 
   // سرّ الجهاز يُحمَّل قبل تهيئة Supabase ليُرسَل مع كل طلب (خادم الطلبات
   // يربط الطلب بمنشئه ويرفض تعديله من جهاز آخر).
@@ -64,10 +68,17 @@ void main() async {
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseAnonKey,
     headers: {'x-device-key': DeviceKey.instance.value!},
+    // كل طلب Supabase يمرّ من هنا: الزمن والحالة يُقاسان بلا أي تعديل في
+    // استدعاءات الشاشات (يغذّي أحداث التطبيق في لوحة المالك).
+    httpClient: TelemetryHttpClient(),
     authOptions: const FlutterAuthClientOptions(
       localStorage: SecureLocalStorage(),
     ),
   );
+  // مراقبة التجربة: الشبكة/المصادقة/الأخطاء/بطء الشاشات — بعد تهيئة Supabase
+  // حتى تكون دفعات الأحداث قابلة للإرسال، وقبل الجلب المسبق حتى تُلتقط أي
+  // مشكلة في الإقلاع نفسه.
+  ClientTelemetry.instance.start();
 
   // اسم الخدمة داخل الإشعارات بلغة العارض (service_types.name_ar/name_en)
   // بدل الاسم العربي المحفوظ لحظة إنشاء الإشعار. يُحمَّل مرة واحدة في الخلفية،

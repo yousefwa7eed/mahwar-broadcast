@@ -13,10 +13,11 @@
          غير دقيقة بدل فقدان المنبّه. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- لا نطلب صلاحيات قراءة الوسائط: image_picker يستخدم منتقي الصور
+         النظامي (Photo Picker) الذي لا يحتاج صلاحية، وطلبها كان يفتح على
+         Play نموذج «Photo and video permissions» بلا حاجة فعلية. -->
     <application
-        android:label="محور"
+        android:label="@string/app_name"
         android:name=".MahwarApplication"
         android:icon="@mipmap/launcher_icon"
         android:allowBackup="false"

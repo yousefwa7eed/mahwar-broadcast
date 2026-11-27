@@ -24,10 +24,14 @@ const app = document.getElementById('app')!;
 const appEl = () => document.createElement('div');
 const fmt = (v: any) =>
   v == null ? '—' : new Date(v).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+// textContent → innerHTML escapes & < > only. Most call sites interpolate
+// into attribute values (`data-name="${esc(x)}"`), where a quote in user data
+// would close the attribute and inject a new one — so quotes are escaped too.
+// `&quot;`/`&#39;` render identically inside text nodes.
 const esc = (v: any) => {
   const d = appEl();
   d.textContent = v == null ? '' : String(v);
-  return d.innerHTML;
+  return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 };
 
 type SessionState = {
@@ -65,7 +69,9 @@ const ICONS = {
   pin: I('<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/>'),
   clipboard: I('<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>'),
   refresh: I('<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'),
+  verified: `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#1D9BF0" d="M12 1.6l2.4 1.9 3-.3 1 2.9 2.6 1.6-1 2.9 1 2.9-2.6 1.6-1 2.9-3-.3L12 22.4l-2.4-1.9-3 .3-1-2.9L3 16.3l1-2.9-1-2.9 2.6-1.6 1-2.9 3 .3z"/><path d="M8.2 12.3l2.6 2.6 4.9-5" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   chart: I('<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>'),
+  activity: I('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'),
   headset: I('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
   flag: I('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'),
   block: I('<circle cx="12" cy="12" r="9"/><line x1="5.64" y1="5.64" x2="18.36" y2="18.36"/>'),
@@ -446,7 +452,16 @@ const ORDER_STATUS: Record<string, { label: string; cls: string }> = {
 const ROLE_LABEL: Record<string, string> = {
   car_owner: 'مالك سيارة',
   provider: 'مقدم خدمة',
+  verified: 'حسابات موثقة',
 };
+
+// «موثّق» = مقدم خدمة مرّ على انضمامه يومان — نفس قاعدة العلامة في التطبيق.
+const VERIFIED_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
+const isVerifiedUser = (u: any): boolean =>
+  u?.role === 'provider' &&
+  !!u?.created_at &&
+  Date.now() - new Date(u.created_at).getTime() >= VERIFIED_AFTER_MS;
+const verifiedMark = `<span class="verified-mark" title="حساب موثّق">${ICONS.verified}</span>`;
 
 // تقييمات ذكية: التقييم الحقيقي يُنشر فورًا، والمشكوك ينتظر قرارًا هنا.
 const RATING_STATUS: Record<string, { label: string; cls: string }> = {
@@ -513,6 +528,7 @@ function showDashboard() {
         <button class="nav-item" data-view="analytics">${ICONS.chart}<span>التحليلات</span></button>
         <button class="nav-item" data-view="users">${ICONS.users}<span>المستخدمون</span></button>
         <button class="nav-item" data-view="activity">${ICONS.chart}<span>نشاط المستخدمين</span></button>
+        <button class="nav-item" data-view="client-events">${ICONS.activity}<span>أحداث التطبيق</span></button>
         <button class="nav-item" data-view="orders">${ICONS.clipboard}<span>الطلبات</span></button>
         <button class="nav-item" data-view="reports">${ICONS.flag}<span>الشكاوى المرتبطة بالطلبات</span></button>
         <button class="nav-item" data-view="review-reports">${ICONS.flag}<span>بلاغات التقييمات</span></button>
@@ -537,6 +553,7 @@ function showDashboard() {
       <section class="view hidden" id="view-analytics"></section>
       <section class="view hidden" id="view-users"></section>
       <section class="view hidden" id="view-activity"></section>
+      <section class="view hidden" id="view-client-events"></section>
       <section class="view hidden" id="view-orders"></section>
       <section class="view hidden" id="view-reports"></section>
       <section class="view hidden" id="view-review-reports"></section>
@@ -569,6 +586,7 @@ function showDashboard() {
     analytics: (el) => void renderAnalytics(el),
     users: renderUsers,
     activity: renderActivity,
+    'client-events': (el) => renderClientEvents(el),
     orders: renderOrders,
     reports: (el) => void renderReports(el),
     'review-reports': (el) => renderReviewReports(el),
@@ -1027,6 +1045,7 @@ function renderUsers(v: HTMLElement) {
           <option value="" ${listState.role === '' ? 'selected' : ''}>كل الأنواع</option>
           <option value="car_owner" ${listState.role === 'car_owner' ? 'selected' : ''}>مالك سيارة</option>
           <option value="provider" ${listState.role === 'provider' ? 'selected' : ''}>مقدم خدمة</option>
+          <option value="verified" ${listState.role === 'verified' ? 'selected' : ''}>الحسابات الموثقة</option>
         </select>
         <button id="apply">بحث</button>
       </div>
@@ -1070,49 +1089,72 @@ function renderUsers(v: HTMLElement) {
   loadUsers(v);
 }
 
+function userRowHtml(u: any): string {
+  const total = (u.orders_as_owner ?? 0) + (u.orders_as_provider ?? 0);
+  const roleBadge = u.role === 'provider'
+    ? '<span class="badge provider">مقدم خدمة</span>'
+    : '<span class="badge owner">مالك سيارة</span>';
+  const stateBadge = u.is_online
+    ? '<span class="badge online">متصل</span>'
+    : '<span class="badge offline">غير متصل</span>';
+  const verified = u.phone_verified
+    ? '<span class="badge online">مؤكد</span>'
+    : '<span class="badge offline">غير مؤكد</span>';
+  const nid = u.national_id
+    ? `<span dir="ltr">${esc(u.national_id)}</span>`
+    : '<span class="muted">—</span>';
+  return `<tr data-uid="${esc(u.user_id)}">
+    <td>${esc(u.full_name ?? '—')}${isVerifiedUser(u) ? verifiedMark : ''}${u.banned ? ' <span class="badge st-rejected">محظور</span>' : ''}</td>
+    <td dir="ltr">${esc(u.phone_number ?? '—')}</td>
+    <td>${roleBadge}</td>
+    <td>${u.role === 'provider' ? esc(u.workshop_name ?? '—') + ' ' + stateBadge : ''}</td>
+    <td>${verified}</td>
+    <td>${nid}</td>
+    <td class="small">${total} <span class="muted">(${esc(u.orders_as_owner ?? 0)} م / ${esc(u.orders_as_provider ?? 0)} خ)</span></td>
+    <td class="small muted">${fmt(u.created_at)}</td>
+  </tr>`;
+}
+
 async function loadUsers(v: HTMLElement) {
   const rows = v.querySelector('#rows') as HTMLElement;
   rows.innerHTML = '<tr><td class="muted">جارٍ التحميل…</td></tr>';
   try {
-    const data: any[] = await rpcSilent('admin_list_users', {
-      p_page: listState.page,
-      p_page_size: listState.pageSize,
-      p_search: listState.search || null,
-      p_role: listState.role || null,
-    });
-    listState.total = Number(data[0]?.total_count ?? 0);
-    listState.totalPages = Math.max(1, Math.ceil(listState.total / listState.pageSize));
+    let data: any[];
+    if (listState.role === 'verified') {
+      // الفلترة على العميل: نجمع كل مزوّدي الخدمة ثم نُبقي من مرّ على حسابه يومان.
+      // مزوّدو ما قبل الإطلاق بالعشرات، فصفحات بحجم 200 تكفي بنداء أو اثنين.
+      const all: any[] = [];
+      for (let page = 1; page <= 25; page++) {
+        const chunk: any[] = await rpcSilent('admin_list_users', {
+          p_page: page,
+          p_page_size: 200,
+          p_search: listState.search || null,
+          p_role: 'provider',
+        });
+        all.push(...chunk);
+        if (chunk.length < 200) break;
+      }
+      const verified = all.filter(isVerifiedUser);
+      listState.total = verified.length;
+      listState.totalPages = Math.max(1, Math.ceil(verified.length / listState.pageSize));
+      if (listState.page > listState.totalPages) listState.page = listState.totalPages;
+      const start = (listState.page - 1) * listState.pageSize;
+      data = verified.slice(start, start + listState.pageSize);
+    } else {
+      data = await rpcSilent('admin_list_users', {
+        p_page: listState.page,
+        p_page_size: listState.pageSize,
+        p_search: listState.search || null,
+        p_role: listState.role || null,
+      });
+      listState.total = Number(data[0]?.total_count ?? 0);
+      listState.totalPages = Math.max(1, Math.ceil(listState.total / listState.pageSize));
+    }
 
     if (!data.length) {
       rows.innerHTML = '<tr><td class="muted">لا نتائج</td></tr>';
     } else {
-      rows.innerHTML = data
-        .map((u) => {
-          const total = (u.orders_as_owner ?? 0) + (u.orders_as_provider ?? 0);
-          const roleBadge = u.role === 'provider'
-            ? '<span class="badge provider">مقدم خدمة</span>'
-            : '<span class="badge owner">مالك سيارة</span>';
-          const stateBadge = u.is_online
-            ? '<span class="badge online">متصل</span>'
-            : '<span class="badge offline">غير متصل</span>';
-          const verified = u.phone_verified
-            ? '<span class="badge online">مؤكد</span>'
-            : '<span class="badge offline">غير مؤكد</span>';
-          const nid = u.national_id
-            ? `<span dir="ltr">${esc(u.national_id)}</span>`
-            : '<span class="muted">—</span>';
-          return `<tr data-uid="${esc(u.user_id)}">
-            <td>${esc(u.full_name ?? '—')}${u.banned ? ' <span class="badge st-rejected">محظور</span>' : ''}</td>
-            <td dir="ltr">${esc(u.phone_number ?? '—')}</td>
-            <td>${roleBadge}</td>
-            <td>${u.role === 'provider' ? esc(u.workshop_name ?? '—') + ' ' + stateBadge : ''}</td>
-            <td>${verified}</td>
-            <td>${nid}</td>
-            <td class="small">${total} <span class="muted">(${esc(u.orders_as_owner ?? 0)} م / ${esc(u.orders_as_provider ?? 0)} خ)</span></td>
-            <td class="small muted">${fmt(u.created_at)}</td>
-          </tr>`;
-        })
-        .join('');
+      rows.innerHTML = data.map(userRowHtml).join('');
       rows.querySelectorAll('tr[data-uid]').forEach((tr) => {
         (tr as HTMLElement).onclick = () => openDrawer((tr as HTMLElement).dataset.uid!);
       });
@@ -1600,7 +1642,7 @@ function renderDrawer(
   drawer.innerHTML = `
     <div class="drawer-head">
       <div>
-        <h2>${esc(p.full_name ?? '—')}</h2>
+        <h2>${esc(p.full_name ?? '—')}${isVerifiedUser(p) ? verifiedMark : ''}</h2>
         <div class="drawer-sub">
           ${p.role === 'provider' ? '<span class="badge provider">مقدم خدمة</span>' : '<span class="badge owner">مالك سيارة</span>'}
           <span dir="ltr" class="muted">${esc(p.phone_number ?? '')}</span>
@@ -3344,6 +3386,279 @@ async function openSupportDrawer(t: any, v: HTMLElement) {
 }
 
 // ---------------------------------------------------------------------------
+// View: client events — what the app reports about the user's experience:
+// slow calls, 5xx, unexpected sign-outs, framework errors.
+// ---------------------------------------------------------------------------
+const CLIENT_EVENT_KIND: Record<string, string> = {
+  page: 'صفحة',
+  request: 'طلب شبكة',
+  auth: 'الجلسة',
+  error: 'خطأ تطبيق',
+};
+
+const CLIENT_EVENT_SEVERITY: Record<string, { label: string; cls: string }> = {
+  error: { label: 'خطأ', cls: 'st-cancelled' },
+  warn: { label: 'تحذير', cls: 'st-pending' },
+  info: { label: 'معلومة', cls: 'st-completed' },
+};
+
+const clientEventsState = {
+  days: 7,
+  kind: '',
+  severity: '',
+  search: '',
+  page: 1,
+  pageSize: 30,
+  total: 0,
+  totalPages: 1,
+};
+let currentClientEventRows: any[] = [];
+let clientEventsTimer: number | null = null;
+
+function renderClientEvents(v: HTMLElement) {
+  v.innerHTML = `
+    <h1 class="view-title">${ICONS.activity} أحداث التطبيق</h1>
+    <div class="panel">
+      <div class="sub">كل ما يرسله التطبيق عن تجربة المستخدم: طلبات بطيئة، أعطال 5xx، خروج غير مقصود من الجلسة، وأخطاء داخلية — يُحدَّث تلقائيًا كل دقيقة، ويُحذف تلقائيًا بعد 30 يومًا.</div>
+      <div class="cards" id="ce-cards"><span class="muted">جارٍ التحميل…</span></div>
+    </div>
+    <div class="panel">
+      <h2>${ICONS.chart} أكثر المشاكل تكرارًا</h2>
+      <div id="ce-top"><span class="muted">جارٍ التحميل…</span></div>
+    </div>
+    <div class="panel">
+      <h2>${ICONS.clipboard} سجل الأحداث</h2>
+      <div class="toolbar">
+        <div class="searchbox">${ICONS.search}<input type="text" id="ce-search" value="${esc(clientEventsState.search)}" placeholder="بحث بالتوقيع / اسم المستخدم / الهاتف…" /></div>
+        <select id="ce-days">
+          ${[1, 7, 30]
+            .map((d) => `<option value="${d}" ${clientEventsState.days === d ? 'selected' : ''}>آخر ${d} ${d === 1 ? 'يوم' : 'أيام'}</option>`)
+            .join('')}
+        </select>
+        <select id="ce-kind">
+          <option value="" ${clientEventsState.kind === '' ? 'selected' : ''}>كل الأنواع</option>
+          ${Object.entries(CLIENT_EVENT_KIND)
+            .map(([k, label]) => `<option value="${k}" ${clientEventsState.kind === k ? 'selected' : ''}>${esc(label)}</option>`)
+            .join('')}
+        </select>
+        <select id="ce-severity">
+          <option value="" ${clientEventsState.severity === '' ? 'selected' : ''}>كل الخطورة</option>
+          ${Object.entries(CLIENT_EVENT_SEVERITY)
+            .map(([k, m]) => `<option value="${k}" ${clientEventsState.severity === k ? 'selected' : ''}>${esc(m.label)}</option>`)
+            .join('')}
+        </select>
+        <button id="ce-apply">بحث</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>الوقت</th><th>النوع</th><th>التوقيع</th><th>الخطورة</th>
+          <th>مرات</th><th>الزمن/الحالة</th><th>المستخدم</th><th>الإصدار</th>
+        </tr></thead>
+        <tbody id="ce-rows"><tr><td class="muted">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+      <div class="pager">
+        <button class="secondary" id="ce-prev">${ICONS.chevronL}</button>
+        <span class="info" id="ce-pageinfo"></span>
+        <button class="secondary" id="ce-next">${ICONS.chevronR}</button>
+        <button class="secondary" id="ce-refresh">${ICONS.refresh} تحديث</button>
+      </div>
+    </div>`;
+
+  (v.querySelector('#ce-apply') as HTMLButtonElement).onclick = () => {
+    clientEventsState.search = (v.querySelector('#ce-search') as HTMLInputElement).value.trim();
+    clientEventsState.days = Number((v.querySelector('#ce-days') as HTMLSelectElement).value) || 7;
+    clientEventsState.kind = (v.querySelector('#ce-kind') as HTMLSelectElement).value;
+    clientEventsState.severity = (v.querySelector('#ce-severity') as HTMLSelectElement).value;
+    clientEventsState.page = 1;
+    void loadClientEvents(v);
+  };
+  (v.querySelector('#ce-search') as HTMLInputElement).onkeydown = (ev) => {
+    if ((ev as KeyboardEvent).key === 'Enter')
+      (v.querySelector('#ce-apply') as HTMLButtonElement).click();
+  };
+  (v.querySelector('#ce-prev') as HTMLButtonElement).onclick = () => {
+    if (clientEventsState.page > 1) {
+      clientEventsState.page--;
+      void loadClientEvents(v);
+    }
+  };
+  (v.querySelector('#ce-next') as HTMLButtonElement).onclick = () => {
+    if (clientEventsState.page < clientEventsState.totalPages) {
+      clientEventsState.page++;
+      void loadClientEvents(v);
+    }
+  };
+  (v.querySelector('#ce-refresh') as HTMLButtonElement).onclick = () => {
+    void loadClientEvents(v);
+    void loadClientEventsOverview(v);
+  };
+
+  // تحديث تلقائي كل دقيقة أثناء فتح الصفحة فقط — الشغّال بيحب يشوف
+  // المشكلة تنزل بتحدّث نفسها قبل ما يفتحها هو.
+  if (clientEventsTimer) window.clearInterval(clientEventsTimer);
+  clientEventsTimer = window.setInterval(() => {
+    if (!v.classList.contains('hidden')) {
+      void loadClientEventsOverview(v);
+      void loadClientEvents(v);
+    }
+  }, 60000);
+
+  void loadClientEventsOverview(v);
+  void loadClientEvents(v);
+}
+
+async function loadClientEventsOverview(v: HTMLElement) {
+  const cards = v.querySelector('#ce-cards') as HTMLElement;
+  const top = v.querySelector('#ce-top') as HTMLElement;
+  try {
+    const o: any = await rpcSilent('admin_client_events_overview', { p_days: clientEventsState.days });
+    const s = o?.stats ?? {};
+    const card = (val: any, label: string) =>
+      `<div class="card"><div class="v">${esc(val ?? 0)}</div><div class="k">${esc(label)}</div></div>`;
+    cards.innerHTML = [
+      card(s.events, 'إجمالي الأحداث'),
+      card(s.errors, 'أحداث خطأ'),
+      card(s.warns, 'تحذيرات'),
+      card(s.users, 'مستخدمون متأثرون'),
+      card(s.auth_events, 'أحداث جلسة'),
+      card(s.slow, 'طلبات/شاشات بطيئة'),
+    ].join('');
+
+    const rows: any[] = Array.isArray(o?.top) ? o.top : [];
+    if (!rows.length) {
+      top.innerHTML = '<span class="muted">لا أحداث في هذه الفترة — لا شيء يُقلق.</span>';
+      return;
+    }
+    top.innerHTML = `
+      <div class="table-wrap"><table>
+        <thead><tr><th>التوقيع</th><th>النوع</th><th>الخطورة</th><th>مرات</th><th>مستخدمون</th><th>آخر ظهور</th></tr></thead>
+        <tbody>
+          ${rows
+            .map((r) => {
+              const sev = CLIENT_EVENT_SEVERITY[r.severity] ?? { label: r.severity, cls: '' };
+              return `<tr>
+                <td dir="ltr" class="small"><code>${esc(r.name)}</code></td>
+                <td class="small">${esc(CLIENT_EVENT_KIND[r.kind] ?? r.kind ?? '—')}</td>
+                <td><span class="badge ${sev.cls}">${esc(sev.label)}</span></td>
+                <td>${esc(r.events ?? 0)}</td>
+                <td>${esc(r.users ?? 0)}</td>
+                <td class="small muted">${fmt(r.last_seen)}</td>
+              </tr>`;
+            })
+            .join('')}
+        </tbody>
+      </table></div>`;
+  } catch (e: any) {
+    cards.innerHTML = `<span class="muted">${esc(e?.message ?? 'خطأ')}</span>`;
+    top.innerHTML = `<span class="muted">${esc(e?.message ?? 'خطأ')}</span>`;
+  }
+}
+
+async function loadClientEvents(v: HTMLElement) {
+  const rows = v.querySelector('#ce-rows') as HTMLElement;
+  rows.innerHTML = '<tr><td class="muted">جارٍ التحميل…</td></tr>';
+  try {
+    const data: any[] = await rpcSilent('admin_client_events', {
+      p_days: clientEventsState.days,
+      p_kind: clientEventsState.kind || null,
+      p_severity: clientEventsState.severity || null,
+      p_search: clientEventsState.search || null,
+      p_page: clientEventsState.page,
+      p_page_size: clientEventsState.pageSize,
+    });
+    clientEventsState.total = Number(data[0]?.total_count ?? 0);
+    clientEventsState.totalPages = Math.max(
+      1,
+      Math.ceil(clientEventsState.total / clientEventsState.pageSize)
+    );
+    currentClientEventRows = data;
+
+    if (!data.length) {
+      rows.innerHTML = '<tr><td class="muted">لا أحداث</td></tr>';
+    } else {
+      rows.innerHTML = data
+        .map((e, idx) => {
+          const sev = CLIENT_EVENT_SEVERITY[e.severity] ?? { label: e.severity, cls: '' };
+          const timing =
+            e.duration_ms != null
+              ? `${(Number(e.duration_ms) / 1000).toFixed(1)} ث`
+              : e.http_status != null
+                ? `HTTP ${e.http_status}`
+                : '—';
+          return `<tr data-ceidx="${idx}" style="cursor:pointer">
+            <td class="small muted">${fmt(e.created_at)}</td>
+            <td class="small">${esc(CLIENT_EVENT_KIND[e.kind] ?? e.kind ?? '—')}</td>
+            <td dir="ltr" class="small"><code>${esc(e.name ?? '—')}</code></td>
+            <td><span class="badge ${sev.cls}">${esc(sev.label)}</span></td>
+            <td>${esc(e.occurrences ?? 1)}</td>
+            <td class="small">${esc(timing)}</td>
+            <td class="small">${esc(e.user_name ?? '—')}</td>
+            <td class="small muted">${esc([e.app_version, e.platform].filter(Boolean).join(' · ') || '—')}</td>
+          </tr>`;
+        })
+        .join('');
+      rows.querySelectorAll('tr[data-ceidx]').forEach((tr) => {
+        (tr as HTMLElement).onclick = () =>
+          openClientEventDrawer(
+            currentClientEventRows[Number((tr as HTMLElement).dataset.ceidx)]
+          );
+      });
+    }
+    (v.querySelector('#ce-pageinfo') as HTMLElement).textContent =
+      `صفحة ${clientEventsState.page} من ${clientEventsState.totalPages} — إجمالي ${clientEventsState.total}`;
+  } catch (e: any) {
+    rows.innerHTML = `<tr><td class="muted">${esc(e?.message ?? 'خطأ')}</td></tr>`;
+  }
+}
+
+function openClientEventDrawer(e: any) {
+  const overlay = document.getElementById('drawer-overlay') as HTMLElement;
+  const drawer = document.getElementById('drawer') as HTMLElement;
+  overlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  overlay.onclick = (ev) => {
+    if (ev.target === overlay) closeDrawer();
+  };
+
+  const sev = CLIENT_EVENT_SEVERITY[e.severity] ?? { label: e.severity, cls: '' };
+  const detail = JSON.stringify(e.detail ?? {}, null, 2);
+  drawer.innerHTML = `
+    <div class="drawer-head">
+      <div>
+        <h2 dir="ltr" style="font-size:16px">${esc(e.name ?? '—')}</h2>
+        <div class="drawer-sub">
+          <span class="badge ${sev.cls}">${esc(sev.label)}</span>
+          <span class="badge">${esc(CLIENT_EVENT_KIND[e.kind] ?? e.kind ?? '—')}</span>
+          <code dir="ltr" class="tiny muted">${esc(String(e.id).slice(0, 8))}…</code>
+        </div>
+      </div>
+      <button class="secondary icon-btn" id="drawer-close">${ICONS.x}</button>
+    </div>
+    <div class="drawer-body">
+      <dl class="kv">
+        <dt>الوقت</dt><dd>${fmt(e.created_at)}</dd>
+        <dt>عدد التكرار</dt><dd>${esc(e.occurrences ?? 1)}</dd>
+        <dt>الزمن</dt><dd>${e.duration_ms != null ? esc(`${(Number(e.duration_ms) / 1000).toFixed(1)} ثانية`) : '—'}</dd>
+        <dt>حالة HTTP</dt><dd dir="ltr">${e.http_status != null ? esc(e.http_status) : '—'}</dd>
+        <dt>المستخدم</dt><dd>${e.user_id ? `${esc(e.user_name ?? '—')} · <span class="muted">${esc(ROLE_LABEL[e.user_role ?? ''] ?? 'حساب مسجّل')}</span> <button class="secondary tiny-btn" data-uid="${esc(String(e.user_id))}">كشف حسابه</button>` : '<span class="muted">—</span>'}</dd>
+        <dt>الهاتف</dt><dd dir="ltr">${esc(e.user_phone ?? '—')}</dd>
+        <dt>الجهاز</dt><dd>${esc([e.app_version, e.platform, e.mode].filter(Boolean).join(' · ') || '—')}</dd>
+      </dl>
+      <h3 class="muted">التفاصيل التقنية</h3>
+      <pre dir="ltr" class="small" style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap">${esc(detail)}</pre>
+    </div>`;
+
+  (drawer.querySelector('#drawer-close') as HTMLButtonElement).onclick = closeDrawer;
+  const userBtn = drawer.querySelector('button[data-uid]') as HTMLButtonElement | null;
+  if (userBtn) {
+    userBtn.onclick = () => {
+      closeDrawer();
+      openDrawer(String(userBtn.dataset.uid));
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
 // View: messages (targeted custom broadcast composer).
 // ---------------------------------------------------------------------------
 type PickerUser = { id: string; name: string; phone: string; role: string };
@@ -3633,10 +3948,13 @@ async function doOrderExport(v: HTMLElement, format: 'csv' | 'json') {
 }
 
 async function fetchExportRows(useFilters: boolean): Promise<any[]> {
-  return rpcSilent('admin_export_users', {
+  const verifiedOnly = useFilters && listState.role === 'verified';
+  const rows: any[] = await rpcSilent('admin_export_users', {
     p_search: useFilters ? listState.search || null : null,
-    p_role: useFilters ? listState.role || null : null,
+    // فلتر «الموثّقين» عميل فقط: يُصدَّر من مزوّدي الخدمة ثم يُفلتر بالتاريخ.
+    p_role: useFilters ? (verifiedOnly ? 'provider' : listState.role || null) : null,
   });
+  return verifiedOnly ? rows.filter(isVerifiedUser) : rows;
 }
 
 function downloadBlob(content: string, mime: string, ext: string, count: number, prefix = 'mahwar_users') {

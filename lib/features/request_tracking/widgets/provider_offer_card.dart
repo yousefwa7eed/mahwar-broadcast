@@ -4,6 +4,7 @@ import '../../../core/constants/avatar_config.dart';
 import '../../../core/utils/distance_format.dart';
 import '../../../core/widgets/attachments_gallery.dart';
 import '../../../core/widgets/offer_ack_tile.dart';
+import '../../../core/widgets/verified_badge.dart';
 import '../../../l10n/app_localizations.dart';
 
 class ProviderOfferCard extends StatelessWidget {
@@ -21,6 +22,9 @@ class ProviderOfferCard extends StatelessWidget {
   final VoidCallback? onMessage;
   final String? avatarId;
   final String? avatarUrl;
+
+  /// مرّ على تسجيل المزوّد يومان — تُعرض العلامة الزرقاء بجوار اسمه.
+  final bool isVerified;
 
   /// هل أقرّ العميل صراحةً بما أرسله المزوّد من ملاحظات/صور؟ يُسجَّل على
   /// الخادم، وبدونه يبقى زر قبول السعر معطّلاً ما دام هناك ما يُقرّ به.
@@ -49,6 +53,7 @@ class ProviderOfferCard extends StatelessWidget {
     this.onMessage,
     this.avatarId,
     this.avatarUrl,
+    this.isVerified = false,
     this.acknowledged = false,
     this.onAcknowledge,
   });
@@ -85,14 +90,26 @@ class ProviderOfferCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      providerName,
-                      style: TextStyle(
-                        fontFamily: 'Zain',
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            providerName,
+                            style: TextStyle(
+                              fontFamily: 'Zain',
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary,
+                            ),
+                          ),
+                        ),
+                        if (isVerified) ...[
+                          const SizedBox(width: 5),
+                          const VerifiedBadge(size: 16),
+                        ],
+                      ],
                     ),
                     Text(
                       workshopName,

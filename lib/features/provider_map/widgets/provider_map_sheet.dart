@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/avatar_config.dart';
 import '../../../core/models/provider_details.dart';
 import '../../../core/utils/distance_format.dart';
+import '../../../core/widgets/verified_badge.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// بطاقة المزوّد المنبثقة من الخريطة/القائمة: هوية (أفاتار بحلقة بلون المجال
@@ -19,6 +20,7 @@ Future<void> showProviderMapSheet(
   required VoidCallback onViewProfile,
   required VoidCallback onDirections,
   bool isSelf = false,
+  bool isVerified = false,
 }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final sheetBg = isDark ? AppColors.darkSurface : Colors.white;
@@ -36,6 +38,7 @@ Future<void> showProviderMapSheet(
       onViewProfile: onViewProfile,
       onDirections: onDirections,
       isSelf: isSelf,
+      isVerified: isVerified,
     ),
   );
 }
@@ -93,6 +96,7 @@ class ProviderMapSheet extends StatelessWidget {
     required this.onViewProfile,
     required this.onDirections,
     this.isSelf = false,
+    this.isVerified = false,
   });
 
   final ProviderDetails provider;
@@ -100,6 +104,7 @@ class ProviderMapSheet extends StatelessWidget {
   final VoidCallback onViewProfile;
   final VoidCallback onDirections;
   final bool isSelf;
+  final bool isVerified;
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +221,13 @@ class ProviderMapSheet extends StatelessWidget {
                               ),
                             ),
                           ),
+                          if (isVerified) ...[
+                            const SizedBox(width: 5),
+                            const Padding(
+                              padding: EdgeInsets.only(top: 3),
+                              child: VerifiedBadge(size: 18),
+                            ),
+                          ],
                           if (isSelf) ...[
                             const SizedBox(width: 8),
                             Container(

@@ -12,10 +12,12 @@ import '../../core/constants/app_colors.dart';
 import '../../core/auth/profile_cubit.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/services/location_service.dart';
+import '../../core/services/provider_verification_service.dart';
 import '../../core/utils/distance_format.dart';
 import '../../core/utils/map_camera_flyer.dart';
 import '../../core/utils/map_launcher.dart';
 import '../../core/widgets/osm_tile_layer.dart';
+import '../../core/widgets/verified_badge.dart';
 import '../../l10n/app_localizations.dart';
 import 'provider_map_appearance.dart';
 import 'widgets/provider_map_pin.dart';
@@ -199,6 +201,14 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
           )
           .where((p) => p.latitude != 0 || p.longitude != 0)
           .toList();
+
+      unawaited(
+        ProviderVerificationService.instance
+            .ensureLoaded(providers.map((p) => p.providerId))
+            .then((_) {
+              if (mounted) setState(() {});
+            }),
+      );
 
       if (!mounted) return;
       setState(() {
@@ -840,16 +850,27 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Zain',
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: primary,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Zain',
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: primary,
+                                ),
+                              ),
+                            ),
+                            if (ProviderVerificationService.instance
+                                .isVerified(p.providerId)) ...[
+                              const SizedBox(width: 5),
+                              const VerifiedBadge(size: 15),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 3),
                         Row(
@@ -993,6 +1014,9 @@ class _ProvidersMapScreenState extends State<ProvidersMapScreen>
       provider: p,
       serviceNames: _serviceNames,
       isSelf: isSelf,
+      isVerified: ProviderVerificationService.instance.isVerified(
+        p.providerId,
+      ),
       onViewProfile: () async {
         if (isSelf) {
           await context.push<bool>('/provider/profile?providerId=${p.providerId}');

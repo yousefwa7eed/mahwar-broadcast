@@ -18,6 +18,7 @@ import '../../../core/notifications/notification_cubit.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/input_lock.dart';
 import '../../../core/services/order_alarm_service.dart';
+import '../../../core/services/provider_verification_service.dart';
 import '../../../core/services/server_clock.dart';
 import '../../../core/services/sound_effects_service.dart';
 import '../../../core/utils/distance.dart';
@@ -75,6 +76,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   String? _providerAvatarId;
   String? _providerAvatarUrl;
   bool? _providerIsOnline;
+  bool _providerVerified = false;
   double? _providerLat;
   double? _providerLng;
 
@@ -395,6 +397,19 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
         _providerIsOnline = p.isOnline;
         _providerLat = p.latitude;
         _providerLng = p.longitude;
+        // التوثيق بالتوازي — لا يؤخّر أول إطار، والعلامة تظهر عند وصوله.
+        unawaited(
+          ProviderVerificationService.instance
+              .ensureLoaded([providerId])
+              .then((_) {
+                if (!mounted) return;
+                final verified = ProviderVerificationService.instance
+                    .isVerified(providerId);
+                if (verified != _providerVerified) {
+                  setState(() => _providerVerified = verified);
+                }
+              }),
+        );
         // تُجلب بالتوازي مع الطلب، فأول إطار لا ينتظرها — نُحدّث عند وصولها.
         if (mounted) setState(() {});
       }
@@ -1315,6 +1330,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 workshopName: _workshopName ?? '',
                 avatarId: _providerAvatarId,
                 avatarUrl: _providerAvatarUrl,
+                isVerified: _providerVerified,
                 // رقم المزوّد لا يُعرض قبل القبول — نفس عقد شاشة النجدة.
                 onCall: order.status == OrderStatus.confirmed &&
                         (_providerPhone ?? '').isNotEmpty
@@ -1339,6 +1355,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 avatarId: _providerAvatarId,
                 avatarUrl: _providerAvatarUrl,
                 isOnline: _providerIsOnline,
+                isVerified: _providerVerified,
                 onCall: (_providerPhone ?? '').isNotEmpty ? _callProvider : null,
               ),
             ],
@@ -1407,6 +1424,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 onReject: _isOwner(order) && !_isActing ? _rejectPrice : null,
                 avatarId: _providerAvatarId,
                 avatarUrl: _providerAvatarUrl,
+                isVerified: _providerVerified,
               ),
 
             // Confirmed - Show contact options
@@ -1425,6 +1443,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 onCall: _callProvider,
                 avatarId: _providerAvatarId,
                 avatarUrl: _providerAvatarUrl,
+                isVerified: _providerVerified,
               ),
 
             // المسافة اللحظية بين العميل والمزوّد + الوصول المتوقع حسب سرعته

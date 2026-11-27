@@ -192,7 +192,7 @@ class SelectTypeBanner extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            l10n?.bannerHeadline ?? 'سلكناها للطريق!',
+                            l10n?.bannerHeadline ?? 'رفيقك الأول في الطريق',
                             textDirection: isArabic
                                 ? TextDirection.rtl
                                 : TextDirection.ltr,

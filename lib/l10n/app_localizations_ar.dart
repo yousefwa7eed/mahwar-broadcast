@@ -1778,6 +1778,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get locatingLocation => 'جاري تحديد الموقع...';
 
   @override
+  String get openingBrowser => 'جارٍ فتح المتصفح...';
+
+  @override
   String get providerDataUnavailable => 'بيانات المزوّد غير متاحة';
 
   @override
@@ -3205,7 +3208,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fastSafeRoadside24_7 => 'خدمة سريعة وآمنة على كافة الطرق 24/7';
 
   @override
-  String get bannerHeadline => 'سلكناها للطريق!';
+  String get bannerHeadline => 'رفيقك الأول في الطريق';
 
   @override
   String get betaVersionNotice => 'نسخة تجريبية — كل جديد يوصل قريب';
@@ -3255,6 +3258,31 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get onboardingDesc3 =>
       'سواء احتجت ونش، أو تغير إطار، بنزين، بطارية، أو ميكانيكي طوارئ.';
+
+  @override
+  String get onboardingStart => 'يلا نبدأ';
+
+  @override
+  String get membershipSectionTitle => 'العضوية';
+
+  @override
+  String get membershipTitle => 'عضوية محور';
+
+  @override
+  String get membershipFounderBadge => 'مؤسس';
+
+  @override
+  String get membershipSubtitle => 'ظهورك وتفاعلك مجانًا في مرحلة التأسيس';
+
+  @override
+  String get membershipDialogTitle => 'إنت من أول مزوّدين محور';
+
+  @override
+  String get membershipDialogBody =>
+      'كل حاجة في محور مجانية دلوقتي: ظهورك على الخريطة، اقتراحك للعملاء، والطلبات مفتوحة للجميع.\n\nنداء النجدة وسحب الطوارئ مجاني للأبد — في كل المراحل بلا استثناء.\n\nبعد فترة التأسيس: العضوية الاختيارية بتفتح ظهورك وورشتك على الخريطة واقتراحك للعملاء وأولوية الطلبات (وللمؤسسات: لكل سيارة خدمة). غير المشترك هيظهر في اختيار طلبات الطوارئ بس، وبترتيب أدنى. السعر والموعد هيتنشروا على موقع محور الأول، ومفيش رسوم على حد من غير موافقته.';
+
+  @override
+  String get membershipSiteLink => 'تفاصيل نظام الاشتراك';
 
   @override
   String get legalLastUpdated => 'آخر تحديث: نوفمبر 2026';
@@ -4894,6 +4922,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم تسجيل الدخول إلى حسابك من جهاز جديد. الطلبات تُدار من الجهاز الذي أنشأها.';
 
   @override
+  String get notificationTitleProviderVerified =>
+      'مبروك — ورشتك بقت موثّقة في محور';
+
+  @override
+  String get notificationBodyProviderVerified =>
+      'حصلت على علامة التوثيق وعضوية محور من أول يوم — أنت دلوقتي مزوّد موثّق وعضو مؤسس، وأي طلب قريب منك هيوصلّك على طول. يارب دايماً في الشغل.';
+
+  @override
   String get deviceLoginDetailsTitle => 'تفاصيل تسجيل الدخول';
 
   @override
@@ -5175,6 +5211,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get readinessVisibleLabel => 'ظاهر للعملاء';
+
+  @override
+  String get verifiedBadgeLabel => 'مزوّد موثّق';
 
   @override
   String get readinessVisibleBody =>

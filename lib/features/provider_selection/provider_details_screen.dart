@@ -15,6 +15,7 @@ import '../../core/models/provider_details.dart';
 import '../../core/models/vehicle.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/services/image_compression_service.dart';
+import '../../core/services/provider_verification_service.dart';
 import '../../core/services/service_type_directory.dart';
 import '../../core/services/sound_effects_service.dart';
 import '../../core/services/user_block_params.dart';
@@ -24,6 +25,7 @@ import '../../core/widgets/collapsing_header_scroll.dart';
 import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../core/widgets/provider_identity_card.dart';
+import '../../core/widgets/verified_badge.dart';
 import '../../features/provider_profile/provider_deep_link.dart';
 import '../../features/service_request/service_request_draft.dart';
 import '../../l10n/app_localizations.dart';
@@ -54,6 +56,7 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
       ImageCompressionService();
 
   ProviderDetails? _provider;
+  bool _isVerified = false;
   Map<String, String> _serviceNames = {};
   ServiceRequestDraft? _draft;
   VehicleSummary? _draftVehicle;
@@ -70,9 +73,20 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
     if (initial != null) {
       _provider = initial;
       _isLoading = false;
+      unawaited(_loadVerification(initial.providerId));
     }
     unawaited(_loadDraft());
     _load();
+  }
+
+  /// التوثيق لا يمنع فتح الشاشة: يُحمَّل بالتوازي وتظهر العلامة عند وصوله.
+  Future<void> _loadVerification(String providerId) async {
+    await ProviderVerificationService.instance.ensureLoaded([providerId]);
+    if (!mounted) return;
+    final verified = ProviderVerificationService.instance.isVerified(
+      providerId,
+    );
+    if (verified != _isVerified) setState(() => _isVerified = verified);
   }
 
   /// المسودة المحفوظة من نموذج الطلب: منها نعرف هل فعّل العميل الإلغاء
@@ -162,6 +176,7 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
       final provider = ProviderDetails.fromJson(
         Map<String, dynamic>.from(rows.first as Map),
       );
+      unawaited(_loadVerification(provider.providerId));
 
       // أسماء الخدمات من الذاكرة المشتركة (تُحمَّل مرة واحدة عند الإقلاع) بدل
       // استعلام service_types في كل فتحة للشاشة.
@@ -613,6 +628,7 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
                 accent: _accent,
                 qrData: buildProviderProfileLink(p.providerId),
                 serviceLabels: serviceLabels,
+                isVerified: _isVerified,
                 footer: Center(
                   child: _ProfileHintButton(
                     label: l10n?.viewProviderProfile ?? 'عرض الملف الشخصي',
@@ -759,16 +775,26 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'Zain',
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Zain',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                if (_isVerified) ...[
+                  const SizedBox(width: 5),
+                  const VerifiedBadge(size: 16),
+                ],
+              ],
             ),
           ),
         ],

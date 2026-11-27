@@ -195,6 +195,9 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
   //                    (metadata.subject); tap → /support/ticket?id=metadata.ticket_id
   //   new_device_login notificationTitleNewDeviceLogin /
   //                    notificationBodyNewDeviceLogin (metadata.platform)
+  //   provider_verified notificationTitleProviderVerified /
+  //                    notificationBodyProviderVerified (metadata.deep_link = home)
+  //                    — cron congratulation once the 2-day verification age passes
   //   broadcast        metadata.title_en|title and metadata.body_en|body,
   //                    fallback notificationTitleBroadcast + empty body
   //   default          notificationTitleDefault / notificationBodyDefault
@@ -340,6 +343,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationTitleDriverLeft;
       case 'new_device_login':
         return texts.notificationTitleNewDeviceLogin;
+      case 'provider_verified':
+        return texts.notificationTitleProviderVerified;
       default:
         return texts.notificationTitleDefault;
     }
@@ -525,6 +530,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
       }
       case 'new_device_login':
         return texts.notificationBodyNewDeviceLogin;
+      case 'provider_verified':
+        return texts.notificationBodyProviderVerified;
       default:
         return texts.notificationBodyDefault;
     }
@@ -600,6 +607,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return Icons.person_off_rounded;
       case 'new_device_login':
         return Icons.devices_rounded;
+      case 'provider_verified':
+        return Icons.verified_rounded;
       case 'broadcast':
         return Icons.campaign_rounded;
       default:
@@ -660,6 +669,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
       case 'new_device_login':
         return AppColors.notifPending;
       case 'join_approved':
+        return AppColors.notifSuccess;
+      case 'provider_verified':
         return AppColors.notifSuccess;
       case 'join_rejected':
       case 'removed_from_org':

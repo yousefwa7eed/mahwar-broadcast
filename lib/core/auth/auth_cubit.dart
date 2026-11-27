@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../models/vehicle_selection.dart';
+import '../services/client_telemetry.dart';
 import '../services/push_notification_service.dart';
 import 'availability_check_guard.dart';
 import 'auth_service.dart';
@@ -150,6 +151,10 @@ class AuthCubit extends Cubit<AuthState> {
   Timer? _revocationPoll;
   final Duration? revocationPollInterval;
 
+  /// يميّز خروجًا طلبناه (زر المستخدم/حظر/عزل جهاز) عن خروج وقع من تحته؛
+  /// الفلاق يُقرأ ويُصفَّر في مستمع signedOut واحد.
+  bool _signOutRequested = false;
+
   AuthCubit({AuthService? service, this.revocationPollInterval})
     : _authService = service ?? SupabaseAuthService(),
       super(const AuthInitial()) {
@@ -187,6 +192,13 @@ class AuthCubit extends Cubit<AuthState> {
         _phoneVerified = null;
         _currentRole = null;
         _endSessionGuard();
+        // خروج لم يطلبه أي مسار عندنا = GoTrue رفض تجديد الجلسة من تحته.
+        // هذه أخطر شكوى («اتطردت من غير ما أعمل حاجة») ولا تُرى إلا هنا.
+        final requestedByUs = _signOutRequested;
+        _signOutRequested = false;
+        if (!requestedByUs) {
+          ClientTelemetry.instance.noteUnexpectedSignOut();
+        }
         emit(const AuthUnauthenticated());
       }
     });
@@ -239,6 +251,8 @@ class AuthCubit extends Cubit<AuthState> {
   /// يبعث signedOut عبر المستمع — لا حاجة إلى emit يدوي هنا.
   Future<void> _enforceSignOutOnRevokedSession() async {
     try {
+      _signOutRequested = true;
+      ClientTelemetry.instance.noteExpectedSignOut('revoked');
       await _authService.signOut();
     } catch (e) {
       debugPrint('[AuthCubit] revocation signOut failed: $e');
@@ -501,6 +515,8 @@ class AuthCubit extends Cubit<AuthState> {
     // فتُسدّي نتائج الجلسة السابقة قبل أي جلسة جديدة.
     AvailabilityCheckGuard.instance.clear();
     try {
+      _signOutRequested = true;
+      ClientTelemetry.instance.noteExpectedSignOut('user');
       await _authService.signOut();
       _phoneVerified = null;
       _currentRole = null;
@@ -518,6 +534,8 @@ class AuthCubit extends Cubit<AuthState> {
   /// الشبكة. لا يبثّ [AuthError] أبدًا — حتى لا تظهر رسالة خطأ خروج فوق
   /// رسالة عدم التطابق.
   Future<void> rejectSession() async {
+    _signOutRequested = true;
+    ClientTelemetry.instance.noteExpectedSignOut('rejected');
     try {
       await _authService.signOutFromRejection().timeout(
         const Duration(seconds: 5),

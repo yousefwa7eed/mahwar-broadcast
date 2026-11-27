@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/avatar_config.dart';
+import '../../../../core/widgets/verified_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// المزوّد الذي أُرسل إليه الطلب — يظهر أثناء انتظار ردّه حتى يعرف العميل
@@ -14,6 +15,9 @@ class SelectedProviderCard extends StatelessWidget {
   /// حالة الاتصال كما يراها الخادم — null حتى تُحمَّل بيانات المزوّد.
   final bool? isOnline;
 
+  /// مرّ على تسجيل المزوّد يومان — تُعرض العلامة الزرقاء بجوار اسمه.
+  final bool isVerified;
+
   final VoidCallback? onCall;
 
   const SelectedProviderCard({
@@ -23,6 +27,7 @@ class SelectedProviderCard extends StatelessWidget {
     this.avatarId,
     this.avatarUrl,
     this.isOnline,
+    this.isVerified = false,
     this.onCall,
   });
 
@@ -76,16 +81,26 @@ class SelectedProviderCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  title.isEmpty ? '—' : title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Zain',
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: primary,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title.isEmpty ? '—' : title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Zain',
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: primary,
+                        ),
+                      ),
+                    ),
+                    if (isVerified) ...[
+                      const SizedBox(width: 5),
+                      const VerifiedBadge(size: 16),
+                    ],
+                  ],
                 ),
                 if (showFullName) ...[
                   const SizedBox(height: 1),

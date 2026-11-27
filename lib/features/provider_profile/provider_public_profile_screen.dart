@@ -13,6 +13,7 @@ import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/models/provider_review.dart';
 import '../../core/services/connectivity_service.dart';
+import '../../core/services/provider_verification_service.dart';
 import '../../core/services/service_type_directory.dart';
 import '../../core/services/user_block_params.dart';
 import '../../core/widgets/block_reason_sheet.dart';
@@ -49,6 +50,7 @@ class _ProviderPublicProfileScreenState
   final SupabaseClient _client = Supabase.instance.client;
 
   ProviderDetails? _provider;
+  bool _isVerified = false;
   final List<ProviderReview> _reviews = [];
   int _totalReviews = 0;
   int _completedOrders = 0;
@@ -167,12 +169,18 @@ class _ProviderPublicProfileScreenState
       final reviews = _parseReviews(results[1]);
 
       await ServiceTypeDirectory.instance.ensureLoaded();
+      await ProviderVerificationService.instance.ensureLoaded([
+        widget.providerId,
+      ]);
 
       final completed = (results[2] as num?)?.toInt() ?? 0;
 
       if (!mounted) return;
       setState(() {
         _provider = provider;
+        _isVerified = ProviderVerificationService.instance.isVerified(
+          widget.providerId,
+        );
         _reviews
           ..clear()
           ..addAll(reviews);
@@ -364,6 +372,7 @@ class _ProviderPublicProfileScreenState
                   accent: _accent(provider),
                   qrData: buildProviderProfileLink(provider.providerId),
                   serviceLabels: _serviceLabels(provider),
+                  isVerified: _isVerified,
                 ),
                 const SizedBox(height: 12),
                 _buildStatsCard(isDark, l10n),

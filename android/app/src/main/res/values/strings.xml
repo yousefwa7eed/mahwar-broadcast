@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- الاسم الظاهر على الجهاز. الافتراضي إنجليزي لأي لغة جهاز غير العربية،
+         والعربي في values-ar/strings.xml. -->
+    <string name="app_name">Mahwar</string>
     <string name="sos_channel_name">نداء نجدة فوري</string>
     <string name="sos_channel_description">نداءات النجدة الفورية (ونش) — بأقصى أهمية ليرنّ حتى تستجيب</string>
     <string name="new_order_channel_name">طلب جديد</string>

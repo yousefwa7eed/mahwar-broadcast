@@ -8,6 +8,7 @@ import '../../../core/constants/avatar_config.dart';
 import '../../../core/widgets/profile_name_text.dart';
 import '../../../core/widgets/ringing_bell_icon.dart';
 import '../../../core/widgets/shimmer_box.dart';
+import '../../../core/widgets/verified_badge.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// رأس لوحة المزوّد: الصورة، عنوان اللوحة، الترحيب بالاسم، العنوان الحالي
@@ -20,6 +21,9 @@ class ProviderHomeHeader extends StatelessWidget {
   final int unreadNotifications;
   final VoidCallback onNotificationTap;
 
+  /// مرّ على تسجيل المزوّد يومان — العلامة الزرقاء بجوار اسمه في الرأس.
+  final bool isVerified;
+
   const ProviderHomeHeader({
     super.key,
     required this.addressText,
@@ -27,6 +31,7 @@ class ProviderHomeHeader extends StatelessWidget {
     required this.onAddressTap,
     required this.unreadNotifications,
     required this.onNotificationTap,
+    this.isVerified = false,
   });
 
   @override
@@ -76,18 +81,30 @@ class ProviderHomeHeader extends StatelessWidget {
                 ),
                 // أثناء تحميل الملف الشخصي نعرض شيمر مكان الاسم، ولا نعرض
                 // نصاً مؤقتاً من user_metadata.
-                ProfileNameText(
-                  prefix: l10n?.welcomeUser ?? 'مرحباً',
-                  emptyFallback: l10n?.serviceProvider ?? 'مقدم الخدمة',
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 14,
-                    color: isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.lightTextSecondary,
-                  ),
-                  skeletonWidth: 110,
-                  skeletonHeight: 21,
+                Row(
+                  children: [
+                    Flexible(
+                      child: ProfileNameText(
+                        prefix: l10n?.welcomeUser ?? 'مرحباً',
+                        emptyFallback: l10n?.serviceProvider ?? 'مقدم الخدمة',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 14,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                        skeletonWidth: 110,
+                        skeletonHeight: 21,
+                        // الترحيب يكفي فيه أول كلمتين مثل رأس رئيسية العميل.
+                        nameWords: 2,
+                      ),
+                    ),
+                    if (isVerified) ...[
+                      const SizedBox(width: 4),
+                      const VerifiedBadge(size: 15),
+                    ],
+                  ],
                 ),
                 if (addressText.isNotEmpty || isLocatingAddress) ...[
                   const SizedBox(height: 4),

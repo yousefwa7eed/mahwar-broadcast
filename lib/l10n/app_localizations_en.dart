@@ -1819,6 +1819,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locatingLocation => 'Locating...';
 
   @override
+  String get openingBrowser => 'Opening browser...';
+
+  @override
   String get providerDataUnavailable => 'Provider data unavailable';
 
   @override
@@ -3277,7 +3280,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fastSafeRoadside24_7 => 'Fast and safe service on all roads 24/7';
 
   @override
-  String get bannerHeadline => 'We\'ve paved your way!';
+  String get bannerHeadline => 'Your first companion on the road';
 
   @override
   String get betaVersionNotice => 'Beta version — more coming soon';
@@ -3328,6 +3331,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingDesc3 =>
       'Whether you need a tow truck, tire change, fuel, battery, or an emergency mechanic.';
+
+  @override
+  String get onboardingStart => 'Let\'s start';
+
+  @override
+  String get membershipSectionTitle => 'Membership';
+
+  @override
+  String get membershipTitle => 'Mahwar membership';
+
+  @override
+  String get membershipFounderBadge => 'Founding';
+
+  @override
+  String get membershipSubtitle =>
+      'Your visibility and engagement are free during the founding phase';
+
+  @override
+  String get membershipDialogTitle =>
+      'You\'re one of Mahwar\'s first providers';
+
+  @override
+  String get membershipDialogBody =>
+      'Everything on Mahwar is free right now: your map visibility, being suggested to customers, and open requests for everyone.\n\nRescue calls and emergency towing are free forever — in every phase, without exception.\n\nAfter the founding phase: an optional membership opens your visibility and workshop on the map, suggestions to customers, and ranking priority (for companies: per service vehicle). Without it, you appear only in emergency provider selection, ranked lower. The price and date will be published on Mahwar\'s website first, and no one is charged without their approval.';
+
+  @override
+  String get membershipSiteLink => 'Subscription details';
 
   @override
   String get legalLastUpdated => 'Last Updated: November 2026';
@@ -4987,6 +5017,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your account was signed in from a new device. Orders are managed from the device that created them.';
 
   @override
+  String get notificationTitleProviderVerified =>
+      'Congrats — your workshop is verified on Mahwar';
+
+  @override
+  String get notificationBodyProviderVerified =>
+      'You\'ve earned the verification badge and Mahwar founding membership — you\'re now a verified provider and a founding member, and nearby orders will reach you right away.';
+
+  @override
   String get deviceLoginDetailsTitle => 'Sign-in details';
 
   @override
@@ -5277,6 +5315,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readinessVisibleLabel => 'Visible to customers';
+
+  @override
+  String get verifiedBadgeLabel => 'Verified provider';
 
   @override
   String get readinessVisibleBody =>

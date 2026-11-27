@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/auth/auth_cubit.dart';
 import '../../core/auth/install_login_store.dart';
+import '../../core/auth/onboarding_seen_store.dart';
 import '../../core/auth/phone_utils.dart';
 import '../../core/auth/role_hint_cache.dart';
 import '../../core/auth/role_gate.dart';
@@ -138,7 +139,10 @@ class _SplashScreenState extends State<SplashScreen>
       // لا مستخدم خادمي → لا جلسة صالحة.
       await RoleHintCache().clear();
       if (!mounted) return;
-      await _leave('/select-user-type');
+      // أول تشغيل على هذا التثبيت يمرّ بمقدمة التطبيق قبل اختيار نوع الحساب.
+      final seenIntro = await OnboardingSeenStore.instance.hasSeen();
+      if (!mounted) return;
+      await _leave(seenIntro ? '/select-user-type' : '/onboarding');
       return;
     }
 
