@@ -125,6 +125,11 @@ class RpcErrorTranslator {
     'WORK_MODE_REQUIRES_VEHICLE',
     // ربط الطلب بالجهاز المنشئ
     'ORDER_OTHER_DEVICE',
+    // إغلاق الطلب ثنائي الطرف (بانتظار تأكيد الإغلاق)
+    'ORDER_CLOSURE_REQUIRED',
+    'ORDER_NOT_AWAITING',
+    'COMPLAINT_TOO_EARLY',
+    'INVALID_REPORT_CONTEXT',
     // إنهاء جلسة جهاز آخر من تفاصيل إشعار الدخول
     'DEVICE_NOT_FOUND',
     'DEVICE_SELF',
@@ -448,6 +453,18 @@ class RpcErrorTranslator {
       case 'ORDER_OTHER_DEVICE':
         return l10n?.rpcErrorOrderOtherDevice ??
             'هذا الطلب مربوط بالجهاز اللي أنشأه. كمّل عليه من نفس الجهاز، أو استنى لحد ما الطلب يخلص.';
+      case 'ORDER_CLOSURE_REQUIRED':
+        return l10n?.rpcErrorOrderClosureRequired ??
+            'عندك طلب معلّق من المزوّد ولازم تأكّد إغلاقه قبل ما تطلب خدمة جديدة.';
+      case 'ORDER_NOT_AWAITING':
+        return l10n?.rpcErrorOrderNotAwaiting ??
+            'هذا الطلب مش في حالة انتظار إغلاق — حدّث الصفحة.';
+      case 'COMPLAINT_TOO_EARLY':
+        return l10n?.rpcErrorComplaintTooEarly ??
+            'تقدر تقدّم شكوى «تعليق الإغلاق» بعد ساعة من طلب الإغلاق.';
+      case 'INVALID_REPORT_CONTEXT':
+        return l10n?.rpcErrorInvalidReportContext ??
+            'نوع البلاغ غير صالح لهذه الحالة.';
       case 'DEVICE_NOT_FOUND':
         return l10n?.rpcErrorDeviceNotFound ??
             'الجهاز ده مش متسجّل على حسابك بالفعل.';

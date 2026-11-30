@@ -821,15 +821,22 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     AppLocalizations? l10n,
   ) {
     final activeOrders = _activeOrders;
-    // بانر النجدة يفتح طلب SOS النشط إن وُجد، وإلا أحدث طلب نشط.
+    final archivedOrders = _archivedCompletionOrders;
+    // بانر النجدة يفتح طلب SOS النشط إن وُجد، وإلا أحدث طلب نشط — ويشمل
+    // طلبات انتظار الإغلاق المؤرشفة لأن العميل ما زال مرتبطاً بها.
     Order? bannerOrder;
-    for (final order in activeOrders) {
+    for (final order in [
+      ...activeOrders,
+      ...archivedOrders,
+    ]) {
       if (order.isSos) {
         bannerOrder = order;
         break;
       }
     }
-    bannerOrder ??= activeOrders.isEmpty ? null : activeOrders.first;
+    bannerOrder ??= activeOrders.isNotEmpty
+        ? activeOrders.first
+        : (archivedOrders.isEmpty ? null : archivedOrders.first);
 
     // أول تحميل وسحب للتحديث: هيكل الصفحة كاملة بدل بلوكات تظهر متأخرة.
     // حدّه الزمني في SkeletonGate يضمن ظهوره حتى لو كانت البيانات جاهزة.
@@ -920,6 +927,32 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                 onAccept: () => _acceptOffer(order),
                 onReject: () => _rejectOffer(order.id),
                 onAcknowledge: () => _acknowledgeOffer(order),
+              ),
+            ],
+            // طلبات انتظار الإغلاق بعد ساعة بلا رد تنتقل لقسم «الأرشيف» —
+            // تبقى قابلة للفتح والتأكيد، لكنها لا تزحم الطلبات الجارية.
+            if (archivedOrders.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              GroupedCard(
+                header: GroupedSectionHeader(
+                  title: l10n?.completionArchiveTab ?? 'الأرشيف',
+                  action: ViewAllButton(
+                    label: l10n?.viewAll ?? 'عرض الكل',
+                    onPressed: () => context.push('/orders/owner'),
+                  ),
+                ),
+                children: [
+                  for (final order in archivedOrders)
+                    OrderHistoryCard(
+                      order: order,
+                      flat: true,
+                      onTap: () => context.push(
+                        order.isSos
+                            ? '/sos?orderId=${order.id}'
+                            : '/request/track?orderId=${order.id}',
+                      ),
+                    ),
+                ],
               ),
             ],
             const SizedBox(height: 12),
@@ -1054,6 +1087,43 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   /// فالجهاز التاني بيقف عند نفس التنبيه بدل ما يبعته لسيارة عليها طلب شغّال.
   Future<void> _onServiceTap(ServiceCategory service) async {
     final l10n = AppLocalizations.of(context);
+    // الإغلاق ثنائي الطرف أولاً: طلب سابق ينتظر تأكيد الإغلاق يمنع أي طلب
+    // جديد (الخادم يفرضه أيضًا) — نوجّه العميل للطلب المعلّق مباشرة.
+    final awaiting = _recentOrders
+        .where((order) => order.isAwaitingCompletion)
+        .toList();
+    if (awaiting.isNotEmpty) {
+      final order = awaiting.first;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(
+            l10n?.orderClosureRequiredTitle ?? 'فيه طلب لسه معلّق',
+          ),
+          content: Text(
+            l10n?.orderClosureRequiredBody ??
+                'المزوّد أتمّ خدمة طلب سابق ومستني تأكيدك للإغلاق. مش هتقدر تطلب خدمة جديدة (ولا نجدة) قبل ما تقفله.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.push(
+                  order.isSos
+                      ? '/sos?orderId=${order.id}'
+                      : '/request/track?orderId=${order.id}',
+                );
+              },
+              child: Text(
+                l10n?.orderClosureRequiredOpen ?? 'افتح الطلب المعلّق',
+              ),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     final active = _activeOrders;
     if (active.isEmpty) {
       context.push('/request/create?serviceId=${service.id}');
@@ -1098,8 +1168,19 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
   /// تظهر فقط لطلب أُرسل فعلياً لمزوّد (provider_id مسجّل) ولم يصل بعد لحالة
   /// نهائية؛ الطلب المعلّق قبل اختيار المزوّد لا يظهر لأنه لم يُرسل بعد.
   /// تحديثها الحي يأتي من اشتراك Realtime في [_subscribeToOrderChanges].
-  List<Order> get _activeOrders =>
-      _recentOrders.where((order) => order.showsActiveOrderCard).toList();
+  List<Order> get _activeOrders => _recentOrders
+      .where(
+        (order) =>
+            order.showsActiveOrderCard &&
+            !(order.isAwaitingCompletion && order.isCompletionOverdue),
+      )
+      .toList();
+
+  /// طلبات «بانتظار تأكيد الإغلاق» التي مرّ عليها أكثر من ساعة — تخرج من
+  /// قسم الطلبات النشطة إلى قسم «الأرشيف» دون أن تفقد إجراء العميل.
+  List<Order> get _archivedCompletionOrders => _recentOrders
+      .where((order) => order.isAwaitingCompletion && order.isCompletionOverdue)
+      .toList();
 
   Widget _buildNotificationsTab(
     BuildContext context,

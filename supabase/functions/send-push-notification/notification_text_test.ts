@@ -39,6 +39,20 @@ const simpleCases: Array<[string, string, string, string, string]> = [
     "The order service was completed successfully",
   ],
   [
+    "order_completion_request",
+    "أكّد إغلاق الطلب",
+    "المزوّد أكّد إنه خلّص الخدمة. أكّد الإغلاق، أو بلّغ لو فيه مشكلة — الطلب معلّق لحد ردّك.",
+    "Confirm order closure",
+    "The provider says the service is done. Confirm the closure, or report a problem — the order stays pending until you respond.",
+  ],
+  [
+    "order_completion_reminder",
+    "طلبك لسه معلّق",
+    "من فضلك أكّد إغلاق طلبك — مش هتقدر تطلب خدمة جديدة غير لما يتقفل.",
+    "Your order is still pending",
+    "Please confirm the closure of your order — you can't request a new service until it's closed.",
+  ],
+  [
     "shift_started",
     "بدء ساعات العمل",
     "بدأت ساعات عملك — أنت الآن متاح أمام العملاء",

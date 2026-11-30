@@ -10,6 +10,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/order.dart';
 import '../../core/services/app_messenger.dart';
+import '../../core/services/order_alarm_service.dart';
 import '../../core/utils/distance_format.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../l10n/app_localizations.dart';
@@ -57,6 +58,8 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // شاشة النداء ظهرت للمزوّد — نسجّل ذلك فقط، والرنين يستمر فوقها حتى يردّ.
+    OrderAlarmService.instance.openSosDecisionScreen(widget.orderId);
     unawaited(_refresh(initial: true));
   }
 
@@ -64,6 +67,7 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopTimers();
+    OrderAlarmService.instance.closeSosDecisionScreen(widget.orderId);
     super.dispose();
   }
 
@@ -96,6 +100,13 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
     _isAlarming = true;
     unawaited(_alarmPulse());
     _alarm = Timer.periodic(_alarmInterval, (_) => unawaited(_alarmPulse()));
+    // نغمة النظام المحلية نقطة واحدة عند كل نبضة؛ إشعار قناة النجدة هو الصوت
+    // المتكرر الحقيقي (يعيد نفسه من الخدمة حتى الرد).
+    unawaited(OrderAlarmService.instance.ringSos(
+      orderId: widget.orderId,
+      title: null,
+      body: null,
+    ));
   }
 
   Future<void> _alarmPulse() async {
@@ -127,6 +138,7 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
 
       if (_isAccepted) {
         _stopTimers();
+        unawaited(OrderAlarmService.instance.cancelSos(widget.orderId));
         await _loadOwnerPhone();
         return;
       }
@@ -139,6 +151,7 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
         _startPolling();
       } else {
         _stopTimers();
+        unawaited(OrderAlarmService.instance.cancelSos(widget.orderId));
       }
     } catch (e) {
       if (!mounted) return;
@@ -184,6 +197,7 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
       await _api.accept(widget.orderId, etaMinutes: _etaMinutes);
       if (!mounted) return;
       _stopAlarm();
+      unawaited(OrderAlarmService.instance.cancelSos(widget.orderId));
       setState(() => _isAccepted = true);
       await _loadOwnerPhone();
       if (!mounted) return;
@@ -216,6 +230,7 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
       await _api.decline(widget.orderId);
       if (!mounted) return;
       _stopTimers();
+      unawaited(OrderAlarmService.instance.cancelSos(widget.orderId));
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -245,6 +260,7 @@ class _SosIncomingScreenState extends State<SosIncomingScreen>
     try {
       await _api.withdraw(widget.orderId);
       if (!mounted) return;
+      unawaited(OrderAlarmService.instance.cancelSos(widget.orderId));
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;

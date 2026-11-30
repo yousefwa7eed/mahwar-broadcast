@@ -45,6 +45,7 @@ const Set<String> kClientRpcNames = <String>{
   'owner_acknowledge_provider_offer',
   'owner_cancel_confirmed_order',
   'owner_cancel_order',
+  'owner_confirm_order_completion',
   'owner_reject_price',
   'owner_respond_price_change',
   'provider_availability_snapshot',

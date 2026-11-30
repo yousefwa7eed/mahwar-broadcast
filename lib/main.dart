@@ -132,6 +132,14 @@ void main() async {
       child: const MahwarApp(),
     ),
   );
+
+  // إذن الإشعارات يُطلب عند أول إقلاع — قبل الدخول حتى — لأن تأخيره حتى
+  // الرئيسية يجعل «التطبيق مطلبش الإذن» أول انطباع للمستخدم، وبلا إذن يفشل
+  // الدفع صامتاً بالكامل مهما سلم التوكن والخادم. الدالة أمينة للتكرار:
+  // الممنوح لا شيء، والمرفوض ينبّه مرة واحدة لكل جلسة.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(PushNotificationService.instance.ensurePermission());
+  });
 }
 
 class MahwarApp extends StatefulWidget {

@@ -443,6 +443,7 @@ const ORDER_STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: 'بانتظار موافقة', cls: 'st-pending' },
   priced: { label: 'تم التسعير', cls: 'st-priced' },
   confirmed: { label: 'مؤكد', cls: 'st-confirmed' },
+  awaiting_completion: { label: 'بانتظار تأكيد الإغلاق', cls: 'st-pending' },
   rejected_by_provider: { label: 'مرفوض من مقدم الخدمة', cls: 'st-rejected' },
   rejected_by_owner: { label: 'مرفوض من المالك', cls: 'st-rejected' },
   cancelled: { label: 'مُلغى', cls: 'st-cancelled' },
@@ -1928,6 +1929,13 @@ const REPORT_STATUS: Record<string, { label: string; cls: string }> = {
   dismissed: { label: 'متجاهلة', cls: 'st-cancelled' },
 };
 
+// سياق البلاغ: شكوى عند الإغلاق (العميل اعترض لحظة التأكيد) أو شكوى تعليق
+// إغلاق (المزوّد أتمّ والعميل ساكت أكثر من ساعة — منها زرار الإغلاق الإداري).
+const REPORT_CONTEXT: Record<string, { label: string; cls: string }> = {
+  at_closure: { label: 'شكوى عند الإغلاق', cls: 'st-pending' },
+  closure_stall: { label: 'شكوى تعليق إغلاق', cls: 'st-rejected' },
+};
+
 const reportsState = { page: 1, pageSize: 25, status: 'open', search: '', total: 0, totalPages: 1 };
 let currentReportRows: any[] = [];
 
@@ -2034,9 +2042,12 @@ async function loadReports(v: HTMLElement) {
       rows.innerHTML = data
         .map((r, idx) => {
           const st = REPORT_STATUS[r.status] ?? { label: r.status, cls: '' };
+          const ctx = REPORT_CONTEXT[r.context];
           return `<tr data-ridx="${idx}">
             <td><span class="badge ${st.cls}">${esc(st.label)}</span></td>
-            <td class="small">${esc(REPORT_CATEGORY[r.category] ?? r.category ?? '—')}</td>
+            <td class="small">${esc(REPORT_CATEGORY[r.category] ?? r.category ?? '—')}${
+              ctx ? `<div class="tiny muted">${esc(ctx.label)}</div>` : ''
+            }</td>
             <td>${esc(r.reporter_name ?? '—')}<div class="tiny muted">${esc(ROLE_LABEL[r.reporter_role] ?? r.reporter_role ?? '')}</div></td>
             <td>${esc(r.accused_name ?? '—')}${
               r.accused_banned ? ' <span class="badge st-rejected">محظور</span>' : ''
@@ -2079,13 +2090,16 @@ async function openReportDrawer(r: any, v: HTMLElement) {
   const rep = d.report ?? {};
   const order = d.order ?? {};
   const st = REPORT_STATUS[rep.status] ?? { label: rep.status, cls: '' };
+  const ctx = REPORT_CONTEXT[rep.context];
   const isOpen = rep.status === 'open';
+  const canForceClose = !!d.can_force_close;
 
   const eventLabels: Record<string, string> = {
     notified: 'وصل إشعار للمزوّد',
     viewed: 'المزوّد فتح الطلب',
     priced: 'عرض سعر',
     confirmed: 'تأكيد العميل',
+    completion_requested: 'أتمّ المزوّد — بانتظار إغلاق العميل',
     completed: 'اكتمال',
     rejected_provider: 'رفض المزوّد',
     rejected_owner: 'رفض العميل',
@@ -2098,6 +2112,7 @@ async function openReportDrawer(r: any, v: HTMLElement) {
         <h2>${ICONS.flag} ${esc(REPORT_CATEGORY[rep.category] ?? rep.category ?? 'شكوى')}</h2>
         <div class="drawer-sub">
           <span class="badge ${st.cls}">${esc(st.label)}</span>
+          ${ctx ? `<span class="badge ${ctx.cls}">${esc(ctx.label)}</span>` : ''}
           <span class="badge">${esc(order.service ?? '—')}</span>
           <code dir="ltr" class="tiny muted">${esc(String(rep.id).slice(0, 8))}…</code>
         </div>
@@ -2112,6 +2127,8 @@ async function openReportDrawer(r: any, v: HTMLElement) {
           <dt>المُبلِّغ</dt><dd>${esc(d.reporter?.role ? (ROLE_LABEL[d.reporter.role] ?? d.reporter.role) : '—')} <button class="secondary tiny-btn" data-action="open-reporter">كشف حسابه</button></dd>
           <dt>المُبلَّغ عنه</dt><dd>${esc(d.accused?.role ? (ROLE_LABEL[d.accused.role] ?? d.accused.role) : '—')} <button class="secondary tiny-btn" data-action="open-accused">كشف حسابه</button></dd>
           <dt>حالة الطلب</dt><dd>${esc(ORDER_STATUS[order.status]?.label ?? order.status ?? '—')}</dd>
+          ${ctx ? `<dt>سياق البلاغ</dt><dd>${esc(ctx.label)}</dd>` : ''}
+          ${order.completion_requested_at ? `<dt>أتمّ المزوّد</dt><dd>${fmt(order.completion_requested_at)}</dd>` : ''}
           <dt>السعر</dt><dd>${order.price != null ? esc(order.price) + ' جنيه' : '—'}</dd>
           <dt>وقت البلاغ</dt><dd>${fmt(rep.created_at)}</dd>
           ${rep.decided_at ? `<dt>تاريخ القرار</dt><dd>${fmt(rep.decided_at)}</dd>` : ''}
@@ -2168,6 +2185,17 @@ async function openReportDrawer(r: any, v: HTMLElement) {
         <span class="muted small">التأكيد يبعت إشعار تحذير للمستخدم فورًا ويسجّل التحذير على حسابه. التجاهل لا يُعلم الطرف الآخر بأي شيء.</span>`
           : `<div class="sub">تم اتخاذ القرار في ${fmt(rep.decided_at)}.</div>`
       }
+
+      ${
+        canForceClose
+          ? `
+        <h3>${ICONS.shield} إغلاق إداري للطلب المعلّق</h3>
+        <span class="muted small">الطلب بانتظار إغلاق العميل منذ ${fmt(order.completion_requested_at)}. الإغلاق الإداري يقفل الطلب مكتملاً (يُحسب للمزوّد)، ويسجّل تحذيرًا تلقائيًا على العميل «مخالفة سلوك التطبيق»، ويُشعر الطرفين مع سجل تدقيق.</span>
+        <div class="actions-row">
+          <button class="danger" data-action="force-close">إغلاق إداري للطلب</button>
+        </div>`
+          : ''
+      }
     </div>`;
 
   (drawer.querySelector('#drawer-close') as HTMLButtonElement).onclick = closeDrawer;
@@ -2192,6 +2220,30 @@ async function openReportDrawer(r: any, v: HTMLElement) {
     const blockEl = drawer.querySelector('#rep-block') as HTMLSelectElement | null;
     const note = noteEl?.value.trim() || null;
     const days = blockEl?.value ? Number(blockEl.value) : null;
+
+    if (action === 'force-close') {
+      const msg =
+        'إغلاق الطلب إداريًا؟\n\n' +
+        '• الطلب يُغلق مكتملاً ويُحسب للمزوّد\n' +
+        '• يُسجَّل تحذير تلقائي على العميل: مخالفة سلوك التطبيق\n' +
+        '• إشعار للطرفين + سجل تدقيق';
+      if (!window.confirm(msg)) return;
+      btn.setAttribute('disabled', 'true');
+      try {
+        await rpcSilent('admin_force_close_order', {
+          p_order_id: order.id,
+          p_report_id: rep.id,
+          p_note: note,
+        });
+        window.alert('تم الإغلاق الإداري: الطلب مكتمل، والتحذير والإشعارات اتبعتوا.');
+        closeDrawer();
+        loadReports(v);
+      } catch (e: any) {
+        window.alert(e?.message ?? 'خطأ');
+        btn.removeAttribute('disabled');
+      }
+      return;
+    }
 
     if (action === 'confirm') {
       const msg =

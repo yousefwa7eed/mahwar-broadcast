@@ -88,7 +88,7 @@ class LocationService {
   /// - [requestPermission] دالة تطلب الصلاحية (افتراضي: Geolocator.requestPermission).
   Future<RefinedFix?> refinePosition({
     double targetAccuracyMeters = 50,
-    Duration maxDuration = const Duration(seconds: 30),
+    Duration maxDuration = const Duration(seconds: 20),
     Stream<Position> Function()? positionStreamFactory,
     Future<bool> Function()? isServiceEnabled,
     Future<LocationPermission> Function()? checkPermission,
@@ -161,10 +161,14 @@ class LocationService {
   /// تيّار تحديث دوري للموقع كل [every] — للشاشات التي تعرض موقع المستخدم
   /// متجددًا أثناء بقائها مفتوحة. لا تصدر نقطتين متزامنتين: نبضة تُفوَّت إن
   /// كان التحديد السابق لم ينتهِ. توقّف المؤقّت بإلغاء الاشتراك.
+  ///
+  /// حماية من التدهور: نبضة بدقة أسوأ بوضوح من آخر نقطة مرسلة تُتجاهَل، حتى
+  /// لا يستبدل تحديدُ الشبكة/الأبراج تحديداً أدقَّ فيقفز الدبوس بعيداً.
   Stream<Position> watch({Duration every = const Duration(seconds: 5)}) {
     late final StreamController<Position> controller;
     Timer? timer;
     var busy = false;
+    double? lastAccuracy;
 
     Future<void> tick() async {
       if (busy || controller.isClosed) return;
@@ -172,7 +176,14 @@ class LocationService {
       try {
         final position = await getCurrentPosition(forceRefresh: true);
         if (position != null && !controller.isClosed) {
-          controller.add(position);
+          final previous = lastAccuracy;
+          final clearlyWorse =
+              previous != null &&
+              isClearlyWorseAccuracy(previous, position.accuracy);
+          if (!clearlyWorse) {
+            lastAccuracy = position.accuracy;
+            controller.add(position);
+          }
         }
       } catch (_) {
         // نبضة فاشلة لا توقف التيّار؛ النبضة التالية تحاول مجددًا.
@@ -280,20 +291,73 @@ class LocationService {
     return _tryDirectFix(LocationAccuracy.high);
   }
 
+  /// تحديد سريع للرسم الأول على الخريطة: من ذاكرة التطبيق، ثم آخر موقع
+  /// معروف حديث على الجهاز، ثم تحديد منخفض الدقة (شبكة/أبراج — أسرع من GPS
+  /// البارد). الغرض ظهور الدبوس خلال ثوانٍ ثم تحسينه بـ [refinePosition]؛
+  /// لا يُستخدم كتحديد نهائي بلا شارة دقة.
+  Future<Position?> getFastPosition({
+    Duration maxLastKnownAge = const Duration(minutes: 5),
+    Duration timeLimit = const Duration(seconds: 6),
+  }) async {
+    if (_lastPosition != null &&
+        isFreshEnough(_lastPosition!.timestamp, maxLastKnownAge)) {
+      return _lastPosition;
+    }
+    try {
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null &&
+          isFreshEnough(lastKnown.timestamp, maxLastKnownAge)) {
+        _lastPosition = lastKnown;
+        return lastKnown;
+      }
+    } catch (_) {
+      // نكمل بالتحديد منخفض الدقة
+    }
+    final quick = await _tryDirectFix(
+      LocationAccuracy.low,
+      timeLimit: timeLimit,
+    );
+    if (quick != null) _lastPosition = quick;
+    return quick;
+  }
+
+  /// هل منح المستخدم صلاحية «الموقع الدقيق» بدل «التقريبي» (أندرويد 12+)؟
+  /// true = دقيق، false = تقريبي فقط (التحديد سيبقى بعيداً بكيلومترات مهما
+  /// انتظرنا)، null = تعذّر الفحص أو المنصة لا تميّز.
+  Future<bool?> isPreciseLocationGranted() async {
+    try {
+      final status = await Geolocator.getLocationAccuracy();
+      if (status == LocationAccuracyStatus.precise) return true;
+      if (status == LocationAccuracyStatus.reduced) return false;
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// محاولة تحديد مباشر واحد بدقة معيّنة وبمهلة زمنية محدودة.
   /// يعيد null عند أي فشل أو تجاوز المهلة (لا يعلق لأجل غير مسمى).
-  Future<Position?> _tryDirectFix(LocationAccuracy accuracy) async {
+  Future<Position?> _tryDirectFix(
+    LocationAccuracy accuracy, {
+    Duration timeLimit = _fixTimeout,
+  }) async {
     try {
       return await Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(
           accuracy: accuracy,
-          timeLimit: _fixTimeout,
+          timeLimit: timeLimit,
         ),
       );
     } catch (_) {
       return null;
     }
   }
+
+  /// قاعدة كشف التدهور في [watch]: هل الدقة الجديدة ([next] بالأمتار) أسوأ
+  /// بوضوح من السابقة ([previous]) — أكبر بـ50% وأكثر من 20 متراً في آنٍ
+  /// واحد — فلا تستحق استبدال نقطة أدق على الخريطة؟ مفصولة لتُختبر وحدها.
+  static bool isClearlyWorseAccuracy(double previous, double next) =>
+      next > previous * 1.5 && next > previous + 20;
 
   /// دالة حداثة نقيّة: هل زمان [timestamp] ضمن [maxAge] بالنسبة إلى [now]؟
   /// عند غياب [maxAge] تُقبل أي قيمة (السلوك الحالي)، وعند غياب الطابع الزمني

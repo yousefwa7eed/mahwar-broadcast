@@ -10,11 +10,13 @@ class ActiveOrderRow {
   final String id;
   final String? vehicleId;
   final bool isSos;
+  final String? status;
 
   const ActiveOrderRow({
     required this.id,
     this.vehicleId,
     this.isSos = false,
+    this.status,
   });
 
   /// الحالات التي يعتبرها الخادم «نشطة» في `create_order_for_provider`.
@@ -25,11 +27,12 @@ class ActiveOrderRow {
       id: json['id'] as String,
       vehicleId: json['vehicle_id'] as String?,
       isSos: json['is_sos'] as bool? ?? false,
+      status: json['status'] as String?,
     );
   }
 }
 
-enum NewRequestBlock { none, sameVehicle, limit }
+enum NewRequestBlock { none, closureRequired, sameVehicle, limit }
 
 /// سبب منع طلب جديد (إن وُجد). [activeOrders] تخصّ العميل الحالي وحده.
 NewRequestBlock evaluateNewRequest({
@@ -37,11 +40,24 @@ NewRequestBlock evaluateNewRequest({
   required String vehicleId,
   int maxActive = 2,
 }) {
+  // الإغلاق ثنائي الطرف يسبق كل شيء: طلب بانتظار تأكيد الإغلاق يمنع أي طلب
+  // جديد (بما فيه SOS) حتى يردّ العميل — الخادم يفرضه بنفس الرسالة.
+  if (activeOrders.any((order) => order.status == 'awaiting_completion')) {
+    return NewRequestBlock.closureRequired;
+  }
   if (activeOrders.any((order) => order.vehicleId == vehicleId)) {
     return NewRequestBlock.sameVehicle;
   }
   if (activeOrders.length >= maxActive) return NewRequestBlock.limit;
   return NewRequestBlock.none;
+}
+
+/// أول طلب بانتظار تأكيد الإغلاق — لفتحه مباشرة من حوار المنع.
+ActiveOrderRow? closureRequiredOrder(List<ActiveOrderRow> activeOrders) {
+  for (final order in activeOrders) {
+    if (order.status == 'awaiting_completion') return order;
+  }
+  return null;
 }
 
 /// أول طلب نشط على نفس السيارة — لفتح متابعته من حوار المنع.

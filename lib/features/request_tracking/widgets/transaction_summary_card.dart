@@ -105,6 +105,8 @@ List<TransactionEvent> buildTransactionPath(
     case OrderStatus.pending:
     case OrderStatus.priced:
     case OrderStatus.confirmed:
+    // عرض الإغلاق يُسجَّل في شريط الأنشطة (أتمّ المزوّد ← بانتظار العميل).
+    case OrderStatus.awaitingCompletion:
       break;
   }
 
@@ -210,6 +212,7 @@ String? transactionFailureReason(
     case OrderStatus.pending:
     case OrderStatus.priced:
     case OrderStatus.confirmed:
+    case OrderStatus.awaitingCompletion:
       return null;
   }
 }

@@ -379,6 +379,17 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
       );
     }
 
+    // المزوّد أتمّ الخدمة والكرة الآن في ملعب العميل: التأكيد أو البلاغ.
+    if (order.status == OrderStatus.awaitingCompletion) {
+      return _waitingRow(
+        secondary,
+        l10n?.waitingOwnerClosure ?? 'المزوّد أتمّ الخدمة — محتاج تأكيدك',
+        hint:
+            l10n?.waitingOwnerClosureHint ??
+            'أكّد الإغلاق أو بلّغ عن مشكلة من شاشة الطلب',
+      );
+    }
+
     return const SizedBox.shrink();
   }
 
@@ -640,6 +651,7 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
         case OrderStatus.priced:
           return AppColors.sosBlue;
         case OrderStatus.confirmed:
+        case OrderStatus.awaitingCompletion:
         case OrderStatus.completed:
           return AppColors.success;
         case OrderStatus.rejectedByProvider:
@@ -656,6 +668,8 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
         return AppColors.serviceAccent(order.serviceTypeId);
       case OrderStatus.confirmed:
         return AppColors.success;
+      case OrderStatus.awaitingCompletion:
+        return AppColors.warning;
       case OrderStatus.rejectedByProvider:
       case OrderStatus.rejectedByOwner:
       case OrderStatus.cancelled:
@@ -672,6 +686,8 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
       case OrderStatus.confirmed:
       case OrderStatus.completed:
         return AppColors.success;
+      case OrderStatus.awaitingCompletion:
+        return AppColors.warning;
       case OrderStatus.rejectedByProvider:
       case OrderStatus.rejectedByOwner:
       case OrderStatus.cancelled:

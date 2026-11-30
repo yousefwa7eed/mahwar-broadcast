@@ -162,6 +162,13 @@ class SosTrackingPanel extends StatelessWidget {
               'موقعك يُشارك مع المزوّد أثناء الطريق، ويمكنك الاتصال به من هنا.',
           Icons.local_shipping_rounded,
         );
+      case OrderStatus.awaitingCompletion:
+        return (
+          l10n?.orderStatusAwaitingCompletion ?? 'بانتظار تأكيد الإغلاق',
+          l10n?.orderAwaitingCompletionSub ??
+              'المزوّد أتمّ الخدمة — الطلب بيتقفل بعد تأكيد الإغلاق.',
+          Icons.hourglass_top_rounded,
+        );
       case OrderStatus.completed:
         return (
           l10n?.sosTrackingCompletedTitle ?? 'تم إتمام نداء النجدة',

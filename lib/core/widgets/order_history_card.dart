@@ -211,6 +211,8 @@ class OrderHistoryCard extends StatelessWidget {
         return AppColors.orangePrimary;
       case OrderStatus.confirmed:
         return AppColors.success;
+      case OrderStatus.awaitingCompletion:
+        return AppColors.warning;
       case OrderStatus.rejectedByProvider:
       case OrderStatus.rejectedByOwner:
       case OrderStatus.cancelled:

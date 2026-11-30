@@ -90,6 +90,8 @@ class OrderStatusIndicator extends StatelessWidget {
         return accent;
       case OrderStatus.confirmed:
         return AppColors.success;
+      case OrderStatus.awaitingCompletion:
+        return AppColors.warning;
       case OrderStatus.rejectedByProvider:
       case OrderStatus.rejectedByOwner:
       case OrderStatus.cancelled:
@@ -109,6 +111,8 @@ class OrderStatusIndicator extends StatelessWidget {
         return Icons.request_quote_rounded;
       case OrderStatus.confirmed:
         return Icons.check_circle_rounded;
+      case OrderStatus.awaitingCompletion:
+        return Icons.hourglass_top_rounded;
       case OrderStatus.rejectedByProvider:
       case OrderStatus.rejectedByOwner:
         return Icons.cancel_rounded;
@@ -129,6 +133,8 @@ class OrderStatusIndicator extends StatelessWidget {
         return l10n?.priceOfferReceived ?? 'تم استلام عرض سعر!';
       case OrderStatus.confirmed:
         return l10n?.orderConfirmed ?? 'تم تأكيد الطلب';
+      case OrderStatus.awaitingCompletion:
+        return l10n?.orderStatusAwaitingCompletion ?? 'بانتظار تأكيد الإغلاق';
       case OrderStatus.rejectedByProvider:
         return l10n?.rejectedByProvider ?? 'تم رفض الطلب من المزود';
       case OrderStatus.rejectedByOwner:
@@ -152,6 +158,9 @@ class OrderStatusIndicator extends StatelessWidget {
         return l10n?.reviewPriceOfferSub ?? 'يمكنك مراجعة عرض السعر والقبول أو الرفض';
       case OrderStatus.confirmed:
         return l10n?.providerOnWaySub ?? 'المزود في طريقه إليك الآن';
+      case OrderStatus.awaitingCompletion:
+        return l10n?.orderAwaitingCompletionSub ??
+            'المزوّد أتمّ الخدمة — الطلب بيتقفل بعد تأكيد الإغلاق.';
       case OrderStatus.rejectedByProvider:
         return l10n?.resendOrChooseOther ?? 'يمكنك إعادة إرسال الطلب أو اختيار مزود آخر';
       case OrderStatus.rejectedByOwner:

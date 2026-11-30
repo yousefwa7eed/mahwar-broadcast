@@ -5,8 +5,18 @@ void main() {
   const carA = 'vehicle-a';
   const carB = 'vehicle-b';
 
-  ActiveOrderRow order(String id, String? vehicleId, {bool isSos = false}) {
-    return ActiveOrderRow(id: id, vehicleId: vehicleId, isSos: isSos);
+  ActiveOrderRow order(
+    String id,
+    String? vehicleId, {
+    bool isSos = false,
+    String? status,
+  }) {
+    return ActiveOrderRow(
+      id: id,
+      vehicleId: vehicleId,
+      isSos: isSos,
+      status: status,
+    );
   }
 
   group('evaluateNewRequest', () {
@@ -67,6 +77,61 @@ void main() {
         NewRequestBlock.limit,
       );
     });
+
+    test('a pending closure blocks any new request, even another car', () {
+      expect(
+        evaluateNewRequest(
+          activeOrders: [
+            order('o1', carA, status: 'awaiting_completion'),
+          ],
+          vehicleId: carB,
+        ),
+        NewRequestBlock.closureRequired,
+      );
+    });
+
+    test('closure required wins over same-vehicle and the limit', () {
+      expect(
+        evaluateNewRequest(
+          activeOrders: [
+            order('o1', carA),
+            order('o2', carA, status: 'awaiting_completion'),
+          ],
+          vehicleId: carA,
+        ),
+        NewRequestBlock.closureRequired,
+      );
+    });
+
+    test('confirmed/priced statuses do not trigger the closure block', () {
+      expect(
+        evaluateNewRequest(
+          activeOrders: [
+            order('o1', carA, status: 'confirmed'),
+            order('o2', carB, status: 'priced'),
+          ],
+          vehicleId: 'vehicle-c',
+        ),
+        NewRequestBlock.limit,
+      );
+    });
+  });
+
+  group('closureRequiredOrder', () {
+    test('returns the awaiting-completion order', () {
+      final match = closureRequiredOrder([
+        order('o1', carA, status: 'confirmed'),
+        order('o2', carB, status: 'awaiting_completion'),
+      ]);
+      expect(match?.id, 'o2');
+    });
+
+    test('returns null when nothing awaits closure', () {
+      expect(
+        closureRequiredOrder([order('o1', carA, status: 'confirmed')]),
+        isNull,
+      );
+    });
   });
 
   group('activeOrderForVehicle', () {
@@ -89,9 +154,11 @@ void main() {
       'id': 'abc',
       'vehicle_id': carA,
       'is_sos': true,
+      'status': 'awaiting_completion',
     });
     expect(row.id, 'abc');
     expect(row.vehicleId, carA);
     expect(row.isSos, isTrue);
+    expect(row.status, 'awaiting_completion');
   });
 }

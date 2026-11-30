@@ -100,12 +100,29 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          // بلا حشوة رأسية: خط Cairo عالي السطر (~١٫٩× الحجم)، وأي حشوة
+          // رأسية مع ارتفاع ثابت للزر (SizedBox(height: 46) مثلًا) تقصّ
+          // النص من فوق وتحت. الارتفاع بيتحدد من minSize (٤٠) أو الارتفاع
+          // الثابت للزر نفسه.
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           textStyle: const TextStyle(
             fontFamily: AppTypography.fontCairo,
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
+        ),
+      ),
+      // نفس قاعدة ElevatedButton: بلا حشوة رأسية إطلاقًا. Flutter M3 الافتراضي
+      // كذلك (رأسية ٠)، لكن نثبّتها هنا حتى لا تعتمد سلامة النصوص على
+      // افتراضيات الـ SDK — أي زر بارتفاع ثابت يقصّ النص لو دخلت حشوة رأسية.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
       ),
     );
@@ -145,12 +162,29 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          // بلا حشوة رأسية: خط Cairo عالي السطر (~١٫٩× الحجم)، وأي حشوة
+          // رأسية مع ارتفاع ثابت للزر (SizedBox(height: 46) مثلًا) تقصّ
+          // النص من فوق وتحت. الارتفاع بيتحدد من minSize (٤٠) أو الارتفاع
+          // الثابت للزر نفسه.
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           textStyle: const TextStyle(
             fontFamily: AppTypography.fontCairo,
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
+        ),
+      ),
+      // نفس قاعدة ElevatedButton: بلا حشوة رأسية إطلاقًا. Flutter M3 الافتراضي
+      // كذلك (رأسية ٠)، لكن نثبّتها هنا حتى لا تعتمد سلامة النصوص على
+      // افتراضيات الـ SDK — أي زر بارتفاع ثابت يقصّ النص لو دخلت حشوة رأسية.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
       ),
     );

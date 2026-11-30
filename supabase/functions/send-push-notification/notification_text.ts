@@ -26,6 +26,10 @@
 //                           / notificationBodyOrderCancelledForProvider (metadata.by = "owner")
 //   order_completed title → notificationTitleOrderCompleted
 //                   body  → notificationBodyOrderCompleted
+//   order_completion_request  title → notificationTitleCompletionRequest
+//                   body  → notificationBodyCompletionRequest
+//   order_completion_reminder title → notificationTitleCompletionReminder
+//                   body  → notificationBodyCompletionReminder
 //   shift_started   title → notificationTitleShiftStarted
 //                   body  → notificationBodyShiftStarted
 //   shift_ended     title → notificationTitleShiftEnded
@@ -217,6 +221,21 @@ export function buildTitleBody(
         title: en ? "Order completed" : "تم إتمام الطلب",
         body: en ? "The order service was completed successfully" : "تم إتمام خدمة الطلب بنجاح",
       };
+    // إغلاق بمشاركة الطرفين: المزوّد ضغط «أتممت» والإغلاق في يد العميل.
+    case "order_completion_request":
+      return {
+        title: en ? "Confirm order closure" : "أكّد إغلاق الطلب",
+        body: en
+          ? "The provider says the service is done. Confirm the closure, or report a problem — the order stays pending until you respond."
+          : "المزوّد أكّد إنه خلّص الخدمة. أكّد الإغلاق، أو بلّغ لو فيه مشكلة — الطلب معلّق لحد ردّك.",
+      };
+    case "order_completion_reminder":
+      return {
+        title: en ? "Your order is still pending" : "طلبك لسه معلّق",
+        body: en
+          ? "Please confirm the closure of your order — you can't request a new service until it's closed."
+          : "من فضلك أكّد إغلاق طلبك — مش هتقدر تطلب خدمة جديدة غير لما يتقفل.",
+      };
     case "shift_started":
       return {
         title: en ? "Work hours started" : "بدء ساعات العمل",
@@ -343,15 +362,19 @@ export function buildTitleBody(
           ? "Your movement is not getting you closer to the customer. Check the route before the trip takes longer."
           : "تحركك مش بيقرّبك من موقع العميل. راجع الاتجاه قبل ما المشوار يطول.",
       };
-    // نجدة فورية (ونش): النصوص تطابق مفاتيح ARB حرفاً بحرف. نداء النجدة يجب
-    // أن يُقرأ كطارئ فوراً: الفعل في أول سطر بلا اسم خدمة ولا سعر.
-    case "sos_request":
+    // نجدة فورية (كل خدمات الطوارئ): النصوص تطابق مفاتيح ARB حرفاً بحرف.
+    // نداء النجدة يجب أن يُقرأ كطارئ فوراً: الفعل في أول سطر بلا سعر.
+    case "sos_request": {
+      const service =
+        (metadata["service_name"] as string | undefined)?.trim() ||
+        (en ? "a tow truck" : "ونش");
       return {
         title: en ? "Instant rescue call" : "نداء نجدة فوري",
         body: en
-          ? "A nearby owner needs a tow truck now. Accept or decline immediately."
-          : "عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.",
+          ? `A nearby owner needs ${service} now. Accept or decline immediately.`
+          : `عميل قريب يحتاج ${service} الآن. اقبل أو ارفض فوراً.`,
       };
+    }
     case "sos_accepted":
       return {
         title: en ? "A provider is on the way" : "مزوّد في طريقك",

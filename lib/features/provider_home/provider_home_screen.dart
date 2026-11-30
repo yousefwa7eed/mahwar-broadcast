@@ -41,6 +41,7 @@ import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
 import '../../core/widgets/order_history_card.dart';
+import '../../core/widgets/order_report_sheet.dart';
 import '../../core/widgets/profile_name_text.dart';
 import '../../core/widgets/mark_all_read_button.dart';
 import '../../core/widgets/skeletons.dart';
@@ -67,6 +68,7 @@ import 'provider_order_location_sharer.dart';
 import 'widgets/active_order_card.dart';
 import 'widgets/activity_visibility_note.dart';
 import 'widgets/availability_toggle.dart';
+import 'widgets/complete_order_sheet.dart';
 import 'widgets/membership_card.dart';
 import 'widgets/membership_dialog.dart';
 import 'widgets/nearby_request_card.dart';
@@ -729,7 +731,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
   }
 
   /// الطلبات النشطة لهذا المزوّد: بانتظار عرض سعر (pending)، أو عُرض السعر
-  /// ولم يؤكّد العميل بعد (priced)، أو أُكّد وهو قيد التنفيذ (confirmed).
+  /// ولم يؤكّد العميل بعد (priced)، أو أُكّد وهو قيد التنفيذ (confirmed)، أو
+  /// أتمّ المزوّد وبانتظار تأكيد العميل للإغلاق (awaiting_completion).
   /// تختفي البطاقة من القائمة فقط عند انتقال الطلب لحالة نهائية
   /// (completed / cancelled / rejected_by_provider / rejected_by_owner).
   Future<void> _loadActiveOrders({bool silent = false}) async {
@@ -745,7 +748,12 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
           .from('orders')
           .select()
           .eq('provider_id', userId)
-          .inFilter('status', ['pending', 'priced', 'confirmed'])
+          .inFilter('status', [
+            'pending',
+            'priced',
+            'confirmed',
+            'awaiting_completion',
+          ])
           .order('created_at', ascending: false)
           .limit(20);
 
@@ -804,11 +812,17 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     }
   }
 
-  /// بانتظار رد المزوّد أولاً (يحتاج قراراً الآن)، ثم الأحدث إنشاءً.
+  /// بانتظار رد المزوّد أولاً (يحتاج قراراً الآن)، ثم المؤكّد، وبانتظار
+  /// تأكيد العميل للإغلاق آخراً (لا يحتاج إجراءً من المزوّد)، ثم الأحدث إنشاءً.
   static int _activeOrderPriority(Order a, Order b) {
-    final aPending = a.status == OrderStatus.pending ? 0 : 1;
-    final bPending = b.status == OrderStatus.pending ? 0 : 1;
-    if (aPending != bPending) return aPending - bPending;
+    int rank(Order order) {
+      if (order.status == OrderStatus.pending) return 0;
+      if (order.status == OrderStatus.awaitingCompletion) return 2;
+      return 1;
+    }
+
+    final byRank = rank(a).compareTo(rank(b));
+    if (byRank != 0) return byRank;
     final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
     final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
     return bTime.compareTo(aTime);
@@ -1398,18 +1412,27 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     }
   }
 
+  /// شكوى «تعليق إغلاق»: العميل ساكت أكثر من ساعة على طلب الإغلاق — تصل
+  /// للإدارة ومعلّمة بسياقها، والقرار ليس بيد المزوّد.
+  Future<void> _fileStallComplaint(String orderId) async {
+    await showOrderReportSheet(
+      context,
+      orderId: orderId,
+      reportContext: 'closure_stall',
+    );
+    if (mounted) _loadActiveOrders();
+  }
+
   Future<void> _completeOrder(String orderId) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showConfirmDialog(
-      context,
-      title: l10n?.completeOrderTitle ?? 'إتمام الطلب؟',
-      message:
-          l10n?.completeOrderConfirmBody ??
-          'ستُعتبر الخدمة مكتملة وسيتمكّن العميل من تقييمك بعدها.',
-      confirmLabel: l10n?.completeOrder ?? 'إتمام الطلب',
-      confirmColor: AppColors.success,
-    );
-    if (confirmed != true || !mounted) return;
+    final choice = await showCompleteOrderSheet(context);
+    if (choice == null || !mounted) return;
+
+    if (choice == CompleteOrderChoice.reportProblem) {
+      await showOrderReportSheet(context, orderId: orderId);
+      if (mounted) _loadActiveOrders();
+      return;
+    }
 
     try {
       await InputLock.instance.run(
@@ -1422,7 +1445,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
       unawaited(
         SoundEffectsService.instance.playOrderStatus(
           orderId,
-          OrderStatus.completed,
+          OrderStatus.awaitingCompletion,
           forProvider: true,
         ),
       );
@@ -1430,7 +1453,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
       if (mounted) {
         AppMessenger.showToast(
           context,
-          l10n?.orderCompletedToast ?? 'تم إتمام الطلب بنجاح',
+          l10n?.providerCompletionRequestedToast ??
+              'اتبع العميل لحد ما يأكّد الإغلاق — العملية بتتحسبلك بعد الإغلاق',
           background: AppColors.success,
         );
         _loadProviderOrders();
@@ -1874,6 +1898,10 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
                   onComplete: order.status == OrderStatus.confirmed
                       ? () => _completeOrder(order.id)
                       : null,
+                  completionOverdue: order.isCompletionOverdue,
+                  onStallComplaint: order.isCompletionOverdue
+                      ? () => _fileStallComplaint(order.id)
+                      : null,
                   revision: _revisions[order.id],
                   onRequestPriceChange: canPriceChange
                       ? () => _requestPriceChange(order)
@@ -2104,6 +2132,56 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
             ),
           ),
         ),
+      );
+    }
+
+    if (order.status == OrderStatus.awaitingCompletion) {
+      if (order.isCompletionOverdue) {
+        return SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _fileStallComplaint(order.id),
+            icon: const Icon(Icons.flag_outlined, size: 18),
+            label: Text(
+              l10n?.providerStallComplaint ?? 'العميل مش بيرد — قدّم شكوى',
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              side: const BorderSide(color: AppColors.error),
+              minimumSize: const Size.fromHeight(38),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        );
+      }
+      return Row(
+        children: [
+          const Icon(
+            Icons.hourglass_top_rounded,
+            size: 16,
+            color: AppColors.warning,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n?.providerAwaitingClosureTitle ??
+                  'بانتظار تأكيد العميل للإغلاق',
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+                color: AppColors.warning,
+              ),
+            ),
+          ),
+        ],
       );
     }
 

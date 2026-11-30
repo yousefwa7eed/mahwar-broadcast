@@ -152,6 +152,10 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
   //                    notificationBodyOrderCancelled | notificationBodyOrderCancelledForProvider
   //                    (metadata.by == 'owner')
   //   order_completed  notificationTitleOrderCompleted / notificationBodyOrderCompleted
+  //   order_completion_request  notificationTitleCompletionRequest /
+  //                    notificationBodyCompletionRequest
+  //   order_completion_reminder notificationTitleCompletionReminder /
+  //                    notificationBodyCompletionReminder
   //   shift_started    notificationTitleShiftStarted / notificationBodyShiftStarted
   //   shift_ended      notificationTitleShiftEnded / notificationBodyShiftEnded
   //   rating_received  notificationTitleRatingReceived /
@@ -281,6 +285,10 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationTitleOrderCancelled;
       case 'order_completed':
         return texts.notificationTitleOrderCompleted;
+      case 'order_completion_request':
+        return texts.notificationTitleCompletionRequest;
+      case 'order_completion_reminder':
+        return texts.notificationTitleCompletionReminder;
       case 'shift_started':
         return texts.notificationTitleShiftStarted;
       case 'shift_ended':
@@ -415,6 +423,10 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationBodyNewOrder;
       case 'order_completed':
         return texts.notificationBodyOrderCompleted;
+      case 'order_completion_request':
+        return texts.notificationBodyCompletionRequest;
+      case 'order_completion_reminder':
+        return texts.notificationBodyCompletionReminder;
       case 'rating_received':
         if (rating != null) {
           return texts.notificationBodyRatingWithValue('$rating');
@@ -459,7 +471,9 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
       case 'order_route_reminder':
         return texts.notificationBodyOrderRouteReminder;
       case 'sos_request':
-        return texts.notificationBodySosRequest;
+        return texts.notificationBodySosRequest(
+          _nonEmpty(meta?['service_name'] as String?) ?? 'ونش',
+        );
       case 'sos_accepted':
         return texts.notificationBodySosAccepted;
       case 'sos_failed':
@@ -551,6 +565,9 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return Icons.add_circle_outline_rounded;
       case 'order_completed':
         return Icons.check_circle_rounded;
+      case 'order_completion_request':
+      case 'order_completion_reminder':
+        return Icons.pending_actions_rounded;
       case 'rating_received':
         return Icons.star_rounded;
       case 'shift_started':
@@ -630,6 +647,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return AppColors.notifDanger;
       case 'price_offer':
       case 'new_order':
+      case 'order_completion_request':
+      case 'order_completion_reminder':
         return AppColors.notifPending;
       case 'rating_received':
         return AppColors.notifRating;

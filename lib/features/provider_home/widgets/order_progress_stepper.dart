@@ -58,6 +58,8 @@ class _OrderProgressStepperState extends State<OrderProgressStepper>
         return 1;
       case OrderStatus.confirmed:
         return 2;
+      case OrderStatus.awaitingCompletion:
+        return 2;
       case OrderStatus.completed:
         return 3;
       case OrderStatus.pending:

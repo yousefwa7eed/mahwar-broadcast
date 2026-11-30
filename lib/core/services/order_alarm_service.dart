@@ -36,9 +36,20 @@ class OrderAlarmService {
   static const String newOrderChannelId = 'mahwar_new_order';
   static const String newOrderChannelName = 'طلب جديد';
 
+  /// قناة نداء النجدة — المعرّف v2 مقصود: القناة القديمة (`mahwar_sos`) أُنشئت
+  /// على أجهزة المستخدمين بنغمة الإشعار الافتراضية، وأندرويد لا يحدّث قناة
+  /// بعد إنشائها مهما تغيّر الكود، فغيّرنا المعرّف لضمان إنشاء قناة جديدة
+  /// بصوت المنبّه من أول مرة. يجب أن يطابق `SOS_CHANNEL_ID` في
+  /// `MahwarApplication.kt` ومعرّف القناة في دالة الحافة.
+  static const String sosChannelId = 'mahwar_sos_v2';
+  static const String sosChannelName = 'نداء نجدة فوري';
+
   /// بادئة الحمولة تميّز منبّه الطلب الجديد (يفتح شاشة السعر) عن منبّه الصمت
   /// (يفتح شاشة التتبع) لأن كليهما يمرّ عبر نفس معالج اللمس.
   static const String _newOrderPayloadPrefix = 'new_order:';
+
+  /// بادئة حمولة رنين النجدة — لمسه يفتح شاشة النداء الواردة.
+  static const String _sosPayloadPrefix = 'sos:';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -51,6 +62,38 @@ class OrderAlarmService {
 
   /// طلبات شاشة قرارها مفتوحة الآن — لا نرنّ فوقها وهي بيد المزوّد.
   final Set<String> _decisionScreenOpen = <String>{};
+
+  /// نداءات نجدة رنّ منبّهها الآن (لإيقافها عند القبول/الرفض).
+  final Set<String> _ringingSos = <String>{};
+
+  /// نداءات شاشة استلامها (sos/incoming) مفتوحة الآن.
+  final Set<String> _sosDecisionScreenOpen = <String>{};
+
+  /// إشعار أندرويد يرن مرة واحدة عند عرضه فقط، وتحديثه بنفس المعرّف غالبًا
+  /// لا يعيد الصوت (سلوك أندرويد وأجهزة الشركات). لذلك كل نبضة منبّه تُلغي
+  /// الإشعار ثم تعرضه من جديد — إشعار «جديد» يرن ويُهتز كل مرة بلا استثناء.
+  /// هذا هو سبب «المنبه رنّ ثم وقف» سابقًا.
+  static const Duration _ringPulseInterval = Duration(seconds: 3);
+
+  /// منبّه الطلب الجديد: مهلة ردّ المزوّد 5 دقائق، والرنين المحلي يستمر
+  /// خلالها بلا انتظار إعادة دفع الخادم (دقيقة بين كل إعادة).
+  static const Duration _newOrderRingMaxDuration = Duration(minutes: 5);
+
+  /// سقف أمان للنجدة يساوي نافذة عرض الخادم (دقيقتان) بهامش: إن أغلق المزوّد
+  /// الشاشة أو نام التطبيق في الخلفية بلا استطلاع، يتوقف الرنين بدل أن يظل للأبد.
+  static const Duration _sosRingMaxDuration = Duration(seconds: 130);
+
+  final Map<String, Timer> _newOrderRingTimers = <String, Timer>{};
+  final Map<String, DateTime> _newOrderRingDeadlines = <String, DateTime>{};
+  final Map<String, ({String? title, String? body})> _newOrderRingText =
+      <String, ({String? title, String? body})>{};
+
+  final Map<String, Timer> _sosRingTimers = <String, Timer>{};
+  final Map<String, DateTime> _sosRingDeadlines = <String, DateTime>{};
+
+  /// آخر نص وصله للنداء — الإعادات المتكررة تعيد نفس العنوان والجسم.
+  final Map<String, ({String? title, String? body})> _sosRingText =
+      <String, ({String? title, String? body})>{};
 
   /// يُستدعى مرة واحدة من `main()` بعد تهيئة الربط. أي فشل منصة يُبتلع:
   /// المنبّه طبقة إضافية ولا يجوز أن يمنع الإقلاع.
@@ -93,6 +136,17 @@ class OrderAlarmService {
         AndroidNotificationChannel(
           newOrderChannelId,
           newOrderChannelName,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          vibrationPattern: Int64List.fromList(const <int>[0, 800, 300, 800, 300, 800]),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+        ),
+      );
+      await android?.createNotificationChannel(
+        AndroidNotificationChannel(
+          sosChannelId,
+          sosChannelName,
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
@@ -170,8 +224,8 @@ class OrderAlarmService {
 
   /// يرنّ منبّه طلب جديد أمام المستخدم. رسائل FCM والتطبيق مفتوح لا يعرضها
   /// النظام (نعرض نحن باند لثوانٍ)، فبدون هذا الرنين لا يسمع المزوّد الطلب
-  /// إلا إذا تصفّح. الخادم يعيد إرسال الرسالة كل دقيقة، وكل وصول يعيد الرنين —
-  /// فيظل المنبّه متكررًا حتى يردّ المزوّد.
+  /// إلا إذا تصفّح. الرنين يتكرر محليًا كل [_ringPulseInterval] حتى يفتح
+  /// المزوّد شاشة القرار أو يردّ أو تنتهي مهلة الرد (5 دقائق).
   Future<void> ringNewOrder({
     required String orderId,
     required String? title,
@@ -180,12 +234,46 @@ class OrderAlarmService {
     // المزوّد يشوف شاشة القرار أصلًا — الرنين فيها يعطّل الكتابة بلا فائدة.
     if (_decisionScreenOpen.contains(orderId)) return;
     await init();
+    final existing = _newOrderRingText[orderId];
+    _newOrderRingText[orderId] = (
+      title: title ?? existing?.title,
+      body: body ?? existing?.body,
+    );
     _ringingNewOrders.add(orderId);
+    _newOrderRingDeadlines[orderId] ??=
+        DateTime.now().add(_newOrderRingMaxDuration);
+    if (_newOrderRingTimers.containsKey(orderId)) return; // الرنين مستمر
+    _newOrderRingTimers[orderId] = Timer.periodic(
+      _ringPulseInterval,
+      (_) => unawaited(_reRingNewOrder(orderId)),
+    );
+    await _postNewOrderRing(orderId);
+  }
+
+  Future<void> _reRingNewOrder(String orderId) async {
+    if (!_ringingNewOrders.contains(orderId) ||
+        _decisionScreenOpen.contains(orderId)) {
+      return;
+    }
+    final deadline = _newOrderRingDeadlines[orderId];
+    if (deadline == null || !DateTime.now().isBefore(deadline)) {
+      await cancelNewOrder(orderId);
+      return;
+    }
+    await _postNewOrderRing(orderId);
+  }
+
+  Future<void> _postNewOrderRing(String orderId) async {
+    final text = _newOrderRingText[orderId];
+    final id = newOrderNotificationId(orderId);
     try {
+      // إلغاء ثم عرض: تحديث الإشعار بنفس المعرّف لا يعيد الصوت على كثير من
+      // الأجهزة، بينما الإشعار «الجديد» يرن ويهتز كل نبضة.
+      await _plugin.cancel(id: id);
       await _plugin.show(
-        id: newOrderNotificationId(orderId),
-        title: title ?? newOrderChannelName,
-        body: body,
+        id: id,
+        title: text?.title ?? newOrderChannelName,
+        body: text?.body,
         notificationDetails: _newOrderDetails,
         payload: '$_newOrderPayloadPrefix$orderId',
       );
@@ -208,11 +296,92 @@ class OrderAlarmService {
   /// يوقف رنين طلب ردّ عليه المزوّد أو لم يعد بانتظار ردّه.
   Future<void> cancelNewOrder(String orderId) async {
     _ringingNewOrders.remove(orderId);
+    _newOrderRingTimers.remove(orderId)?.cancel();
+    _newOrderRingDeadlines.remove(orderId);
+    _newOrderRingText.remove(orderId);
     await init();
     try {
       await _plugin.cancel(id: newOrderNotificationId(orderId));
     } catch (e) {
       debugPrint('[OrderAlarm] new order cancel failed: $e');
+    }
+  }
+
+  /// يرنّ منبّه نداء نجدة وارد (التطبيق مفتوح: النظام لا يعرض إشعار FCM في
+  /// المقدمة، فبدون رنين محلي يظهر النداء صامتًا). لمس الإشعار المحلي يفتح
+  /// شاشة الاستلام، والرنين يتكرر كل [_ringPulseInterval] حتى القبول أو
+  /// الرفض أو انتهاء النافذة — مثل منبّه المكالمة، لا نقرة واحدة.
+  Future<void> ringSos({
+    required String orderId,
+    required String? title,
+    required String? body,
+  }) async {
+    await init();
+    final existing = _sosRingText[orderId];
+    _sosRingText[orderId] = (
+      title: title ?? existing?.title,
+      body: body ?? existing?.body,
+    );
+    _ringingSos.add(orderId);
+    _sosRingDeadlines[orderId] ??= DateTime.now().add(_sosRingMaxDuration);
+    if (_sosRingTimers.containsKey(orderId)) return; // الرنين المتكرر مستمر
+    _sosRingTimers[orderId] = Timer.periodic(
+      _ringPulseInterval,
+      (_) => unawaited(_reRingSos(orderId)),
+    );
+    await _postSosRing(orderId);
+  }
+
+  Future<void> _reRingSos(String orderId) async {
+    if (!_ringingSos.contains(orderId)) return;
+    final deadline = _sosRingDeadlines[orderId];
+    if (deadline == null || !DateTime.now().isBefore(deadline)) {
+      await cancelSos(orderId);
+      return;
+    }
+    await _postSosRing(orderId);
+  }
+
+  Future<void> _postSosRing(String orderId) async {
+    final text = _sosRingText[orderId];
+    final id = sosNotificationId(orderId);
+    try {
+      // إلغاء ثم عرض — انظر تعليق _postNewOrderRing: التحديث بنفس المعرّف
+      // لا يعيد الصوت على كثير من الأجهزة.
+      await _plugin.cancel(id: id);
+      await _plugin.show(
+        id: id,
+        title: text?.title ?? sosChannelName,
+        body: text?.body,
+        notificationDetails: _sosDetails,
+        payload: '$_sosPayloadPrefix$orderId',
+      );
+    } catch (e) {
+      debugPrint('[OrderAlarm] sos ring failed: $e');
+    }
+  }
+
+  /// شاشة استلام النداء فُتحت — نسجّل ذلك فقط، والرنين يستمر فوقها حتى
+  /// يردّ المزوّد (خلاف شاشة السعر: هنا القرار تحت صوت المنبّه مقصود).
+  void openSosDecisionScreen(String orderId) {
+    _sosDecisionScreenOpen.add(orderId);
+  }
+
+  void closeSosDecisionScreen(String orderId) {
+    _sosDecisionScreenOpen.remove(orderId);
+  }
+
+  /// يوقف رنين نداء نجدة قُبل أو رُفض أو لم يعد واردًا.
+  Future<void> cancelSos(String orderId) async {
+    _ringingSos.remove(orderId);
+    _sosRingTimers.remove(orderId)?.cancel();
+    _sosRingDeadlines.remove(orderId);
+    _sosRingText.remove(orderId);
+    await init();
+    try {
+      await _plugin.cancel(id: sosNotificationId(orderId));
+    } catch (e) {
+      debugPrint('[OrderAlarm] sos cancel failed: $e');
     }
   }
 
@@ -222,6 +391,13 @@ class OrderAlarmService {
   Future<void> reconcileNewOrders(Set<String> pendingOrderIds) async {
     await init();
     _ringingNewOrders.removeWhere((id) => !pendingOrderIds.contains(id));
+    // موقّتات الرنين المتكررة تُوقف أيضًا، وإلا أعادت نشر إشعار طلب انتهى.
+    final staleTimers = _newOrderRingTimers.keys
+        .where((id) => !pendingOrderIds.contains(id))
+        .toList(growable: false);
+    for (final id in staleTimers) {
+      await cancelNewOrder(id);
+    }
     try {
       final android = _plugin
           .resolvePlatformSpecificImplementation<
@@ -262,6 +438,40 @@ class OrderAlarmService {
   @visibleForTesting
   static int newOrderNotificationId(String orderId) =>
       notificationId(orderId) ^ 0x40000000;
+
+  /// نطاق مختلف عن رنين الطلب الجديد ومنبّه الصمت حتى لا يتصادم إشعاران
+  /// لنفس الطلب على نفس الجهاز.
+  @visibleForTesting
+  static int sosNotificationId(String orderId) =>
+      notificationId(orderId) ^ 0x20000000;
+
+  NotificationDetails get _sosDetails {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        sosChannelId,
+        sosChannelName,
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        playSound: true,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList(
+          const <int>[0, 800, 300, 800, 300, 800],
+        ),
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        // كل وصول يعيد الرنين — لا كتم للتحديث المتكرر.
+        onlyAlertOnce: false,
+        icon: 'ic_stat_mahwar',
+        color: null,
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+        presentBanner: true,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      ),
+    );
+  }
 
   NotificationDetails get _newOrderDetails {
     return NotificationDetails(
@@ -353,6 +563,12 @@ class OrderAlarmService {
       if (orderId.isEmpty) return;
       // شاشة السعر تتعامل بنفسها مع طلب انتهت مدته برسالة ودية.
       appRouter.push('/request/quote?orderId=$orderId');
+      return;
+    }
+    if (payload.startsWith(_sosPayloadPrefix)) {
+      final orderId = payload.substring(_sosPayloadPrefix.length);
+      if (orderId.isEmpty) return;
+      appRouter.push('/sos/incoming?orderId=$orderId');
       return;
     }
     appRouter.push('/request/track?orderId=$payload');

@@ -336,6 +336,15 @@ class PushNotificationService {
         orderId != null &&
         orderId.isNotEmpty &&
         pushTargetsUser(data, Supabase.instance.client.auth.currentUser?.id)) {
+      // التطبيق مفتوح: النظام لا يعرض إشعار FCM ولا يشغّل صوت القناة، فنرنّ
+      // محليًا بصوت المنبّه قبل التنقل — وإلا يظهر النداء صامتًا في المقدمة.
+      unawaited(
+        OrderAlarmService.instance.ringSos(
+          orderId: orderId,
+          title: message.notification?.title,
+          body: message.notification?.body,
+        ),
+      );
       final current = appRouter.routerDelegate.currentConfiguration.uri;
       if (current.path != '/sos/incoming') {
         appRouter.push('/sos/incoming?orderId=$orderId');

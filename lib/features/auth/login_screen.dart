@@ -7,6 +7,7 @@ import '../../core/auth/last_account_store.dart';
 import '../../core/auth/otp_error_mapper.dart';
 import '../../core/auth/phone_utils.dart';
 import '../../core/auth/role_gate.dart';
+import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../core/settings/app_settings_state.dart';
@@ -89,6 +90,9 @@ class _LoginScreenState extends State<LoginScreen>
     final account = await _lastAccountStore.read();
     // لا تلميح لدور آخر: صفحة دخول المالك لا تقترح حساب مزوّد والعكس.
     if (!mounted || account == null || account.role != widget.role) return;
+    // بطاقة التلميح ترسل رمز SMS فورًا؛ رقم مراجع Google Play وهمي فلا
+    // فائدة من اقتراحه — يدخل بكلمة المرور من الحقول مباشرة.
+    if (PhoneUtils.normalize(account.phone) == AppConfig.reviewDemoPhone) return;
     setState(() => _lastAccount = account);
   }
 

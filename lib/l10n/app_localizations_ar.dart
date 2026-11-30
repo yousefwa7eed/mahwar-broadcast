@@ -1132,6 +1132,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get approximateLocationWarning => 'الموقع تقريبي، قد لا يكون دقيقاً';
 
   @override
+  String get locatingNow => 'جاري تحديد موقعك…';
+
+  @override
+  String get preciseLocationOffHint =>
+      'الموقع الدقيق متوقف من إعدادات النظام — التحديد سيبقى تقريبياً حتى تفعّله';
+
+  @override
+  String get openSettingsButton => 'فتح الإعدادات';
+
+  @override
   String get refineLocation => 'تحسين الدقة';
 
   @override
@@ -1255,6 +1265,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationTitleOrderCompleted => 'تم إتمام الطلب';
 
   @override
+  String get notificationTitleCompletionRequest => 'أكّد إغلاق الطلب';
+
+  @override
+  String get notificationTitleCompletionReminder => 'طلبك لسه معلّق';
+
+  @override
   String get notificationTitleShiftStarted => 'بدء ساعات العمل';
 
   @override
@@ -1326,6 +1342,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notificationBodyOrderCompleted => 'تم إتمام خدمة الطلب بنجاح';
+
+  @override
+  String get notificationBodyCompletionRequest =>
+      'المزوّد أكّد إنه خلّص الخدمة. أكّد الإغلاق، أو بلّغ لو فيه مشكلة — الطلب معلّق لحد ردّك.';
+
+  @override
+  String get notificationBodyCompletionReminder =>
+      'من فضلك أكّد إغلاق طلبك — مش هتقدر تطلب خدمة جديدة غير لما يتقفل.';
 
   @override
   String get notificationBodyShiftStarted =>
@@ -2183,6 +2207,124 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderStatusCompleted => 'مكتمل';
 
   @override
+  String get orderStatusAwaitingCompletion => 'بانتظار تأكيد الإغلاق';
+
+  @override
+  String get orderAwaitingCompletionSub =>
+      'المزوّد أتمّ الخدمة — الطلب بيتقفل بعد تأكيد الإغلاق.';
+
+  @override
+  String get rpcErrorOrderClosureRequired =>
+      'عندك طلب معلّق من المزوّد ولازم تأكّد إغلاقه قبل ما تطلب خدمة جديدة.';
+
+  @override
+  String get rpcErrorOrderNotAwaiting =>
+      'هذا الطلب مش في حالة انتظار إغلاق — حدّث الصفحة.';
+
+  @override
+  String get rpcErrorComplaintTooEarly =>
+      'تقدر تقدّم شكوى «تعليق الإغلاق» بعد ساعة من طلب الإغلاق.';
+
+  @override
+  String get rpcErrorInvalidReportContext => 'نوع البلاغ غير صالح لهذه الحالة.';
+
+  @override
+  String get completionChoiceTitle => 'المزوّد أكّد إنه خلّص الخدمة';
+
+  @override
+  String get completionChoiceBody =>
+      'الطلب هيتقفل بعد ردّك. أكّد الإغلاق لو الخدمة تمّت، أو بلّغ لو فيه مشكلة — البلاغ يوصل للإدارة بس.';
+
+  @override
+  String get completionChoiceGood => 'تمّت بشكل مرضي';
+
+  @override
+  String get completionChoiceProblem => 'عندي مشكلة';
+
+  @override
+  String get completionClosedToast => 'تم إغلاق الطلب بنجاح';
+
+  @override
+  String get completionPendingBadge => 'بانتظار ردّك';
+
+  @override
+  String get completionPendingSectionTitle => 'بانتظار تأكيد الإغلاق';
+
+  @override
+  String get completionArchiveTab => 'الأرشيف';
+
+  @override
+  String get completionArchiveEmpty => 'مفيش طلبات في الأرشيف';
+
+  @override
+  String get closureComplaintTitle => 'بلّغ عن المشكلة';
+
+  @override
+  String get closureComplaintSubtitle =>
+      'الطلب هيتقفل بعد إرسال البلاغ، والبلاغ يوصل لإدارة محور فقط — المزوّد مش هيعرف بيه غير لما الإدارة تتأكد.';
+
+  @override
+  String get closureComplaintSubmit => 'إرسال البلاغ وإغلاق الطلب';
+
+  @override
+  String get closureComplaintReceivedTitle => 'تم إغلاق الطلب';
+
+  @override
+  String get closureComplaintReceivedBody =>
+      'وصلنا بلاغك وهيتُراجع بهدوء. شكراً إنك ساعدتنا نحافظ على جودة محور.';
+
+  @override
+  String get orderClosureRequiredTitle => 'فيه طلب لسه معلّق';
+
+  @override
+  String get orderClosureRequiredBody =>
+      'المزوّد أتمّ خدمة طلب سابق ومستني تأكيدك للإغلاق. مش هتقدر تطلب خدمة جديدة (ولا نجدة) قبل ما تقفله.';
+
+  @override
+  String get orderClosureRequiredOpen => 'افتح الطلب المعلّق';
+
+  @override
+  String get providerCompleteSheetTitle => 'أتممت الخدمة؟';
+
+  @override
+  String get providerCompleteSheetBody =>
+      'هيتبعت للعميل طلب تأكيد الإغلاق. الطلب بيتقفل بردّه — تابعه لحد ما يأكّد، والعملية بتتحسبلك بعد الإغلاق.';
+
+  @override
+  String get providerCompleteSheetConfirm => 'أتممت — اطلب تأكيد العميل';
+
+  @override
+  String get providerCompleteSheetReport => 'الإبلاغ عن مشكلة في العميل';
+
+  @override
+  String get providerCompletionRequestedToast =>
+      'تم إبلاغ العميل — الطلب بانتظار تأكيده للإغلاق';
+
+  @override
+  String get providerAwaitingClosureTitle => 'بانتظار تأكيد العميل';
+
+  @override
+  String get providerAwaitingClosureBody =>
+      'الإغلاق في إيد العميل — تابعه عشان العملية تتحسبلك. لو ماردّش بعد ساعة تقدر تقدّم شكوى والإدارة بتتصرف.';
+
+  @override
+  String get activityAwaitingClosure => 'بانتظار تأكيد الإغلاق';
+
+  @override
+  String get activityCompletionRequested =>
+      'أتمّ المزوّد الخدمة وطلب تأكيد الإغلاق';
+
+  @override
+  String get waitingOwnerClosure => 'المزوّد أتمّ الخدمة — محتاج تأكيدك';
+
+  @override
+  String get waitingOwnerClosureHint =>
+      'أكّد الإغلاق أو بلّغ عن مشكلة من شاشة الطلب';
+
+  @override
+  String get providerStallComplaint => 'العميل مش بيرد — قدّم شكوى';
+
+  @override
   String get noRatingsYet => 'لا توجد تقييمات بعد';
 
   @override
@@ -2639,6 +2781,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get authErrorNetwork =>
       'لا يوجد اتصال بالإنترنت، تحقق من اتصالك وحاول مجددًا';
+
+  @override
+  String get authErrorTooManyLookups =>
+      'محاولات دخول كثيرة على نفس الرقم خلال ساعة. استنى شوية وجرب تاني.';
 
   @override
   String get authErrorSignOut => 'حدث خطأ أثناء تسجيل الخروج';
@@ -3505,7 +3651,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get locationTimeoutDelayed =>
-      'تعذّر تحديد موقعك خلال 30 ثانية، تأكد من توافر GPS ثم أعد المحاولة';
+      'تعذّر تحديد موقعك. اضغط على الخريطة لتحديد الموضع يدوياً أو أعد المحاولة';
 
   @override
   String get selectVehicleTitle => 'اختيار السيارة';
@@ -4048,8 +4194,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationTitleSosRequest => 'نداء نجدة فوري';
 
   @override
-  String get notificationBodySosRequest =>
-      'عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.';
+  String notificationBodySosRequest(String service) {
+    return 'عميل قريب يحتاج $service الآن. اقبل أو ارفض فوراً.';
+  }
 
   @override
   String get notificationTitleSosAccepted => 'مزوّد في طريقك';
@@ -4086,7 +4233,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sosConsentBody =>
-      'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد ونش، ليتصل بك ويتأكد من حالتك. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.';
+      'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد طوارئ مناسب لحالتك، ليتصل بك ويتأكد منها. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.';
 
   @override
   String get sosConsentAgree => 'موافق، ابحث عن مزوّد';
@@ -4210,7 +4357,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosCancelKeep => 'استمرار البحث';
 
   @override
-  String get sosNoProvidersTitle => 'لا يوجد مزوّد ونش متاح الآن';
+  String get sosNoProvidersTitle => 'لا يوجد مزوّد متاح الآن';
 
   @override
   String get sosNoProvidersBody =>
@@ -4469,7 +4616,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rpcErrorSosNoProviders =>
-      'لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.';
+      'لا يوجد مزوّد متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.';
 
   @override
   String get rpcErrorSosOfferExpired =>

@@ -36,7 +36,10 @@ class _OrderContactCardState extends State<OrderContactCard> {
     }
   }
 
-  bool _shouldFetch(String status) => status == 'confirmed';
+  // بعد إتمام المزوّد يبقى الرقم متاحاً له حتى يتواصل مع العميل لإغلاق
+  // الطلب — الخادم يسمح بالحالتين معاً.
+  bool _shouldFetch(String status) =>
+      status == 'confirmed' || status == 'awaiting_completion';
 
   Future<void> _fetchContactIfNeeded() async {
     if (!_shouldFetch(widget.status)) {

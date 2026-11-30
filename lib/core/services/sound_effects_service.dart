@@ -63,6 +63,10 @@ enum SoundEffect {
         return SoundEffect.cancelled;
       case OrderStatus.completed:
         return SoundEffect.completed;
+      case OrderStatus.awaitingCompletion:
+        // لا مؤثر: الطلب لم يُقفل بعد، صوت «اكتمل» هنا مضلّل للطرفين —
+        // الإشعار وحده يكفي.
+        return null;
     }
   }
 }

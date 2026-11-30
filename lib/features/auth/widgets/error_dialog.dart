@@ -90,6 +90,10 @@ String _friendlyMessage(String message, AppLocalizations? l10n) {
   if (lower.contains('no_account_found')) {
     return l10n?.authErrorNoAccount ?? 'لا يوجد حساب مرتبط بهذا الرقم';
   }
+  if (lower.contains('too_many_lookups')) {
+    return l10n?.authErrorTooManyLookups ??
+        'محاولات دخول كثيرة على نفس الرقم خلال ساعة. استنى شوية وجرب تاني.';
+  }
   if (lower.contains('network_error')) {
     return l10n?.authErrorNetwork ??
         'لا يوجد اتصال بالإنترنت، تحقق من اتصالك وحاول مجددًا';

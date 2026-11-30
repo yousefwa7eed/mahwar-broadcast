@@ -120,6 +120,27 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('رقم مراجع Google Play: لا يُفرض عليه رمز SMS على نسخة جديدة', (
+    tester,
+  ) async {
+    // رقم وهمي لا يستقبل SMS — لو فُرضت عليه البوابة لتعذّر على المراجع الدخول.
+    final fake = FakeAuthService()
+      ..user = user(phone: '201000000001')
+      ..serverRole = 'car_owner';
+    final (app, router) = buildApp(fake, '/home/owner');
+
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+
+    expect(currentPath(router), '/home/owner');
+    expect(find.byKey(const Key('owner_home')), findsOneWidget);
+    expect(find.byKey(const Key('otp_placeholder')), findsNothing);
+    // لا علامة «قيد التحقق» — الاستثناء يقع قبل تسجيلها.
+    expect(await InstallLoginStore.instance.isPending('01000000001'), isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('خروج ودخول على نفس النسخة: العلامة المحلية تمنع فرض الرمز', (
     tester,
   ) async {

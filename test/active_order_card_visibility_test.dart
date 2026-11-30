@@ -72,6 +72,16 @@ void main() {
       );
     });
 
+    test('awaiting_completion + provider assigned => card', () {
+      expect(
+        _order(
+          providerId: 'prov-1',
+          status: OrderStatus.awaitingCompletion,
+        ).showsActiveOrderCard,
+        isTrue,
+      );
+    });
+
     test('priced but not yet assigned => no card', () {
       expect(
         _order(providerId: null, status: OrderStatus.priced).showsActiveOrderCard,

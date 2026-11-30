@@ -46,6 +46,10 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
   double? _accuracyMeters;
   bool _isApproximate = false;
 
+  /// أندرويد 12+: النظام يمنح «موقعاً تقريبياً» فقط — لا فائدة من انتظار
+  /// تحديد دقيق؛ نعرض بانر يفتح إعدادات النظام لتفعيل «الموقع الدقيق».
+  bool _preciseReduced = false;
+
   /// متابعة دورية للموقع (كل 5 ثوانٍ) ما دام الاختيار من GPS ولم يلمس
   /// المستخدم الخريطة. أول لمسة يدوية توقف المتابعة نهائيًا — لا يُسحب
   /// الموقع المختار يدويًا من تحت إصبع المستخدم.
@@ -86,7 +90,13 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
     } else if (state == AppLifecycleState.resumed &&
         !_userPicked &&
         widget.autoLocate) {
-      _startWatching();
+      // عاد من إعدادات النظام بعد تفعيل «الموقع الدقيق»؟ نعيد التحديد فوراً
+      // ليستفيد من الدقة الجديدة بدل انتظار المتابعة الدورية.
+      if (_preciseReduced) {
+        _goToCurrentLocation();
+      } else {
+        _startWatching();
+      }
     }
   }
 
@@ -119,12 +129,14 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
     );
   }
 
-  /// يطلب صلاحية الموقع، ثم يستخدم التحديد الدقيق (refinePosition) الذي
-  /// يعيد أول تحديد بدقة ≤ 50 م فوراً، وإلا أفضل تحديد خلال 30 ثانية.
-  /// يعرض شارة الدقة وتحذيراً عند «الموقع تقريبي» مع زر «تحسين الدقة»
-  /// الذي يعيد المحاولة فوراً. الاختيار اليدوي بالنقر على الخريطة يبقى
-  /// متاحاً دائماً.
+  /// يطلب صلاحية الموقع، ثم يرسم تحديداً سريعاً (آخر موقع معروف حديثاً أو
+  /// تحديد شبكي) خلال ثوانٍ، وبالتوازي يستمع للتحديد الدقيق (refinePosition)
+  /// الذي يعيد أول تحديد بدقة ≤ 50 م فوراً، وإلا أفضل تحديد خلال 20 ثانية.
+  /// يعرض شارة الدقة، وبانر «الموقع تقريبي» مع «تحسين الدقة»، وبانر «الموقع
+  /// الدقيق متوقف» (أندرويد 12+) مع زر يفتح إعدادات النظام. الاختيار اليدوي
+  /// بالنقر على الخريطة يبقى متاحاً دائماً.
   Future<void> _goToCurrentLocation() async {
+    if (_isLocating) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _isLocating = true);
 
@@ -151,39 +163,81 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
         return;
       }
 
-      // استهلاك التحديد المُسبَق إن وُجد، وإلا بدء تحديد جديد.
-      var fix = await LocationService.instance.takePrewarmedRefinedPosition();
-      fix ??= await LocationService.instance.refinePosition();
+      // أندرويد 12+: لو مُنح «الموقع التقريبي» فقط فلا يوجد تحديد دقيق مهما
+      // انتظرنا — نكشفها ونعرض طريق الإعدادات بدل انتظار عبثي.
+      final precise = await LocationService.instance.isPreciseLocationGranted();
+      if (mounted && precise != null) {
+        final reduced = !precise;
+        if (reduced != _preciseReduced) {
+          setState(() => _preciseReduced = reduced);
+        }
+      }
 
-      if (fix == null) {
-        _showMessageWithRetry(l10n?.locationTimeoutDelayed ??
-            'تعذّر تحديد موقعك خلال 30 ثانية، تأكد من توافر GPS ثم أعد المحاولة');
+      // التحديد الدقيق يعمل بالتوازي مع الرسم السريع أدناه.
+      final refineFuture = () async {
+        final pre = await LocationService.instance.takePrewarmedRefinedPosition();
+        return pre ?? await LocationService.instance.refinePosition();
+      }();
+
+      // رسم أولي سريع كي لا تبقى الخريطة على الموقع الافتراضي أثناء الانتظار.
+      final quick = await LocationService.instance.getFastPosition();
+      if (mounted && quick != null && !_userPicked) {
+        _applyPosition(quick);
+      }
+
+      final best = await refineFuture;
+      if (!mounted) return;
+
+      if (best == null) {
+        if (quick == null) {
+          _showMessageWithRetry(l10n?.locationTimeoutDelayed ??
+              'تعذّر تحديد موقعك. اضغط على الخريطة لتحديد الموضع يدوياً أو أعد المحاولة');
+        }
         return;
       }
 
-      // ignore: unnecessary_non_null_assertion
-      final newLocation = LatLng(fix!.latitude, fix!.longitude);
-
-      setState(() {
-        // ignore: unnecessary_non_null_assertion
-        _selectedLocation = newLocation;
-        // ignore: unnecessary_non_null_assertion
-        _accuracyMeters = fix!.accuracyMeters;
-        // ignore: unnecessary_non_null_assertion
-        _isApproximate = fix!.isApproximate;
-      });
-      _flyer.flyTo(newLocation, zoom: 16);
-      widget.onLocationChanged(newLocation);
-      _hapticLocationSet(strong: true);
-      // من الآن: العلامة تتابع الموقع الحقيقي كل 5 ثوانٍ حتى يلمس المستخدم
-      // الخريطة بنفسه.
-      if (!_userPicked) _startWatching();
+      if (!_userPicked) {
+        final newLocation = LatLng(best.latitude, best.longitude);
+        setState(() {
+          _selectedLocation = newLocation;
+          _accuracyMeters = best.accuracyMeters;
+          _isApproximate = best.isApproximate;
+        });
+        _flyer.flyTo(newLocation, zoom: 16);
+        widget.onLocationChanged(newLocation);
+        _hapticLocationSet(strong: true);
+        // من الآن: العلامة تتابع الموقع الحقيقي كل 5 ثوانٍ حتى يلمس المستخدم
+        // الخريطة بنفسه.
+        _startWatching();
+      }
     } catch (e) {
       _showMessage(l10n?.locationUnavailable ?? 'تعذّر تحديد الموقع الحالي');
     } finally {
       if (mounted) {
         setState(() => _isLocating = false);
       }
+    }
+  }
+
+  /// يرسم تحديداً خاماً سريعاً على الخريطة ويُعلم الشاشة الأب؛ تُحدَّث الدقة
+  /// لاحقاً عند وصول التحديد الأفضل. لا يُستخدم بعد اختيار يدوي.
+  void _applyPosition(Position position) {
+    final location = LatLng(position.latitude, position.longitude);
+    setState(() {
+      _selectedLocation = location;
+      _accuracyMeters = position.accuracy;
+      _isApproximate = position.accuracy > 50;
+    });
+    _flyer.flyTo(location, zoom: 16);
+    widget.onLocationChanged(location);
+  }
+
+  /// يفتح إعدادات التطبيق في النظام لتشغيل «الموقع الدقيق» (أندرويد 12+).
+  Future<void> _openSystemSettings() async {
+    try {
+      await Geolocator.openAppSettings();
+    } catch (_) {
+      // فشل فتح الإعدادات لا يكسر الشاشة؛ الاختيار اليدوي يبقى متاحاً.
     }
   }
 
@@ -206,6 +260,63 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
         action: SnackBarAction(
           label: l10n?.retry ?? 'إعادة المحاولة',
           onPressed: _goToCurrentLocation,
+        ),
+      ),
+    );
+  }
+
+  /// بانر عائم فوق زر «موقعي»: تحذير/تنبيه مع إجراء واضح واحد.
+  Widget _mapBanner({
+    required IconData icon,
+    required String text,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    return Positioned(
+      bottom: 56,
+      left: 12,
+      right: 12,
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: widget.accentColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: widget.accentColor.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: widget.accentColor, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12,
+                    color: widget.accentColor,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(
+                  foregroundColor: widget.accentColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  actionLabel,
+                  style: const TextStyle(fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -270,7 +381,10 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  l10n?.tapMapToSetLocation ?? 'اضغط على الخريطة لتحديد الموقع',
+                  _isLocating
+                      ? (l10n?.locatingNow ?? 'جاري تحديد موقعك…')
+                      : (l10n?.tapMapToSetLocation ??
+                          'اضغط على الخريطة لتحديد الموقع'),
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 11,
@@ -301,59 +415,22 @@ class _LocationPickerWidgetState extends State<LocationPickerWidget>
                   ),
                 ),
               ),
-            // تحذير «الموقع تقريبي» مع زر «تحسين الدقة»
-            if (_isApproximate)
-              Positioned(
-                bottom: 56,
-                left: 12,
-                right: 12,
-                child: Material(
-                  elevation: 4,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: widget.accentColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: widget.accentColor.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          color: widget.accentColor,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            l10n?.approximateLocationWarning ?? 'الموقع تقريبي، قد لا يكون دقيقاً',
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 12,
-                              color: widget.accentColor,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _isLocating ? null : _goToCurrentLocation,
-                          style: TextButton.styleFrom(
-                            foregroundColor: widget.accentColor,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Text(
-                            l10n?.refineLocation ?? 'تحسين الدقة',
-                            style: const TextStyle(fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            // «الموقع الدقيق متوقف» له الأولوية: ما دام النظام يمنح تحديداً
+            // تقريبياً فلن يفيد «تحسين الدقة» — الزر يفتح إعدادات التطبيق.
+            if (_preciseReduced)
+              _mapBanner(
+                icon: Icons.gps_off_rounded,
+                text: l10n?.preciseLocationOffHint ??
+                    'الموقع الدقيق متوقف من إعدادات النظام — التحديد سيبقى تقريبياً حتى تفعّله',
+                actionLabel: l10n?.openSettingsButton ?? 'فتح الإعدادات',
+                onAction: _openSystemSettings,
+              )
+            else if (_isApproximate)
+              _mapBanner(
+                icon: Icons.warning_amber_rounded,
+                text: l10n?.approximateLocationWarning ?? 'الموقع تقريبي، قد لا يكون دقيقاً',
+                actionLabel: l10n?.refineLocation ?? 'تحسين الدقة',
+                onAction: _goToCurrentLocation,
               ),
             Positioned(
               bottom: 12,

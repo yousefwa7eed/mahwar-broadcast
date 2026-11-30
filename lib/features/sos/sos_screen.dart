@@ -53,7 +53,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
   double? _latitude;
   double? _longitude;
   String? _addressText;
-  String? _problem;
+  String? _problemKey;
   String? _errorMessage;
   int _secondsLeft = sosWindowSeconds;
   bool _isBusy = false;
@@ -161,7 +161,11 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
       _errorMessage = null;
     });
     try {
-      final preview = await _api.preview(latitude: lat, longitude: lng);
+      final preview = await _api.preview(
+        latitude: lat,
+        longitude: lng,
+        serviceTypeId: _serviceTypeId,
+      );
       if (!mounted) return;
       setState(() {
         _preview = preview;
@@ -190,7 +194,11 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
     if (lat == null || lng == null || _isBusy) return;
     if (_stage != _SosStage.preview) return;
     try {
-      final preview = await _api.preview(latitude: lat, longitude: lng);
+      final preview = await _api.preview(
+        latitude: lat,
+        longitude: lng,
+        serviceTypeId: _serviceTypeId,
+      );
       if (!mounted || _stage != _SosStage.preview || _isBusy) return;
       setState(() => _preview = preview);
     } catch (_) {
@@ -211,16 +219,50 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
     _previewPoller = null;
   }
 
-  /// المخاوف الشائعة — تُرسل كنص اختياري مع النداء (metadata المشكلة).
-  List<(String, IconData)> _problems(AppLocalizations? l10n) {
+  /// المخاوف الشائعة — المفتاح ثابت (يرتبط بخدمة الاستهداف) والنص مترجم.
+  List<({String key, String label, IconData icon})> _problems(
+    AppLocalizations? l10n,
+  ) {
     return [
-      (l10n?.sosProblemFlatTire ?? 'عجلة مفرغة', Icons.tire_repair_rounded),
-      (l10n?.sosProblemBattery ?? 'بطارية', Icons.battery_alert_rounded),
-      (l10n?.sosProblemEngine ?? 'عطل موتور', Icons.car_repair_rounded),
-      (l10n?.sosProblemAccident ?? 'حادث', Icons.car_crash_rounded),
-      (l10n?.sosProblemOther ?? 'أخرى', Icons.help_outline_rounded),
+      (
+        key: sosProblemFlatTire,
+        label: l10n?.sosProblemFlatTire ?? 'عجلة مفرغة',
+        icon: Icons.tire_repair_rounded,
+      ),
+      (
+        key: sosProblemBattery,
+        label: l10n?.sosProblemBattery ?? 'بطارية',
+        icon: Icons.battery_alert_rounded,
+      ),
+      (
+        key: sosProblemEngine,
+        label: l10n?.sosProblemEngine ?? 'عطل موتور',
+        icon: Icons.car_repair_rounded,
+      ),
+      (
+        key: sosProblemAccident,
+        label: l10n?.sosProblemAccident ?? 'حادث',
+        icon: Icons.car_crash_rounded,
+      ),
+      (
+        key: sosProblemOther,
+        label: l10n?.sosProblemOther ?? 'أخرى',
+        icon: Icons.help_outline_rounded,
+      ),
     ];
   }
+
+  String? get _problemLabel {
+    final key = _problemKey;
+    if (key == null) return null;
+    for (final item in _problems(AppLocalizations.of(context))) {
+      if (item.key == key) return item.label;
+    }
+    return null;
+  }
+
+  /// خدمة الاستهداف المشتقة من المشكلة المختارة (null = ونش على الخادم).
+  String? get _serviceTypeId => sosServiceForProblemKey(_problemKey);
 
   // ---------------------------------------------------------------------------
   // 2) الإرسال والمتابعة
@@ -239,8 +281,9 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
       final snapshot = await _api.request(
         latitude: lat,
         longitude: lng,
-        problem: _problem,
+        problem: _problemLabel,
         addressText: _addressText,
+        serviceTypeId: _serviceTypeId,
       );
       if (!mounted) return;
       setState(() {
@@ -255,6 +298,14 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
         _isBusy = false;
         _errorMessage = RpcErrorTranslator.translate(e, l10n);
       });
+      // طلب سابق بانتظار تأكيد الإغلاق يمنع حتى النجدة: الطلب المعلّق هو
+      // المسار الوحيد، فنعرض حواراً يفتحه مباشرة بدل رسالة مجردة.
+      if (_isClosureRequiredError(e)) {
+        await _showClosureRequiredDialog();
+        if (!mounted) return;
+        if (_stage == _SosStage.preview) _startPreviewPolling();
+        return;
+      }
       AppMessenger.showToast(
         context,
         _errorMessage!,
@@ -262,6 +313,60 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
       );
       // فشل الإرسال (مزوّد اختفى مثلاً) لا يوقف الاستكشاف — نكمل البحث.
       if (_stage == _SosStage.preview) _startPreviewPolling();
+    }
+  }
+
+  static bool _isClosureRequiredError(Object e) {
+    if (e is! PostgrestException) return false;
+    return e.message.split(':').first.trim() == 'ORDER_CLOSURE_REQUIRED';
+  }
+
+  /// حوار «فيه طلب مستني إغلاقك» مع زر يفتح ذلك الطلب من الخادم مباشرة.
+  Future<void> _showClosureRequiredDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    String? orderId;
+    if (userId != null) {
+      try {
+        final row = await Supabase.instance.client
+            .from('orders')
+            .select('id')
+            .eq('car_owner_id', userId)
+            .eq('status', 'awaiting_completion')
+            .order('completion_requested_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        orderId = row?['id'] as String?;
+      } catch (_) {
+        // تعذّرت القراءة — نكتفي بالرسالة دون زر فتح.
+      }
+    }
+    if (!mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n?.orderClosureRequiredTitle ?? 'فيه طلب لسه معلّق'),
+        content: Text(
+          l10n?.orderClosureRequiredBody ??
+              'المزوّد أتمّ خدمة طلب سابق ومستني تأكيدك للإغلاق. مش هتقدر تطلب خدمة جديدة (ولا نجدة) قبل ما تقفله.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n?.activeOrderOk ?? 'تمام'),
+          ),
+          if (orderId != null)
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                l10n?.orderClosureRequiredOpen ?? 'افتح الطلب المعلّق',
+              ),
+            ),
+        ],
+      ),
+    );
+    if (open == true && orderId != null && mounted) {
+      context.push('/request/track?orderId=$orderId');
     }
   }
 
@@ -374,7 +479,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
       _preview = null;
       _snapshot = null;
       _errorMessage = null;
-      _problem = null;
+      _problemKey = null;
       _secondsLeft = sosWindowSeconds;
       _isBusy = false;
     });
@@ -612,10 +717,10 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
           spacing: 8,
           runSpacing: 8,
           children: _problems(l10n).map((item) {
-            final selected = _problem == item.$1;
+            final selected = _problemKey == item.key;
             return ChoiceChip(
               avatar: Icon(
-                item.$2,
+                item.icon,
                 size: 15,
                 color: selected
                     ? Colors.white
@@ -624,7 +729,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                         : AppColors.lightTextSecondary),
               ),
               label: Text(
-                item.$1,
+                item.label,
                 style: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 13,
@@ -646,9 +751,11 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                     ? AppColors.sosBlue
                     : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
               ),
-              onSelected: (_) => setState(
-                () => _problem = selected ? null : item.$1,
-              ),
+              onSelected: (_) {
+                setState(() => _problemKey = selected ? null : item.key);
+                // تغيّرت الخدمة المستهدفة — أعد استكشاف المزوّد المناسب لها.
+                unawaited(_refreshPreview());
+              },
             );
           }).toList(growable: false),
         ),

@@ -5,6 +5,11 @@ enum OrderStatus {
   pending,
   priced,
   confirmed,
+
+  /// المزوّد أتمّ الخدمة والطلب بانتظار تأكيد العميل (الأرشيف/الإغلاق).
+  /// الطلب ليس نهائياً بعد، ويُحظر على العميل طلب جديد حتى يُغلق.
+  awaitingCompletion,
+
   rejectedByProvider,
   rejectedByOwner,
   cancelled,
@@ -58,6 +63,10 @@ class Order {
   /// يُسجَّل على الخادم بزر «أوافق على ما ذكره المزوّد».
   final DateTime? ownerOfferConsentAt;
 
+  /// لحظة ضغط المزوّد «أتممت» — يبدأ منها عدّاد التذكيرات (30د/60د/كل ساعة)
+  /// ثم الإغلاق التلقائي بعد 24 ساعة كملاذ أخير.
+  final DateTime? completionRequestedAt;
+
   const Order({
     required this.id,
     required this.carOwnerId,
@@ -91,6 +100,7 @@ class Order {
     this.isSos = false,
     this.sosConsentAt,
     this.ownerOfferConsentAt,
+    this.completionRequestedAt,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -131,6 +141,9 @@ class Order {
       ownerOfferConsentAt: parseSupabaseTimestamp(
         json['owner_offer_consent_at'],
       ),
+      completionRequestedAt: parseSupabaseTimestamp(
+        json['completion_requested_at'],
+      ),
     );
   }
 
@@ -144,6 +157,8 @@ class Order {
         return OrderStatus.priced;
       case 'confirmed':
         return OrderStatus.confirmed;
+      case 'awaiting_completion':
+        return OrderStatus.awaitingCompletion;
       case 'rejected_by_provider':
         return OrderStatus.rejectedByProvider;
       case 'rejected_by_owner':
@@ -168,6 +183,8 @@ class Order {
         return l10n?.orderStatusPriced ?? 'تم تقديم عرض';
       case OrderStatus.confirmed:
         return l10n?.orderStatusConfirmed ?? 'مؤكد';
+      case OrderStatus.awaitingCompletion:
+        return l10n?.orderStatusAwaitingCompletion ?? 'بانتظار تأكيد الإغلاق';
       case OrderStatus.rejectedByProvider:
         return l10n?.orderStatusRejectedProvider ?? 'مرفوض من المزود';
       case OrderStatus.rejectedByOwner:
@@ -191,11 +208,23 @@ class Order {
   }
 
   /// الطلب وصل لحالة نهائية: إتمام ناجح أو فشل (رفض/إلغاء).
+  /// «بانتظار تأكيد الإغلاق» ليس نهائياً — العميل لم يرد بعد.
   bool get isFinalized =>
       status == OrderStatus.completed ||
       status == OrderStatus.rejectedByProvider ||
       status == OrderStatus.rejectedByOwner ||
       status == OrderStatus.cancelled;
+
+  /// المزوّد أتمّ الخدمة والطلب ينتظر إقرار العميل (أو الإغلاق التلقائي بعد 24 ساعة).
+  bool get isAwaitingCompletion => status == OrderStatus.awaitingCompletion;
+
+  /// مرّ أكثر من ساعة منذ طلب المزوّد الإغلاق دون رد العميل — ينتقل الطلب
+  /// لعرض «الأرشيف» في التطبيق.
+  bool get isCompletionOverdue {
+    if (!isAwaitingCompletion || completionRequestedAt == null) return false;
+    return DateTime.now().difference(completionRequestedAt!) >
+        const Duration(hours: 1);
+  }
 
   /// الطلب أُرسل فعلياً لمزوّد محدد (provider_id مسجّل) — وليس بعد مسودة
   /// معلّقة قبل اختيار المزوّد في شاشة «اختيار المزوّد».
@@ -209,5 +238,6 @@ class Order {
       isSentToProvider &&
       (status == OrderStatus.pending ||
           status == OrderStatus.priced ||
-          status == OrderStatus.confirmed);
+          status == OrderStatus.confirmed ||
+          status == OrderStatus.awaitingCompletion);
 }

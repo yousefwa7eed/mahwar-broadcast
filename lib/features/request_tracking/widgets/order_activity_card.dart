@@ -152,6 +152,23 @@ class OrderActivityCard extends StatelessWidget {
           accent: true,
         ));
         break;
+      case OrderStatus.awaitingCompletion:
+        rows.add(_ActivityRowData(
+          l10n?.activityConfirmed ?? 'تم تأكيد العرض',
+          times['confirmed'],
+          accent: true,
+        ));
+        rows.add(_ActivityRowData(
+          l10n?.activityCompletionRequested ??
+              'أتمّ المزوّد الخدمة وطلب تأكيد الإغلاق',
+          times['completion_requested'],
+        ));
+        rows.add(_ActivityRowData(
+          l10n?.activityAwaitingClosure ?? 'بانتظار تأكيد الإغلاق',
+          null,
+          waiting: true,
+        ));
+        break;
       case OrderStatus.completed:
         rows.add(_ActivityRowData(
           l10n?.activityCompleted ?? 'تم إتمام الطلب',

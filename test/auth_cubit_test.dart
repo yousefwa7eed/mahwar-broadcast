@@ -45,6 +45,21 @@ void main() {
     expect(fake.attachedPhone, '01000000000');
   });
 
+  test('signIn: حدّ البحث بالرقم (TOO_MANY_LOOKUPS) لا يُعرض كخطأ شبكة', () async {
+    final fake = FakeAuthService()
+      ..resolveEmailError = const PostgrestException(
+        message: 'TOO_MANY_LOOKUPS',
+        code: 'P0001',
+      );
+    final cubit = AuthCubit(service: fake);
+
+    await cubit.signIn(identifier: '01012345678', password: 'x');
+
+    expect(cubit.state, const AuthError('TOO_MANY_LOOKUPS'));
+
+    await cubit.close();
+  });
+
   test('requestForgotPasswordOtp يمرر الرقم مباشرة للخدمة', () async {
     final fake = FakeAuthService()..confirmedPhones.add('01012345678');
     final cubit = AuthCubit(service: fake);

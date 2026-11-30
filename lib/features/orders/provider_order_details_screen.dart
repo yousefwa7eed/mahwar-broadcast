@@ -466,7 +466,8 @@ class _ProviderOrderDetailsScreenState
       );
     }
     if (order.status == OrderStatus.confirmed ||
-        order.status == OrderStatus.priced) {
+        order.status == OrderStatus.priced ||
+        order.status == OrderStatus.awaitingCompletion) {
       return SizedBox(
         height: 52,
         child: OutlinedButton(
@@ -532,6 +533,8 @@ class _ProviderOrderDetailsScreenState
       case OrderStatus.confirmed:
       case OrderStatus.completed:
         return AppColors.success;
+      case OrderStatus.awaitingCompletion:
+        return AppColors.warning;
       case OrderStatus.rejectedByProvider:
       case OrderStatus.rejectedByOwner:
       case OrderStatus.cancelled:

@@ -181,7 +181,12 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen>
     switch (tab) {
       case 1:
         return order.status == OrderStatus.pending ||
-            order.status == OrderStatus.priced;
+            order.status == OrderStatus.priced ||
+            (order.isAwaitingCompletion && !order.isCompletionOverdue);
+      // الأرشيف: طلب انتظار إغلاق مرّت عليه ساعة بلا رد العميل — ينتقل هنا
+      // من «النشطة» مع بقاء إجراء التأكيد/البلاغ متاحاً من بطاقته.
+      case 4:
+        return order.isAwaitingCompletion && order.isCompletionOverdue;
       case 2:
         return order.status == OrderStatus.completed;
       case 3:
@@ -518,6 +523,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen>
     final segments = <(String, int)>[
       (l10n?.allTab ?? 'الكل', 0),
       (l10n?.activeTab ?? 'النشطة', 1),
+      (l10n?.completionArchiveTab ?? 'الأرشيف', 4),
       (l10n?.completedTab ?? 'المكتملة', 2),
       (l10n?.cancelledTab ?? 'الملغاة', 3),
     ];

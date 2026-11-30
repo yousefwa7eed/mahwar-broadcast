@@ -16,19 +16,29 @@ import 'success_moment_overlay.dart';
 Future<bool?> showOrderReportSheet(
   BuildContext context, {
   required String orderId,
+  String? reportContext,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => OrderReportSheet(orderId: orderId),
+    builder: (_) =>
+        OrderReportSheet(orderId: orderId, reportContext: reportContext),
   );
 }
 
 class OrderReportSheet extends StatefulWidget {
   final String orderId;
 
-  const OrderReportSheet({super.key, required this.orderId});
+  /// تصنيف سياق البلاغ على الخادم: 'closure_stall' لشكوى «تعليق الإغلاق»
+  /// (المزوّد بعد ساعة بدون رد العميل). null = بلاغ عادي.
+  final String? reportContext;
+
+  const OrderReportSheet({
+    super.key,
+    required this.orderId,
+    this.reportContext,
+  });
 
   @override
   State<OrderReportSheet> createState() => _OrderReportSheetState();
@@ -75,6 +85,8 @@ class _OrderReportSheetState extends State<OrderReportSheet> {
           'p_order_id': widget.orderId,
           'p_category': _category,
           'p_body': body,
+          if (widget.reportContext != null)
+            'p_context': widget.reportContext,
         },
       );
       if (!mounted) return;

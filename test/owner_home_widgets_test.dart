@@ -63,6 +63,8 @@ String _statusWire(OrderStatus status) {
       return 'cancelled';
     case OrderStatus.pending:
       return 'pending';
+    case OrderStatus.awaitingCompletion:
+      return 'awaiting_completion';
   }
 }
 

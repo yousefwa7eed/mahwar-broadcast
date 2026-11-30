@@ -1150,6 +1150,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Approximate location, may not be precise';
 
   @override
+  String get locatingNow => 'Locating you…';
+
+  @override
+  String get preciseLocationOffHint =>
+      'Precise location is off in system settings — location will stay approximate until you enable it';
+
+  @override
+  String get openSettingsButton => 'Open settings';
+
+  @override
   String get refineLocation => 'Refine location';
 
   @override
@@ -1278,6 +1288,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTitleOrderCompleted => 'Order completed';
 
   @override
+  String get notificationTitleCompletionRequest => 'Confirm order closure';
+
+  @override
+  String get notificationTitleCompletionReminder =>
+      'Your order is still pending';
+
+  @override
   String get notificationTitleShiftStarted => 'Work hours started';
 
   @override
@@ -1352,6 +1369,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationBodyOrderCompleted =>
       'The order service was completed successfully';
+
+  @override
+  String get notificationBodyCompletionRequest =>
+      'The provider says the service is done. Confirm the closure, or report a problem — the order stays pending until you respond.';
+
+  @override
+  String get notificationBodyCompletionReminder =>
+      'Please confirm the closure of your order — you can\'t request a new service until it\'s closed.';
 
   @override
   String get notificationBodyShiftStarted =>
@@ -2227,6 +2252,129 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderStatusCompleted => 'Completed';
 
   @override
+  String get orderStatusAwaitingCompletion => 'Awaiting closure confirmation';
+
+  @override
+  String get orderAwaitingCompletionSub =>
+      'The provider finished the service — the order closes after the closure is confirmed.';
+
+  @override
+  String get rpcErrorOrderClosureRequired =>
+      'You have a pending order from the provider. Confirm its closure before requesting a new service.';
+
+  @override
+  String get rpcErrorOrderNotAwaiting =>
+      'This order is not awaiting closure — refresh the page.';
+
+  @override
+  String get rpcErrorComplaintTooEarly =>
+      'The closure-stall complaint is available one hour after the closure request.';
+
+  @override
+  String get rpcErrorInvalidReportContext =>
+      'Invalid report type for this case.';
+
+  @override
+  String get completionChoiceTitle => 'The provider says the service is done';
+
+  @override
+  String get completionChoiceBody =>
+      'The order closes after your response. Confirm the closure if the service was done, or report a problem — the report goes to the admin only.';
+
+  @override
+  String get completionChoiceGood => 'Completed satisfactorily';
+
+  @override
+  String get completionChoiceProblem => 'I have a problem';
+
+  @override
+  String get completionClosedToast => 'Order closed successfully';
+
+  @override
+  String get completionPendingBadge => 'Awaiting your response';
+
+  @override
+  String get completionPendingSectionTitle => 'Awaiting closure confirmation';
+
+  @override
+  String get completionArchiveTab => 'Archive';
+
+  @override
+  String get completionArchiveEmpty => 'No orders in the archive';
+
+  @override
+  String get closureComplaintTitle => 'Report the problem';
+
+  @override
+  String get closureComplaintSubtitle =>
+      'The order closes once the report is sent, and the report goes to the Mahwar admin only — the provider learns about it only after the admin confirms.';
+
+  @override
+  String get closureComplaintSubmit => 'Send report and close order';
+
+  @override
+  String get closureComplaintReceivedTitle => 'Order closed';
+
+  @override
+  String get closureComplaintReceivedBody =>
+      'We received your report and will review it calmly. Thanks for helping keep Mahwar\'s quality high.';
+
+  @override
+  String get orderClosureRequiredTitle => 'You have a pending order';
+
+  @override
+  String get orderClosureRequiredBody =>
+      'The provider finished a previous order and is waiting for your closure confirmation. You can\'t request a new service (or SOS) until you close it.';
+
+  @override
+  String get orderClosureRequiredOpen => 'Open the pending order';
+
+  @override
+  String get providerCompleteSheetTitle => 'Finished the service?';
+
+  @override
+  String get providerCompleteSheetBody =>
+      'The owner will get a closure confirmation request. The order closes when they respond — follow up with them, and the job counts for you after closure.';
+
+  @override
+  String get providerCompleteSheetConfirm =>
+      'Done — request owner confirmation';
+
+  @override
+  String get providerCompleteSheetReport =>
+      'Report a problem with the customer';
+
+  @override
+  String get providerCompletionRequestedToast =>
+      'Owner notified — the order awaits their closure confirmation';
+
+  @override
+  String get providerAwaitingClosureTitle => 'Awaiting owner confirmation';
+
+  @override
+  String get providerAwaitingClosureBody =>
+      'Closing is in the owner\'s hands — follow up so the job counts for you. If they don\'t respond within an hour you can file a complaint and the admin will act.';
+
+  @override
+  String get activityAwaitingClosure => 'Awaiting closure confirmation';
+
+  @override
+  String get activityCompletionRequested =>
+      'Provider finished the service and requested closure';
+
+  @override
+  String get waitingOwnerClosure =>
+      'The provider finished the service — needs your confirmation';
+
+  @override
+  String get waitingOwnerClosureHint =>
+      'Confirm the closure or report a problem from the order screen';
+
+  @override
+  String get providerStallComplaint =>
+      'Owner isn\'t responding — file a complaint';
+
+  @override
   String get noRatingsYet => 'No ratings yet';
 
   @override
@@ -2694,6 +2842,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authErrorNetwork =>
       'No internet connection. Check your connection and try again.';
+
+  @override
+  String get authErrorTooManyLookups =>
+      'Too many sign-in attempts for this number within an hour. Please wait a bit and try again.';
 
   @override
   String get authErrorSignOut => 'An error occurred while signing out.';
@@ -3582,7 +3734,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationTimeoutDelayed =>
-      'Could not locate you within 30 seconds, make sure GPS is available and try again';
+      'Could not determine your location. Tap the map to set it manually or try again';
 
   @override
   String get selectVehicleTitle => 'Select vehicle';
@@ -4135,8 +4287,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTitleSosRequest => 'Instant rescue call';
 
   @override
-  String get notificationBodySosRequest =>
-      'A nearby owner needs a tow truck now. Accept or decline immediately.';
+  String notificationBodySosRequest(String service) {
+    return 'A nearby owner needs $service now. Accept or decline immediately.';
+  }
 
   @override
   String get notificationTitleSosAccepted => 'A provider is on the way';
@@ -4174,7 +4327,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosConsentBody =>
-      'If you agree, the app will send your location and phone number to the nearest tow provider so they can call you and check on you. The app charges no fees — the price is agreed directly between you and the provider.';
+      'If you agree, the app will send your location and phone number to the nearest emergency provider matching your situation so they can call you and check on you. The app charges no fees — the price is agreed directly between you and the provider.';
 
   @override
   String get sosConsentAgree => 'Agree, find a provider';
@@ -4298,7 +4451,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosCancelKeep => 'Keep searching';
 
   @override
-  String get sosNoProvidersTitle => 'No tow provider available now';
+  String get sosNoProvidersTitle => 'No provider available now';
 
   @override
   String get sosNoProvidersBody =>
@@ -4558,7 +4711,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rpcErrorSosNoProviders =>
-      'No tow provider is available in your area right now. Try one of the suggested numbers.';
+      'No provider is available in your area right now. Try one of the suggested numbers.';
 
   @override
   String get rpcErrorSosOfferExpired =>

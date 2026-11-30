@@ -29,6 +29,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/navigate_to_customer_card.dart';
 import '../../../core/widgets/offline_view.dart';
 import '../../../core/widgets/order_report_sheet.dart';
+import '../../../core/widgets/success_moment_overlay.dart';
 import '../../../l10n/app_localizations.dart';
 import '../price_revision/price_revision_params.dart';
 import '../price_revision/widgets/owner_price_revision_card.dart';
@@ -37,6 +38,8 @@ import 'offer_rejection_params.dart';
 import 'provider_alert_prompt_store.dart';
 import 'provider_alert_service.dart';
 import 'provider_alert_status.dart';
+import 'widgets/closure_complaint_sheet.dart';
+import 'widgets/completion_closure_cards.dart';
 import 'widgets/order_activity_card.dart';
 import 'widgets/order_rejection_reason_card.dart';
 import 'widgets/order_status_indicator.dart';
@@ -904,6 +907,104 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
     }
   }
 
+  /// العميل يؤكد أن الخدمة تمّت → يُغلق الطلب (completed) ويظهر التقييم.
+  Future<void> _confirmCompletion() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _isActing = true);
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'owner_confirm_order_completion',
+          params: {'p_order_id': widget.orderId},
+        ),
+      );
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          widget.orderId,
+          OrderStatus.completed,
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _isActing = false);
+      AppMessenger.showToast(
+        context,
+        l10n?.completionClosedToast ?? 'تم إغلاق الطلب بنجاح',
+        background: AppColors.success,
+      );
+      unawaited(_loadOrder());
+      unawaited(_loadRatingState());
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isActing = false);
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
+        );
+      }
+    }
+  }
+
+  /// «عندي مشكلة»: شكوى إلزامية تُغلق الطلب أيضًا، وتصل لإدارة محور فقط —
+  /// المزوّد لا يعرف بمحتواها قبل مراجعة الإدارة.
+  Future<void> _openClosureComplaint() async {
+    final selection = await showClosureComplaintSheet(context);
+    if (selection == null || !mounted) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _isActing = true);
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'owner_confirm_order_completion',
+          params: {
+            'p_order_id': widget.orderId,
+            'p_category': selection.category,
+            'p_body': selection.body,
+          },
+        ),
+      );
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          widget.orderId,
+          OrderStatus.completed,
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _isActing = false);
+      unawaited(
+        SuccessMomentOverlay.show(
+          context,
+          title: l10n?.closureComplaintReceivedTitle ?? 'تم إغلاق الطلب',
+          body: l10n?.closureComplaintReceivedBody ??
+              'وصلنا بلاغك وهيتُراجع بهدوء. شكراً إنك ساعدتنا نحافظ على جودة محور.',
+          icon: Icons.mark_email_read_rounded,
+        ),
+      );
+      unawaited(_loadOrder());
+      unawaited(_loadRatingState());
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isActing = false);
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, AppLocalizations.of(context)),
+          background: AppColors.error,
+        );
+      }
+    }
+  }
+
+  /// شكوى المزوّد «تعليق إغلاق» بعد ساعة بلا رد — تُفتح بنفس ورقة البلاغ
+  /// بسياق خاص يراجعها الأدمن مع زر الإغلاق الإداري.
+  Future<void> _fileStallComplaint() async {
+    final sent = await showOrderReportSheet(
+      context,
+      orderId: widget.orderId,
+      reportContext: 'closure_stall',
+    );
+    if (sent == true && mounted) unawaited(_loadOrder());
+  }
+
   /// يسجّل سبب الرفض بعد نجاح الرفض نفسه. تحسين اختياري: فشل التسجيل
   /// (شبكة أو هجرة لم تُطبَّق بعد) لا يجوز أن يُظهر خطأً — الرفض وقع فعلًا.
   Future<void> _recordRejection(
@@ -1428,7 +1529,8 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
               ),
 
             // Confirmed - Show contact options
-            if (order.status == OrderStatus.confirmed &&
+            if ((order.status == OrderStatus.confirmed ||
+                    order.status == OrderStatus.awaitingCompletion) &&
                 order.offeredPrice != null)
               ProviderOfferCard(
                 providerName: _providerName ?? '',
@@ -1491,6 +1593,25 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 (order.providerId ?? '').isNotEmpty) ...[
               const SizedBox(height: 8),
               _buildProviderProfileButton(l10n),
+            ],
+
+            // إغلاق الطلب ثنائي الطرف: العميل هو من يُغلق بردّه، والمزوّد
+            // يتابعه ويقدّم شكوى «تعليق الإغلاق» بعد ساعة بلا رد.
+            if (order.status == OrderStatus.awaitingCompletion) ...[
+              const SizedBox(height: 12),
+              if (_isOwner(order))
+                OwnerCompletionChoiceCard(
+                  accent: accent,
+                  isActing: _isActing,
+                  onConfirm: _isActing ? null : _confirmCompletion,
+                  onProblem: _isActing ? null : _openClosureComplaint,
+                )
+              else
+                ProviderAwaitingClosureCard(
+                  order: order,
+                  isActing: _isActing,
+                  onStallComplaint: _isActing ? null : _fileStallComplaint,
+                ),
             ],
 
             // المزوّد وحده يحتاج التحرّك نحو العميل بعد تأكيد السعر — نقترح

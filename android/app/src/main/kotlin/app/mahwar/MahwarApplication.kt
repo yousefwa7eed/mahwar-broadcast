@@ -12,8 +12,11 @@ import android.os.Build
  * مغلق)، فلا حاجة لأي كود Dart قبل أول إشعار:
  *
  *  - CHANNEL_ID ("mahwar_alerts"): القناة العامة لكل الإشعارات.
- *  - SOS_CHANNEL_ID ("mahwar_sos"): نداء النجدة الفوري — أقصى أهمية واهتزاز
- *    متكرر ليعمل كالمنبّه حتى يستجيب المزوّد.
+ *  - SOS_CHANNEL_ID ("mahwar_sos_v2"): نداء النجدة الفوري — أقصى أهمية، نغمة
+ *    «منبّه» (USAGE_ALARM) واهتزاز متكرر ليعمل كالمنبّه حتى يستجيب المزوّد.
+ *    المعرّف v2 مقصود: القناة القديمة (mahwar_sos) أُنشئت على أجهزة
+ *    المستخدمين بنغمة إشعار افتراضية، وأندرويد لا يحدّث القناة بعد إنشائها
+ *    مهما تغيّر الكود — معرّف جديد يضمن قناة بصوت المنبّه من أول مرة.
  *  - NEW_ORDER_CHANNEL_ID ("mahwar_new_order"): طلب جديد للمزوّد. منبّه حقيقي:
  *    أقصى أهمية ونغمة «منبّه» (USAGE_ALARM) لا نغمة إشعار، فترنّ حتى لو خُفّضت
  *    قنوات الإشعارات العادية. التكرار يأتي من الخادم (إعادة دفع كل دقيقة حتى
@@ -32,6 +35,11 @@ class MahwarApplication : Application() {
             ).apply { enableVibration(true) }
             manager.createNotificationChannel(channel)
 
+            // نغمة «منبّه» من النظام نفسها (TYPE_ALARM) مع USAGE_ALARM، فتتجاوز
+            // خفض صوت الإشعارات وترنّ بمستوى المنبّه. بعض الأجهزة بلا نغمة
+            // منبّه افتراضية — null يعني نغمة القناة الافتراضية بدل صمت.
+            val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+
             val sosChannel = NotificationChannel(
                 SOS_CHANNEL_ID,
                 getString(R.string.sos_channel_name),
@@ -43,13 +51,20 @@ class MahwarApplication : Application() {
                 enableLights(true)
                 lockscreenVisibility =
                     android.app.Notification.VISIBILITY_PUBLIC
+                // نغمة المنبّه نفسها على قناة النجدة — نداء النجدة أهم من
+                // طلب عادي، فصوته لا يقل عن منبّه الطلب الجديد.
+                setSound(
+                    alarmSound,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(
+                            AudioAttributes.CONTENT_TYPE_SONIFICATION,
+                        )
+                        .build(),
+                )
             }
             manager.createNotificationChannel(sosChannel)
 
-            // نغمة «منبّه» من النظام نفسها (TYPE_ALARM) مع USAGE_ALARM، فتتجاوز
-            // خفض صوت الإشعارات وترنّ بمستوى المنبّه. بعض الأجهزة بلا نغمة
-            // منبّه افتراضية — null يعني نغمة القناة الافتراضية بدل صمت.
-            val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             val newOrderChannel = NotificationChannel(
                 NEW_ORDER_CHANNEL_ID,
                 getString(R.string.new_order_channel_name),
@@ -78,7 +93,7 @@ class MahwarApplication : Application() {
 
     companion object {
         const val CHANNEL_ID = "mahwar_alerts"
-        const val SOS_CHANNEL_ID = "mahwar_sos"
+        const val SOS_CHANNEL_ID = "mahwar_sos_v2"
         const val NEW_ORDER_CHANNEL_ID = "mahwar_new_order"
     }
 }

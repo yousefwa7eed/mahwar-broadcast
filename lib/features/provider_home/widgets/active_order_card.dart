@@ -39,6 +39,10 @@ class ActiveOrderCard extends StatelessWidget {
   final VoidCallback? onComplete;
   final VoidCallback? onLocationTap;
 
+  /// مضى أكثر من ساعة على إرسال طلب الإغلاق دون رد العميل — يظهر خيار الشكوى.
+  final bool completionOverdue;
+  final VoidCallback? onStallComplaint;
+
   /// سجل تعديل السعر لهذا الطلب إن وُجد (مراجعة واحدة لكل طلب).
   final PriceRevision? revision;
   final VoidCallback? onRequestPriceChange;
@@ -68,6 +72,8 @@ class ActiveOrderCard extends StatelessWidget {
     this.createdAt,
     this.onComplete,
     this.onLocationTap,
+    this.completionOverdue = false,
+    this.onStallComplaint,
     this.revision,
     this.onRequestPriceChange,
     this.onRevisionDecision,
@@ -88,6 +94,8 @@ class ActiveOrderCard extends StatelessWidget {
       case OrderStatus.confirmed:
       case OrderStatus.completed:
         return AppColors.success;
+      case OrderStatus.awaitingCompletion:
+        return AppColors.warning;
       case OrderStatus.rejectedByProvider:
       case OrderStatus.rejectedByOwner:
       case OrderStatus.cancelled:
@@ -509,6 +517,45 @@ class ActiveOrderCard extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
+                ),
+              ),
+            ],
+          ],
+        );
+      case OrderStatus.awaitingCompletion:
+        // الإغلاق ثنائي الطرف: المزوّد أتمّ، والطلب بيد العميل. الإغلاق في
+        // مصلحة المزوّد (بتتحسب له)، فالسطر يدفعه يتابع بنفسه؛ وبعد ساعة
+        // صمت يظهر خيار الشكوى للإدارة.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _revisionNotice(
+              icon: Icons.hourglass_top_rounded,
+              color: AppColors.warning,
+              text: l10n?.providerAwaitingClosureBody ??
+                  'الطلب قفلته في إيد العميل. تابعه لحد ما يأكّد الإغلاق — بعد الإغلاق العملية بتتحسب لك.',
+            ),
+            if (completionOverdue && onStallComplaint != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: onStallComplaint,
+                icon: const Icon(Icons.flag_outlined, size: 18),
+                label: Text(
+                  l10n?.providerStallComplaint ??
+                      'العميل مش بيرد — قدّم شكوى',
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  side: const BorderSide(color: AppColors.error),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
             ],

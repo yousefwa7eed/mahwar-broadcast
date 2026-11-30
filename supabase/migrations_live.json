@@ -1,8 +1,8 @@
 {
   "source": "supabase_migrations.schema_migrations (project trgesfzojaoirutkkfcs)",
-  "generated_at": "2026-11-26",
-  "checksum": "7db4bd9741522a1f37776ff0afbec0f4",
-  "count": 174,
+  "generated_at": "2026-11-30",
+  "checksum": "07b4ee42c3fca34ab7da0343b2e87b0c",
+  "count": 178,
   "migrations": [
     { "version": "20260819000000", "name": "fix_profiles_and_uniqueness" },
     { "version": "20260819000001", "name": "cleanup_user_data" },
@@ -177,6 +177,10 @@
     { "version": "20261124191941", "name": "new_order_alarm_earlier_repush" },
     { "version": "20261125005312", "name": "device_bound_orders_and_new_device_login" },
     { "version": "20261125012909", "name": "fix_owner_reassign_device_key" },
-    { "version": "20261125040107", "name": "device_login_location_and_session_revocation" }
+    { "version": "20261125040107", "name": "device_login_location_and_session_revocation" },
+    { "version": "20261130044448", "name": "play_reviewer_demo_account_and_order_loop" },
+    { "version": "20261130114500", "name": "sos_all_services_emergency_dispatch" },
+    { "version": "20261130152500", "name": "add_awaiting_completion_order_status" },
+    { "version": "20261130152600", "name": "order_completion_two_party_close" }
   ]
 }

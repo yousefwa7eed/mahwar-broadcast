@@ -213,14 +213,20 @@ class SosApi {
 
   final SupabaseClient _client;
 
-  /// ما سيراه العميل قبل الإنشاء. لا يُنشئ أي صف.
+  /// ما سيراه العميل قبل الإنشاء. لا يُنشئ أي صف. [serviceTypeId] يوجّه
+  /// التوزيع لمزوّدي تلك الخدمة (ونش افتراضيًا) — انظر `sos_params.dart`.
   Future<SosPreview> preview({
     required double latitude,
     required double longitude,
+    String? serviceTypeId,
   }) async {
     final response = await _client.rpc(
       'sos_preview',
-      params: buildSosPreviewParams(latitude: latitude, longitude: longitude),
+      params: buildSosPreviewParams(
+        latitude: latitude,
+        longitude: longitude,
+        serviceTypeId: serviceTypeId,
+      ),
     );
     return SosPreview.fromJson(Map<String, dynamic>.from(response as Map));
   }
@@ -232,6 +238,7 @@ class SosApi {
     String? problem,
     String? addressText,
     String? vehicleId,
+    String? serviceTypeId,
   }) async {
     final response = await _client.rpc(
       'request_sos',
@@ -241,6 +248,7 @@ class SosApi {
         problem: problem,
         addressText: addressText,
         vehicleId: vehicleId,
+        serviceTypeId: serviceTypeId,
       ),
     );
     return SosStatusSnapshot.fromJson(

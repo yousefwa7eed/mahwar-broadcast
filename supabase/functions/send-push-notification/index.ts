@@ -365,7 +365,10 @@ Deno.serve(async (req: Request) => {
     (role === "provider" && notif.type === "new_order");
   const channelId =
     notif.type === "sos_request"
-      ? "mahwar_sos"
+      ? // mahwar_sos_v2 وليس mahwar_sos: القناة القديمة أُنشئت على أجهزة
+        // المستخدمين بنغمة افتراضية وأندرويد لا يحدّثها — المعرّف الجديد يجبر
+        // إنشاء قناة بصوت المنبّه (راجع MahwarApplication.kt).
+        "mahwar_sos_v2"
       : isAlarmPush
         ? "mahwar_new_order"
         : "mahwar_alerts";
@@ -400,8 +403,10 @@ Deno.serve(async (req: Request) => {
     // منبّه عمره دقائق لا أسابيع: لو ظل الجهاز بلا اتصال فلن يرنّ منبّه
     // «طلب جديد» لطلب انتهى/انتهت مهلته عند أول عودة للشبكة.
     // FCM HTTP v1 لا يقبل ttl في جذر message (يرفض الطلب كله 400) — مكانه
-    // android.ttl كثوانٍ نصية، ولـ iOS apns-expiration في الهيدرز.
-    (base.android as Record<string, unknown>).ttl = "300";
+    // android.ttl. صيغته protobuf Duration: نص ينتهي بـ "s" ("300s") — بلا
+    // اللاحقة يرفض FCM الرسالة كلها (400 INVALID_ARGUMENT) فلا يصل المنبّه
+    // إطلاقاً؛ لاحظناه لأن الإشعارات العادية (بلا ttl) كانت تصل والمنبّهات لا.
+    (base.android as Record<string, unknown>).ttl = "300s";
     // iOS: الصوت يُشغّل مع كل إعادة إرسال (تطبيق مغلق/خلفية)، والأولوية 10
     // تسلّمه فورًا. لا نستخدم time-sensitive: تحتاج entitlement غير موجود.
     base.apns = {

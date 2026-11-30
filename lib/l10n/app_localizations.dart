@@ -2228,6 +2228,24 @@ abstract class AppLocalizations {
   /// **'الموقع تقريبي، قد لا يكون دقيقاً'**
   String get approximateLocationWarning;
 
+  /// No description provided for @locatingNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري تحديد موقعك…'**
+  String get locatingNow;
+
+  /// No description provided for @preciseLocationOffHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع الدقيق متوقف من إعدادات النظام — التحديد سيبقى تقريبياً حتى تفعّله'**
+  String get preciseLocationOffHint;
+
+  /// No description provided for @openSettingsButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح الإعدادات'**
+  String get openSettingsButton;
+
   /// No description provided for @refineLocation.
   ///
   /// In ar, this message translates to:
@@ -2450,6 +2468,18 @@ abstract class AppLocalizations {
   /// **'تم إتمام الطلب'**
   String get notificationTitleOrderCompleted;
 
+  /// No description provided for @notificationTitleCompletionRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكّد إغلاق الطلب'**
+  String get notificationTitleCompletionRequest;
+
+  /// No description provided for @notificationTitleCompletionReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك لسه معلّق'**
+  String get notificationTitleCompletionReminder;
+
   /// No description provided for @notificationTitleShiftStarted.
   ///
   /// In ar, this message translates to:
@@ -2566,6 +2596,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم إتمام خدمة الطلب بنجاح'**
   String get notificationBodyOrderCompleted;
+
+  /// No description provided for @notificationBodyCompletionRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد أكّد إنه خلّص الخدمة. أكّد الإغلاق، أو بلّغ لو فيه مشكلة — الطلب معلّق لحد ردّك.'**
+  String get notificationBodyCompletionRequest;
+
+  /// No description provided for @notificationBodyCompletionReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'من فضلك أكّد إغلاق طلبك — مش هتقدر تطلب خدمة جديدة غير لما يتقفل.'**
+  String get notificationBodyCompletionReminder;
 
   /// No description provided for @notificationBodyShiftStarted.
   ///
@@ -4101,6 +4143,216 @@ abstract class AppLocalizations {
   /// **'مكتمل'**
   String get orderStatusCompleted;
 
+  /// No description provided for @orderStatusAwaitingCompletion.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار تأكيد الإغلاق'**
+  String get orderStatusAwaitingCompletion;
+
+  /// No description provided for @orderAwaitingCompletionSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد أتمّ الخدمة — الطلب بيتقفل بعد تأكيد الإغلاق.'**
+  String get orderAwaitingCompletionSub;
+
+  /// No description provided for @rpcErrorOrderClosureRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك طلب معلّق من المزوّد ولازم تأكّد إغلاقه قبل ما تطلب خدمة جديدة.'**
+  String get rpcErrorOrderClosureRequired;
+
+  /// No description provided for @rpcErrorOrderNotAwaiting.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الطلب مش في حالة انتظار إغلاق — حدّث الصفحة.'**
+  String get rpcErrorOrderNotAwaiting;
+
+  /// No description provided for @rpcErrorComplaintTooEarly.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقدر تقدّم شكوى «تعليق الإغلاق» بعد ساعة من طلب الإغلاق.'**
+  String get rpcErrorComplaintTooEarly;
+
+  /// No description provided for @rpcErrorInvalidReportContext.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع البلاغ غير صالح لهذه الحالة.'**
+  String get rpcErrorInvalidReportContext;
+
+  /// No description provided for @completionChoiceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد أكّد إنه خلّص الخدمة'**
+  String get completionChoiceTitle;
+
+  /// No description provided for @completionChoiceBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلب هيتقفل بعد ردّك. أكّد الإغلاق لو الخدمة تمّت، أو بلّغ لو فيه مشكلة — البلاغ يوصل للإدارة بس.'**
+  String get completionChoiceBody;
+
+  /// No description provided for @completionChoiceGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمّت بشكل مرضي'**
+  String get completionChoiceGood;
+
+  /// No description provided for @completionChoiceProblem.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندي مشكلة'**
+  String get completionChoiceProblem;
+
+  /// No description provided for @completionClosedToast.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إغلاق الطلب بنجاح'**
+  String get completionClosedToast;
+
+  /// No description provided for @completionPendingBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار ردّك'**
+  String get completionPendingBadge;
+
+  /// No description provided for @completionPendingSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار تأكيد الإغلاق'**
+  String get completionPendingSectionTitle;
+
+  /// No description provided for @completionArchiveTab.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأرشيف'**
+  String get completionArchiveTab;
+
+  /// No description provided for @completionArchiveEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش طلبات في الأرشيف'**
+  String get completionArchiveEmpty;
+
+  /// No description provided for @closureComplaintTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلّغ عن المشكلة'**
+  String get closureComplaintTitle;
+
+  /// No description provided for @closureComplaintSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلب هيتقفل بعد إرسال البلاغ، والبلاغ يوصل لإدارة محور فقط — المزوّد مش هيعرف بيه غير لما الإدارة تتأكد.'**
+  String get closureComplaintSubtitle;
+
+  /// No description provided for @closureComplaintSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال البلاغ وإغلاق الطلب'**
+  String get closureComplaintSubmit;
+
+  /// No description provided for @closureComplaintReceivedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إغلاق الطلب'**
+  String get closureComplaintReceivedTitle;
+
+  /// No description provided for @closureComplaintReceivedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا بلاغك وهيتُراجع بهدوء. شكراً إنك ساعدتنا نحافظ على جودة محور.'**
+  String get closureComplaintReceivedBody;
+
+  /// No description provided for @orderClosureRequiredTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيه طلب لسه معلّق'**
+  String get orderClosureRequiredTitle;
+
+  /// No description provided for @orderClosureRequiredBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد أتمّ خدمة طلب سابق ومستني تأكيدك للإغلاق. مش هتقدر تطلب خدمة جديدة (ولا نجدة) قبل ما تقفله.'**
+  String get orderClosureRequiredBody;
+
+  /// No description provided for @orderClosureRequiredOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الطلب المعلّق'**
+  String get orderClosureRequiredOpen;
+
+  /// No description provided for @providerCompleteSheetTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتممت الخدمة؟'**
+  String get providerCompleteSheetTitle;
+
+  /// No description provided for @providerCompleteSheetBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيتبعت للعميل طلب تأكيد الإغلاق. الطلب بيتقفل بردّه — تابعه لحد ما يأكّد، والعملية بتتحسبلك بعد الإغلاق.'**
+  String get providerCompleteSheetBody;
+
+  /// No description provided for @providerCompleteSheetConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتممت — اطلب تأكيد العميل'**
+  String get providerCompleteSheetConfirm;
+
+  /// No description provided for @providerCompleteSheetReport.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإبلاغ عن مشكلة في العميل'**
+  String get providerCompleteSheetReport;
+
+  /// No description provided for @providerCompletionRequestedToast.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إبلاغ العميل — الطلب بانتظار تأكيده للإغلاق'**
+  String get providerCompletionRequestedToast;
+
+  /// No description provided for @providerAwaitingClosureTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار تأكيد العميل'**
+  String get providerAwaitingClosureTitle;
+
+  /// No description provided for @providerAwaitingClosureBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإغلاق في إيد العميل — تابعه عشان العملية تتحسبلك. لو ماردّش بعد ساعة تقدر تقدّم شكوى والإدارة بتتصرف.'**
+  String get providerAwaitingClosureBody;
+
+  /// No description provided for @activityAwaitingClosure.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار تأكيد الإغلاق'**
+  String get activityAwaitingClosure;
+
+  /// No description provided for @activityCompletionRequested.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتمّ المزوّد الخدمة وطلب تأكيد الإغلاق'**
+  String get activityCompletionRequested;
+
+  /// No description provided for @waitingOwnerClosure.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزوّد أتمّ الخدمة — محتاج تأكيدك'**
+  String get waitingOwnerClosure;
+
+  /// No description provided for @waitingOwnerClosureHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكّد الإغلاق أو بلّغ عن مشكلة من شاشة الطلب'**
+  String get waitingOwnerClosureHint;
+
+  /// No description provided for @providerStallComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'العميل مش بيرد — قدّم شكوى'**
+  String get providerStallComplaint;
+
   /// No description provided for @noRatingsYet.
   ///
   /// In ar, this message translates to:
@@ -4878,6 +5130,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا يوجد اتصال بالإنترنت، تحقق من اتصالك وحاول مجددًا'**
   String get authErrorNetwork;
+
+  /// No description provided for @authErrorTooManyLookups.
+  ///
+  /// In ar, this message translates to:
+  /// **'محاولات دخول كثيرة على نفس الرقم خلال ساعة. استنى شوية وجرب تاني.'**
+  String get authErrorTooManyLookups;
 
   /// No description provided for @authErrorSignOut.
   ///
@@ -6412,7 +6670,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationTimeoutDelayed.
   ///
   /// In ar, this message translates to:
-  /// **'تعذّر تحديد موقعك خلال 30 ثانية، تأكد من توافر GPS ثم أعد المحاولة'**
+  /// **'تعذّر تحديد موقعك. اضغط على الخريطة لتحديد الموضع يدوياً أو أعد المحاولة'**
   String get locationTimeoutDelayed;
 
   /// No description provided for @selectVehicleTitle.
@@ -7384,8 +7642,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationBodySosRequest.
   ///
   /// In ar, this message translates to:
-  /// **'عميل قريب يحتاج ونش الآن. اقبل أو ارفض فوراً.'**
-  String get notificationBodySosRequest;
+  /// **'عميل قريب يحتاج {service} الآن. اقبل أو ارفض فوراً.'**
+  String notificationBodySosRequest(String service);
 
   /// No description provided for @notificationTitleSosAccepted.
   ///
@@ -7450,7 +7708,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosConsentBody.
   ///
   /// In ar, this message translates to:
-  /// **'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد ونش، ليتصل بك ويتأكد من حالتك. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.'**
+  /// **'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد طوارئ مناسب لحالتك، ليتصل بك ويتأكد منها. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.'**
   String get sosConsentBody;
 
   /// No description provided for @sosConsentAgree.
@@ -7660,7 +7918,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosNoProvidersTitle.
   ///
   /// In ar, this message translates to:
-  /// **'لا يوجد مزوّد ونش متاح الآن'**
+  /// **'لا يوجد مزوّد متاح الآن'**
   String get sosNoProvidersTitle;
 
   /// No description provided for @sosNoProvidersBody.
@@ -8122,7 +8380,7 @@ abstract class AppLocalizations {
   /// No description provided for @rpcErrorSosNoProviders.
   ///
   /// In ar, this message translates to:
-  /// **'لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.'**
+  /// **'لا يوجد مزوّد متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.'**
   String get rpcErrorSosNoProviders;
 
   /// No description provided for @rpcErrorSosOfferExpired.

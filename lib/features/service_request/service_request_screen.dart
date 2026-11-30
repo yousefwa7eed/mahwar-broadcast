@@ -575,17 +575,26 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
     try {
       final rows = await _client
           .from('orders')
-          .select('id, vehicle_id, is_sos')
+          .select('id, vehicle_id, is_sos, status')
           .eq('car_owner_id', userId)
-          .inFilter('status', ActiveOrderRow.activeStatuses);
+          .inFilter('status', [
+            ...ActiveOrderRow.activeStatuses,
+            'awaiting_completion',
+          ]);
       final active = rows
           .whereType<Map<String, dynamic>>()
           .map(ActiveOrderRow.fromJson)
           .toList(growable: false);
       final vehicleId = _selectedVehicle!.vehicle.id;
+      final block = evaluateNewRequest(
+        activeOrders: active,
+        vehicleId: vehicleId,
+      );
       return (
-        block: evaluateNewRequest(activeOrders: active, vehicleId: vehicleId),
-        order: activeOrderForVehicle(active, vehicleId),
+        block: block,
+        order: block == NewRequestBlock.closureRequired
+            ? closureRequiredOrder(active)
+            : activeOrderForVehicle(active, vehicleId),
       );
     } catch (e) {
       debugPrint('active orders guard failed: $e');
@@ -600,12 +609,15 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
     final l10n = AppLocalizations.of(context);
     final isArabic = l10n?.localeName.startsWith('ar') ?? true;
     final sameVehicle = block == NewRequestBlock.sameVehicle;
+    final closureRequired = block == NewRequestBlock.closureRequired;
 
     final follow = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
-          sameVehicle
+          closureRequired
+              ? (l10n?.orderClosureRequiredTitle ?? 'فيه طلب لسه معلّق')
+              : sameVehicle
               ? (l10n?.activeOrderSameVehicleTitle ??
                   (isArabic
                       ? 'العربية دي عليها طلب نشط'
@@ -616,7 +628,10 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
                       : 'Active order limit reached')),
         ),
         content: Text(
-          sameVehicle
+          closureRequired
+              ? (l10n?.orderClosureRequiredBody ??
+                  'المزوّد أتمّ خدمة طلب سابق ومستني تأكيدك للإغلاق. مش هتقدر تطلب خدمة جديدة (ولا نجدة) قبل ما تقفله.')
+              : sameVehicle
               ? (l10n?.activeOrderSameVehicleBody ??
                   (isArabic
                       ? 'ما ينفعش يتبعت لنفس العربية طلبين في نفس الوقت — تابع الطلب الشغّال لحد ما يخلص.'
@@ -627,16 +642,19 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
                       : 'You already have two active orders — follow one before sending a new request.')),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n?.activeOrderOk ?? (isArabic ? 'تمام' : 'OK')),
-          ),
+          if (!closureRequired)
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n?.activeOrderOk ?? (isArabic ? 'تمام' : 'OK')),
+            ),
           if (order != null)
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(
-                l10n?.activeOrderBusyFollow ??
-                    (isArabic ? 'متابعة الطلب' : 'Follow order'),
+                closureRequired
+                    ? (l10n?.orderClosureRequiredOpen ?? 'افتح الطلب المعلّق')
+                    : (l10n?.activeOrderBusyFollow ??
+                        (isArabic ? 'متابعة الطلب' : 'Follow order')),
               ),
             ),
         ],

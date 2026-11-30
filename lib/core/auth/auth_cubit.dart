@@ -494,6 +494,11 @@ class AuthCubit extends Cubit<AuthState> {
       } on AuthException catch (e) {
         emit(AuthError(e.message));
         return;
+      } on PostgrestException catch (e) {
+        // أخطاء دوال Postgres (مثل TOO_MANY_LOOKUPS من حدّ البحث بالرقم)
+        // ليست انقطاع شبكة — نمرّر رسالة الخادم لتُترجم بدقة.
+        emit(AuthError(e.message));
+        return;
       } on Exception {
         emit(AuthError('NETWORK_ERROR'));
         return;

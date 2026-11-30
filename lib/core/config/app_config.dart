@@ -33,4 +33,10 @@ class AppConfig {
   ///   (المحاكي / اختبارات الـ integration):
   ///   `flutter run --dart-define=OTP_DBG_BYPASS=true`
   static const bool otpBypass = kDebugMode && bool.fromEnvironment('OTP_DBG_BYPASS');
+
+  /// رقم حساب مراجع Google Play: رقم وهمي لا يستقبل SMS، فلو فُرضت عليه
+  /// بوابة النسخة أو أرسل له رمز دخول لتعذّر عليه الدخول نهائيًا. يُستثنى في
+  /// العميل فقط؛ الحارس الخادمي (`phone_confirmed_at` عبر
+  /// `get_my_phone_verified`) يبقى هو الفيصل.
+  static const String reviewDemoPhone = '01000000001';
 }

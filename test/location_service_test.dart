@@ -73,6 +73,26 @@ void main() {
     });
   });
 
+  group('LocationService.isClearlyWorseAccuracy', () {
+    test('accepts an improvement regardless of magnitude', () {
+      expect(LocationService.isClearlyWorseAccuracy(200, 40), isFalse);
+      expect(LocationService.isClearlyWorseAccuracy(30, 30), isFalse);
+    });
+
+    test('rejects a fix that is both 50%+ worse and 20m+ worse', () {
+      expect(LocationService.isClearlyWorseAccuracy(30, 60), isTrue);
+      expect(LocationService.isClearlyWorseAccuracy(40, 90), isTrue);
+    });
+
+    test('tolerates moderate noise (50% worse but only 15m)', () {
+      expect(LocationService.isClearlyWorseAccuracy(30, 45), isFalse);
+    });
+
+    test('tolerates a 20m+ loss on very coarse fixes (under 50%)', () {
+      expect(LocationService.isClearlyWorseAccuracy(500, 550), isFalse);
+    });
+  });
+
   // العنوان المعروض للمستخدم لازم يكون أسماء مفهومة — لا إحداثيات ولا أكواد.
   group('LocationService.composeAddress', () {
     test('يبني عنواناً بأسماء عربية بترتيب من الأقرب للأبعد', () {

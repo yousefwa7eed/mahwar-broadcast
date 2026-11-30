@@ -139,8 +139,9 @@ Future<String?> phoneVerificationRedirect(
 /// تنزيله، فتُفرض إعادة تحقق برمز SMS على رقم الحساب قبل أي مسار محمي — ولو
 /// أُنشئت الجلسة بكلمة المرور.
 ///
-/// الاستثناء الوحيد المسموح: تسجيل خروج ثم دخول على نفس النسخة، لأن العلامة
-/// باقية في التخزين المحلي. الجلسة الناجية من تحديث التطبيق (لا حذف) تُسجّل
+/// الاستثناءان المسموحان: تسجيل خروج ثم دخول على نفس النسخة، لأن العلامة
+/// باقية في التخزين المحلي؛ ورقم حساب مراجع Google Play ([AppConfig.reviewDemoPhone])
+/// لأنه وهمي لا يستقبل SMS. الجلسة الناجية من تحديث التطبيق (لا حذف) تُسجّل
 /// العلامة في شاشة الإقلاع، فلا يُفرض الرمز على من كان داخل التطبيق.
 ///
 /// الفشل في قراءة التخزين يفتح البوابة (fail-open) — انظر [InstallLoginStore].
@@ -156,6 +157,7 @@ Future<String?> installVerificationRedirect(
   // الرقم من الجلسة الموثّقة (auth.users.phone) لا من profiles — مصدر واحد.
   final localPhone = PhoneUtils.normalize(cubit.currentUserPhone ?? '');
   if (!PhoneUtils.isValidEgyptianMobile(localPhone)) return null;
+  if (localPhone == AppConfig.reviewDemoPhone) return null;
   if (await InstallLoginStore.instance.isVerified(localPhone)) return null;
 
   final rawTarget = state.uri.hasScheme ? '' : state.uri.toString();
