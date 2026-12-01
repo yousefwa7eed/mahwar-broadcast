@@ -1,8 +1,8 @@
 {
   "source": "supabase_migrations.schema_migrations (project trgesfzojaoirutkkfcs)",
   "generated_at": "2026-12-01",
-  "checksum": "194b49b6074d98957711a391fd9a7c06",
-  "count": 185,
+  "checksum": "1ccf9adf05b39e5c40a6cee08366e24e",
+  "count": 186,
   "migrations": [
     {
       "version": "20260819000000",
@@ -743,6 +743,10 @@
     {
       "version": "20261201173552",
       "name": "capacity_system_core_tables_snapshots_and_admin_rpc"
+    },
+    {
+      "version": "20261201184229",
+      "name": "capacity_phase6_sms_escalation_and_self_heal"
     }
   ]
 }
