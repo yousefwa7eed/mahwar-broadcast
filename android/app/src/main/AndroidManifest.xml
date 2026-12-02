@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
@@ -6,12 +7,22 @@
          من نوع location يعلنها geolocator في مانيفست المكتبة. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <!-- منبّه الطلب الجديد: خدمة أمامية من نوع mediaPlayback تُشغّل الصفارة
+         في حلقة على مسار المنبّه حتى يردّ المزوّد. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- منبّه صمت المزوّد: إشعار محلي مجدول بدقة 7 دقائق. أندرويد 14 يطلبه
          من المستخدم عند أول حاجة (OrderAlarmService)، وإن رُفض نجدول نسخة
          غير دقيقة بدل فقدان المنبّه. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- منبّه الطلب الجديد كامل الشاشة: يُفتح على شاشة القفل مثل منبّه حقيقي.
+         أندرويد 14+ قد يسحبها لغير تطبيقات المنبّه/المكالمات، فنطلبها من
+         المستخدم عند أول شرح (incoming_alarm_intro) ونسقط بأمان لإشعار عادي
+         إن بقيت مرفوضة. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- لا نطلب صلاحيات قراءة الوسائط: image_picker يستخدم منتقي الصور
          النظامي (Photo Picker) الذي لا يحتاج صلاحية، وطلبها كان يفتح على
@@ -71,6 +82,28 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/notification_accent" />
+
+        <!-- استبدال مستقبِل FlutterFire الافتراضي بمستقبلنا: نفس الفئة الأم
+             (فلن يتغيّر سلوك onMessage/معالج الخلفية) لكن نُشغّل المنبّه
+             الأصلي أولاً قبل أي Dart. إزالة الافتراضي ضرورية وإلا وَصل البثّ
+             إلى مستقبلين ووُلد isolate خلفي مرتين لكل دفعة. -->
+        <receiver
+            android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name=".MahwarMessagingReceiver"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- خدمة المنبّه: تبقى حيّة بالصوت والاهتزاز حتى الردّ أو الانتهاء. -->
+        <service
+            android:name=".NewOrderAlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- مستقبلا flutter_local_notifications: الأول يعرض الإشعار المجدول
              وقت حلوله، والثاني يعيد جدولته بعد تحديث التطبيق (لا نحتاج

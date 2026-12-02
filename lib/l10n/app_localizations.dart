@@ -197,7 +197,7 @@ abstract class AppLocalizations {
   /// No description provided for @fullName.
   ///
   /// In ar, this message translates to:
-  /// **'الاسم رباعي'**
+  /// **'الاسم الرباعي'**
   String get fullName;
 
   /// No description provided for @phoneNumber.
@@ -419,13 +419,13 @@ abstract class AppLocalizations {
   /// No description provided for @signupFullNameLabel.
   ///
   /// In ar, this message translates to:
-  /// **'الاسم رباعي (إجباري)'**
+  /// **'الاسم الرباعي (إجباري)'**
   String get signupFullNameLabel;
 
   /// No description provided for @signupFullNameRequired.
   ///
   /// In ar, this message translates to:
-  /// **'يرجى إدخال الاسم رباعي'**
+  /// **'يرجى إدخال الاسم الرباعي'**
   String get signupFullNameRequired;
 
   /// No description provided for @signupPhoneLabel.
@@ -527,7 +527,7 @@ abstract class AppLocalizations {
   /// No description provided for @providerFullNameRequired.
   ///
   /// In ar, this message translates to:
-  /// **'يرجى إدخال الاسم رباعي'**
+  /// **'يرجى إدخال الاسم الرباعي'**
   String get providerFullNameRequired;
 
   /// No description provided for @providerNameAtLeast3.
@@ -1001,7 +1001,7 @@ abstract class AppLocalizations {
   /// No description provided for @nearestProviders.
   ///
   /// In ar, this message translates to:
-  /// **'أقرب المذودين المتاحين'**
+  /// **'أقرب المزوّدين المتاحين'**
   String get nearestProviders;
 
   /// No description provided for @km.
@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderStatusPending.
   ///
   /// In ar, this message translates to:
-  /// **'قيد الإرسال للمذود'**
+  /// **'قيد الإرسال للمزوّد'**
   String get orderStatusPending;
 
   /// No description provided for @orderStatusPriced.
@@ -1031,7 +1031,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderStatusRejectedProvider.
   ///
   /// In ar, this message translates to:
-  /// **'تم رفض الطلب من المذود'**
+  /// **'تم رفض الطلب من المزود'**
   String get orderStatusRejectedProvider;
 
   /// No description provided for @orderStatusRejectedOwner.
@@ -1358,11 +1358,23 @@ abstract class AppLocalizations {
   /// **'الخطوة 1 من 2'**
   String get createOrderStepLabel;
 
+  /// No description provided for @createOrderPageLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب جديد'**
+  String get createOrderPageLabel;
+
   /// No description provided for @chooseProviderStepLabel.
   ///
   /// In ar, this message translates to:
   /// **'الخطوة 2 من 2'**
   String get chooseProviderStepLabel;
+
+  /// No description provided for @chooseProviderPageLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختيار المزود'**
+  String get chooseProviderPageLabel;
 
   /// No description provided for @createOrderHeaderSubtitle.
   ///
@@ -1823,7 +1835,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelledShortLabel.
   ///
   /// In ar, this message translates to:
-  /// **'ملغي'**
+  /// **'ملغى'**
   String get cancelledShortLabel;
 
   /// No description provided for @min.
@@ -3024,7 +3036,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepAssigned.
   ///
   /// In ar, this message translates to:
-  /// **'الاسناد'**
+  /// **'الإسناد'**
   String get stepAssigned;
 
   /// No description provided for @stepPriceOffer.
@@ -4179,6 +4191,96 @@ abstract class AppLocalizations {
   /// **'نوع البلاغ غير صالح لهذه الحالة.'**
   String get rpcErrorInvalidReportContext;
 
+  /// No description provided for @rpcErrorNoProvider.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد مزوّد مرتبط بهذا الطلب حالياً — حدّث الصفحة وحاول مرة أخرى.'**
+  String get rpcErrorNoProvider;
+
+  /// No description provided for @rpcErrorInvalidReportCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصنيف البلاغ غير صحيح. اختر تصنيفاً من القائمة.'**
+  String get rpcErrorInvalidReportCategory;
+
+  /// No description provided for @rpcErrorInvalidReportReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب البلاغ غير صحيح. اختر سبباً من القائمة.'**
+  String get rpcErrorInvalidReportReason;
+
+  /// No description provided for @rpcErrorReportBodyTooLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل البلاغ طويلة جداً. اختصرها وحاول مرة أخرى.'**
+  String get rpcErrorReportBodyTooLong;
+
+  /// No description provided for @rpcErrorNoCounterparty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد مزوّد مرتبط بهذا الطلب بعد.'**
+  String get rpcErrorNoCounterparty;
+
+  /// No description provided for @rpcErrorTooManyIds.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الحسابات المطلوبة كبير جداً.'**
+  String get rpcErrorTooManyIds;
+
+  /// No description provided for @rpcErrorInvalidAccuracy.
+  ///
+  /// In ar, this message translates to:
+  /// **'قراءة الموقع غير صالحة — أعد المحاولة بعد لحظات.'**
+  String get rpcErrorInvalidAccuracy;
+
+  /// No description provided for @rpcErrorInvalidBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص الرسالة غير صالح — راجع طوله وحاول مرة أخرى.'**
+  String get rpcErrorInvalidBody;
+
+  /// No description provided for @rpcErrorOrderNotActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الإجراء متاح فقط أثناء الطلب المؤكد — حدّث الصفحة.'**
+  String get rpcErrorOrderNotActive;
+
+  /// No description provided for @rpcErrorProviderNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب المزوّد غير موجود. أعد تسجيل الدخول وحاول مرة أخرى.'**
+  String get rpcErrorProviderNotFound;
+
+  /// No description provided for @rpcErrorUserNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب غير موجود.'**
+  String get rpcErrorUserNotFound;
+
+  /// No description provided for @exactAlarmPromptTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلّي المنبّه يوصل في وقته'**
+  String get exactAlarmPromptTitle;
+
+  /// No description provided for @exactAlarmPromptBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'عشان يوصلك منبّه المتابعة لو المزوّد اختفى، محور محتاج صلاحية «المنبهات الدقيقة» من إعدادات أندرويد. هنفتحهم مرة واحدة — فعّلها وارجع للتطبيق.'**
+  String get exactAlarmPromptBody;
+
+  /// No description provided for @exactAlarmPromptEnable.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الإعدادات'**
+  String get exactAlarmPromptEnable;
+
+  /// No description provided for @exactAlarmPromptLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش دلوقتي'**
+  String get exactAlarmPromptLater;
+
   /// No description provided for @completionChoiceTitle.
   ///
   /// In ar, this message translates to:
@@ -4202,6 +4304,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'عندي مشكلة'**
   String get completionChoiceProblem;
+
+  /// No description provided for @completionConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد إن الخدمة تمّت؟'**
+  String get completionConfirmTitle;
+
+  /// No description provided for @completionConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيتقفل الطلب بعد تأكيدك ومش هينفع ترجع عن الإغلاق.'**
+  String get completionConfirmBody;
+
+  /// No description provided for @completionConfirmLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، تمّت الخدمة'**
+  String get completionConfirmLabel;
 
   /// No description provided for @completionClosedToast.
   ///
@@ -7666,7 +7786,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationBodySosFailed.
   ///
   /// In ar, this message translates to:
-  /// **'لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.'**
+  /// **'لم يرد أي مزوّد على نداء النجدة. جرّب الأرقام المقترحة.'**
   String get notificationBodySosFailed;
 
   /// No description provided for @notificationTitleSosCancelled.
@@ -8008,7 +8128,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosProviderFallbackName.
   ///
   /// In ar, this message translates to:
-  /// **'مزوّد الونش'**
+  /// **'مزوّد نجدة'**
   String get sosProviderFallbackName;
 
   /// No description provided for @sosIncomingTitle.
@@ -8188,7 +8308,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosTrackingSearchingTitle.
   ///
   /// In ar, this message translates to:
-  /// **'جارٍ البحث عن مزوّد ونش'**
+  /// **'جارٍ البحث عن مزوّد نجدة'**
   String get sosTrackingSearchingTitle;
 
   /// No description provided for @sosTrackingSearchingBody.
@@ -8200,7 +8320,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosTrackingSentTitle.
   ///
   /// In ar, this message translates to:
-  /// **'النداء عند مزوّد ونش'**
+  /// **'النداء عند مزوّد نجدة'**
   String get sosTrackingSentTitle;
 
   /// No description provided for @sosTrackingSentBody.
@@ -8230,7 +8350,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosTrackingWithdrawnBody.
   ///
   /// In ar, this message translates to:
-  /// **'اعتذر المزوّد بعد قبول النداء. أرسل نداءً جديداً أو تواصل بأرقام الأوناش المسجّلة.'**
+  /// **'اعتذر المزوّد بعد قبول النداء. أرسل نداءً جديداً أو تواصل بالأرقام المسجّلة.'**
   String get sosTrackingWithdrawnBody;
 
   /// No description provided for @sosTrackingCancelledTitle.
@@ -8278,7 +8398,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosTrackingProviderLabel.
   ///
   /// In ar, this message translates to:
-  /// **'مزوّد الونش'**
+  /// **'مزوّد النجدة'**
   String get sosTrackingProviderLabel;
 
   /// No description provided for @sosTrackingNewCall.
@@ -9322,7 +9442,7 @@ abstract class AppLocalizations {
   /// No description provided for @driverSignupNameLabel.
   ///
   /// In ar, this message translates to:
-  /// **'الاسم رباعي (السائق)'**
+  /// **'الاسم الرباعي (السائق)'**
   String get driverSignupNameLabel;
 
   /// No description provided for @driverSignupNationalIdHelper.
@@ -9466,13 +9586,13 @@ abstract class AppLocalizations {
   /// No description provided for @driverDispatchManual.
   ///
   /// In ar, this message translates to:
-  /// **'المؤسسة توزّع الطلبات على السواقين'**
+  /// **'توزيع الطلبات: يدوي من المؤسسة'**
   String get driverDispatchManual;
 
   /// No description provided for @driverDispatchBroadcast.
   ///
   /// In ar, this message translates to:
-  /// **'الطلبات تظهر لكل سواق المؤسسة'**
+  /// **'توزيع الطلبات: عام لكل سواقين المؤسسة'**
   String get driverDispatchBroadcast;
 
   /// No description provided for @driverIdentityQrHint.
@@ -10740,6 +10860,156 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تسجيل الخروج'**
   String get frozenGateSignOut;
+
+  /// No description provided for @providerSetupTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إكمال بيانات المزوّد'**
+  String get providerSetupTitle;
+
+  /// No description provided for @providerSetupSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك اتحوّل لمقدم خدمة. بياناتك الأساسية محفوظة — كمّل بيانات الورشة والخدمة عشان تبدأ تستقبل طلبات.'**
+  String get providerSetupSubtitle;
+
+  /// No description provided for @providerSetupBasicDataTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتك الأساسية'**
+  String get providerSetupBasicDataTitle;
+
+  /// No description provided for @providerSetupFullNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم بالكامل'**
+  String get providerSetupFullNameLabel;
+
+  /// No description provided for @providerSetupPhoneLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف'**
+  String get providerSetupPhoneLabel;
+
+  /// No description provided for @providerSetupNationalIdLocked.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسجّل في حسابك — للتغيير من البيانات الشخصية'**
+  String get providerSetupNationalIdLocked;
+
+  /// No description provided for @providerSetupNationalIdRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطلوب لإكمال حساب المزوّد'**
+  String get providerSetupNationalIdRequired;
+
+  /// No description provided for @providerSetupTermsNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموافقة على الشروط والأحكام مسجّلة من تسجيل الحساب.'**
+  String get providerSetupTermsNote;
+
+  /// No description provided for @providerSetupStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ التشغيل'**
+  String get providerSetupStart;
+
+  /// No description provided for @providerSetupSuccess.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إكمال بيانات المزوّد. حسابك جاهز — فعّل «متاح» عشان تستقبل الطلبات.'**
+  String get providerSetupSuccess;
+
+  /// No description provided for @incomingOrderScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'محور | طلب جديد'**
+  String get incomingOrderScreenTitle;
+
+  /// No description provided for @incomingOrderHeading.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلك طلب قريب منك'**
+  String get incomingOrderHeading;
+
+  /// No description provided for @incomingOrderKeepRingingHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنبّه هيفضل رانّ لحد ما تفتح تفاصيل الطلب.'**
+  String get incomingOrderKeepRingingHint;
+
+  /// No description provided for @incomingOrderServiceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمة'**
+  String get incomingOrderServiceLabel;
+
+  /// No description provided for @incomingOrderCarLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'العربية'**
+  String get incomingOrderCarLabel;
+
+  /// No description provided for @incomingOrderAddressLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع'**
+  String get incomingOrderAddressLabel;
+
+  /// No description provided for @incomingOrderNotesLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصف العطل'**
+  String get incomingOrderNotesLabel;
+
+  /// No description provided for @incomingOrderOpenDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الطلب'**
+  String get incomingOrderOpenDetails;
+
+  /// No description provided for @incomingOrderCloseAlarm.
+  ///
+  /// In ar, this message translates to:
+  /// **'إغلاق المنبه'**
+  String get incomingOrderCloseAlarm;
+
+  /// No description provided for @incomingOrderAlarmClosedHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنبه اتقفل. الطلب لسه مستنيك — افتح تفاصيله لما تكون جاهز.'**
+  String get incomingOrderAlarmClosedHint;
+
+  /// No description provided for @incomingOrderMapFallback.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع على الخريطة — التفاصيل الكاملة في الطلب'**
+  String get incomingOrderMapFallback;
+
+  /// No description provided for @alarmIntroTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'منبّه الطلبات'**
+  String get alarmIntroTitle;
+
+  /// No description provided for @alarmIntroBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لما يوصلك طلب، يفتح على شاشتك منبّه بصوت عالي واهتزاز، ويفضل رانّ لحد ما تفتح تفاصيل الطلب.\n\nالصوت عالي عن قصد: الطلب ممكن يكون عميل واقف على الطريق، واللي بيرد الأول بياخده.'**
+  String get alarmIntroBody;
+
+  /// No description provided for @alarmIntroEnable.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل المنبّه'**
+  String get alarmIntroEnable;
+
+  /// No description provided for @alarmIntroLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعدين'**
+  String get alarmIntroLater;
 }
 
 class _AppLocalizationsDelegate

@@ -679,7 +679,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createOrderStepLabel => 'Step 1 of 2';
 
   @override
+  String get createOrderPageLabel => 'New request';
+
+  @override
   String get chooseProviderStepLabel => 'Step 2 of 2';
+
+  @override
+  String get chooseProviderPageLabel => 'Choose a provider';
 
   @override
   String get createOrderHeaderSubtitle =>
@@ -2275,6 +2281,61 @@ class AppLocalizationsEn extends AppLocalizations {
       'Invalid report type for this case.';
 
   @override
+  String get rpcErrorNoProvider =>
+      'No provider is linked to this order yet — refresh and try again.';
+
+  @override
+  String get rpcErrorInvalidReportCategory =>
+      'Invalid report category. Pick one from the list.';
+
+  @override
+  String get rpcErrorInvalidReportReason =>
+      'Invalid report reason. Pick one from the list.';
+
+  @override
+  String get rpcErrorReportBodyTooLong =>
+      'The report details are too long. Shorten them and try again.';
+
+  @override
+  String get rpcErrorNoCounterparty =>
+      'No provider is linked to this order yet.';
+
+  @override
+  String get rpcErrorTooManyIds => 'Too many account ids were requested.';
+
+  @override
+  String get rpcErrorInvalidAccuracy =>
+      'Invalid location reading — try again in a moment.';
+
+  @override
+  String get rpcErrorInvalidBody =>
+      'Invalid message body — check its length and try again.';
+
+  @override
+  String get rpcErrorOrderNotActive =>
+      'This action is only available while the order is confirmed — refresh.';
+
+  @override
+  String get rpcErrorProviderNotFound =>
+      'Provider account not found. Sign in again and retry.';
+
+  @override
+  String get rpcErrorUserNotFound => 'Account not found.';
+
+  @override
+  String get exactAlarmPromptTitle => 'Get the alarm on time';
+
+  @override
+  String get exactAlarmPromptBody =>
+      'So the follow-up alarm reaches you if the provider goes silent, Mahwar needs the \"Alarms & reminders\" permission from Android settings. We\'ll open it once — enable it and come back to the app.';
+
+  @override
+  String get exactAlarmPromptEnable => 'Open settings';
+
+  @override
+  String get exactAlarmPromptLater => 'Not now';
+
+  @override
   String get completionChoiceTitle => 'The provider says the service is done';
 
   @override
@@ -2286,6 +2347,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completionChoiceProblem => 'I have a problem';
+
+  @override
+  String get completionConfirmTitle => 'Confirm the service is done?';
+
+  @override
+  String get completionConfirmBody =>
+      'The order closes once you confirm, and the closure can\'t be undone.';
+
+  @override
+  String get completionConfirmLabel => 'Yes, it\'s done';
 
   @override
   String get completionClosedToast => 'Order closed successfully';
@@ -4303,7 +4374,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationBodySosFailed =>
-      'No provider answered the rescue call. Try one of the suggested tow numbers.';
+      'No provider answered the rescue call. Try the suggested numbers.';
 
   @override
   String get notificationTitleSosCancelled => 'Rescue request cancelled';
@@ -4501,7 +4572,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosActiveSubtitle => 'Tap to follow your request';
 
   @override
-  String get sosProviderFallbackName => 'Tow provider';
+  String get sosProviderFallbackName => 'Emergency provider';
 
   @override
   String get sosIncomingTitle => 'Instant rescue call';
@@ -4601,14 +4672,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosTrackingDone => 'Completed';
 
   @override
-  String get sosTrackingSearchingTitle => 'Looking for a tow provider';
+  String get sosTrackingSearchingTitle => 'Looking for an emergency provider';
 
   @override
   String get sosTrackingSearchingBody =>
       'We are reaching the nearest available provider and will update this page as soon as they respond.';
 
   @override
-  String get sosTrackingSentTitle => 'Call sent to a tow provider';
+  String get sosTrackingSentTitle => 'Call sent to an emergency provider';
 
   @override
   String get sosTrackingSentBody =>
@@ -4626,7 +4697,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosTrackingWithdrawnBody =>
-      'The provider apologised after accepting. Send a new call or reach out to the registered tow numbers.';
+      'The provider apologised after accepting. Send a new call or reach out to the registered numbers.';
 
   @override
   String get sosTrackingCancelledTitle => 'The call was cancelled';
@@ -4652,7 +4723,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosTrackingStepDone => 'Service completed';
 
   @override
-  String get sosTrackingProviderLabel => 'Tow provider';
+  String get sosTrackingProviderLabel => 'Emergency provider';
 
   @override
   String get sosTrackingNewCall => 'Send a new rescue call';
@@ -5342,11 +5413,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverDispatchManual =>
-      'The organization assigns orders to drivers';
+      'Order dispatch: manual by the organization';
 
   @override
   String get driverDispatchBroadcast =>
-      'Orders appear to all organization drivers';
+      'Order dispatch: open to all organization drivers';
 
   @override
   String get driverIdentityQrHint =>
@@ -6056,4 +6127,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get frozenGateSignOut => 'Sign out';
+
+  @override
+  String get providerSetupTitle => 'Complete provider details';
+
+  @override
+  String get providerSetupSubtitle =>
+      'Your account is now a service provider. Your basic details are saved — finish your workshop and service details to start receiving requests.';
+
+  @override
+  String get providerSetupBasicDataTitle => 'Your basic details';
+
+  @override
+  String get providerSetupFullNameLabel => 'Full name';
+
+  @override
+  String get providerSetupPhoneLabel => 'Phone number';
+
+  @override
+  String get providerSetupNationalIdLocked =>
+      'Saved on your account — change it from personal details';
+
+  @override
+  String get providerSetupNationalIdRequired =>
+      'Required to complete the provider account';
+
+  @override
+  String get providerSetupTermsNote =>
+      'Terms acceptance was recorded when the account was created.';
+
+  @override
+  String get providerSetupStart => 'Start operating';
+
+  @override
+  String get providerSetupSuccess =>
+      'Provider details completed. Your account is ready — turn on “Available” to receive requests.';
+
+  @override
+  String get incomingOrderScreenTitle => 'Mahwar | New request';
+
+  @override
+  String get incomingOrderHeading => 'A nearby request just arrived';
+
+  @override
+  String get incomingOrderKeepRingingHint =>
+      'The alarm keeps ringing until you open the request details.';
+
+  @override
+  String get incomingOrderServiceLabel => 'Service';
+
+  @override
+  String get incomingOrderCarLabel => 'Vehicle';
+
+  @override
+  String get incomingOrderAddressLabel => 'Location';
+
+  @override
+  String get incomingOrderNotesLabel => 'Fault description';
+
+  @override
+  String get incomingOrderOpenDetails => 'Request details';
+
+  @override
+  String get incomingOrderCloseAlarm => 'Turn off alarm';
+
+  @override
+  String get incomingOrderAlarmClosedHint =>
+      'Alarm is off. The request is still waiting — open its details when you are ready.';
+
+  @override
+  String get incomingOrderMapFallback =>
+      'On the map — full details inside the request';
+
+  @override
+  String get alarmIntroTitle => 'Request alarm';
+
+  @override
+  String get alarmIntroBody =>
+      'When a request arrives, an alarm opens on your screen with loud sound and vibration, and keeps ringing until you open the request details.\n\nIt is loud on purpose: the request may be a customer stranded on the road, and the first to respond gets it.';
+
+  @override
+  String get alarmIntroEnable => 'Enable the alarm';
+
+  @override
+  String get alarmIntroLater => 'Later';
 }

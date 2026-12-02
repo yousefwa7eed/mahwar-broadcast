@@ -69,6 +69,10 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // NotificationCompat / ContextCompat في خدمة المنبّه الأصلية
+    // (NewOrderAlarmService, MahwarMessagingReceiver). موجودة أصلاً ضمنياً،
+    // لكن تصريحها يمنع انقطاعاً صامتاً لو غيّر FlutterFire تبعياته.
+    implementation("androidx.core:core:1.16.0")
     androidTestUtil("androidx.test:orchestrator:1.5.1")
 }
 

@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../router/app_router.dart';
 import 'app_messenger.dart';
 import 'device_identity.dart';
+import 'order_alarm_ack.dart';
 import 'order_alarm_service.dart';
 
 /// ينسّق كل ما يخص إشعارات الدفع (FCM) على مستوى التطبيق كامل:
@@ -238,6 +239,10 @@ class PushNotificationService {
             'p_lng': location?['lng'],
           },
         );
+        // يتذكّر الجهاز لمن سُجّل توكنه: معالج منبّه الخلفية (isolate منفصل)
+        // يقارن به user_id في الرسالة فلا يرنّ إشعار حساب قديم بعد تبديل
+        // الحسابات قبل أن يحذف الخادم توكنه.
+        unawaited(markAlarmTargetUser(userId));
         _lastTokenSave = DateTime.now();
         return;
       } catch (e) {
@@ -302,33 +307,30 @@ class PushNotificationService {
       return;
     }
     _syncAfterPush();
-    final ctx = AppMessenger.messengerKey.currentContext;
-    final l10n = ctx == null ? null : AppLocalizations.of(ctx);
-    AppMessenger.showBanner(
-      title:
-          message.notification?.title ??
-          l10n?.notificationTitleDefault ??
-          'إشعار جديد',
-      body: message.notification?.body,
-    );
-
-    // نداء النجدة يرن حتى يُستجاب: أمام المستخدم نفتح شاشة الاستلام فوراً
-    // (الصوت والاهتزاز يبدآن منها)، بخلاف بقية الإشعارات التي تكتفي بالباند.
     final data = message.data;
     final type = data['type'] as String?;
     final orderId = data['order_id'] as String?;
 
-    // طلب جديد والتطبيق مفتوح: النظام لا يعرض صوت الإشعار في المقدمة، فنشعل
-    // منبّهًا محليًا بقناة «طلب جديد». الخادم يعيد دفع الرسالة كل دقيقة، وكل
-    // وصول يعيد الرنين حتى يردّ المزوّد (يُوقف عند فتح شاشة السعر/الرفض).
-    if (type == 'new_order' && orderId != null && orderId.isNotEmpty) {
-      unawaited(
-        OrderAlarmService.instance.ringNewOrder(
-          orderId: orderId,
-          title: message.notification?.title,
-          body: message.notification?.body,
-        ),
+    // منبّهات الطلب/النجدة صارت حمولة بيانات خالصة (لعرض النظام في الخلفية
+    // لا يكفي: نحتاج full-screen intent)، فنصّها يأتي من data. وبانر خلف
+    // نافذة المنبّه يكون تشويشاً — النافذة نفسها هي الإشعار.
+    final title = message.notification?.title ?? (data['title'] as String?);
+    final body = message.notification?.body ?? (data['body'] as String?);
+    final isAlarmType = type == 'new_order' || type == 'sos_request';
+    if (!isAlarmType) {
+      final ctx = AppMessenger.messengerKey.currentContext;
+      final l10n = ctx == null ? null : AppLocalizations.of(ctx);
+      AppMessenger.showBanner(
+        title: title ?? l10n?.notificationTitleDefault ?? 'إشعار جديد',
+        body: body,
       );
+    }
+
+    // طلب جديد والتطبيق مفتوح: النظام لا يعرض صوت الإشعار في المقدمة، فنشعل
+    // منبّهًا محليًا بقناة «طلب جديد» ونفتح نافذة الواردة. الخادم يعيد دفع
+    // الرسالة كل دقيقة، وكل وصول يعيد الرنين حتى يردّ المزوّد.
+    if (type == 'new_order' && orderId != null && orderId.isNotEmpty) {
+      unawaited(_handleForegroundNewOrder(orderId, title, body));
     }
 
     if (type == 'sos_request' &&
@@ -341,8 +343,8 @@ class PushNotificationService {
       unawaited(
         OrderAlarmService.instance.ringSos(
           orderId: orderId,
-          title: message.notification?.title,
-          body: message.notification?.body,
+          title: title,
+          body: body,
         ),
       );
       final current = appRouter.routerDelegate.currentConfiguration.uri;
@@ -350,6 +352,26 @@ class PushNotificationService {
         appRouter.push('/sos/incoming?orderId=$orderId');
       }
     }
+  }
+
+  /// طلب جديد وصل والتطبيق مفتوح: صفارة + نافذة الواردة، إلا إذا كان المزوّد
+  /// يكتب عرض السعر بالفعل لهذا الطلب (الرنين سيقطع كتابته بلا فائدة).
+  Future<void> _handleForegroundNewOrder(
+    String orderId,
+    String? title,
+    String? body,
+  ) async {
+    if (OrderAlarmService.instance.isDecisionScreenOpen(orderId)) return;
+    if (await isAlarmDecisionOpen(orderId)) return;
+    // المزوّد ضغط «إغلاق المنبّه» لهذا الطلب: لا رنين ولا إعادة فتح للنافذة
+    // مع كل دفع دقيق من الخادم حتى يفتح تفاصيله أو ينتهي الطلب.
+    if (await isAlarmMuted(orderId)) return;
+    await OrderAlarmService.instance.ringNewOrder(
+      orderId: orderId,
+      title: title,
+      body: body,
+    );
+    OrderAlarmService.openIncomingWindow(orderId);
   }
 
   void _onMessageOpened(RemoteMessage message) {

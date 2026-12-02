@@ -35,6 +35,7 @@ import '../../features/splash_onboarding/splash_screen.dart';
 import '../../features/owner_home/owner_home_screen.dart';
 import '../../features/service_request/service_request_screen.dart';
 import '../../features/request_tracking/request_tracking_screen.dart';
+import '../../features/request_incoming/request_incoming_screen.dart';
 import '../../features/provider_home/provider_home_screen.dart';
 import '../../features/provider_offer_price/provider_offer_price_screen.dart';
 import '../../features/provider_offer_price/provider_location_map_screen.dart';
@@ -333,6 +334,16 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
   return roleHomeRedirectFor(path: path, role: role);
 }
 
+/// مفتاح صفحة يشمل معاملات الاستعلام لا المسار وحده.
+///
+/// مفتاح GoRouter الافتراضي هو نمط المسار (`/request/track`)، فيرى Navigator
+/// أن `?orderId=A` و`?orderId=B` صفحة واحدة: يعيد استخدام الشاشة القديمة
+/// بحالتها (طلب انتهى) بينما الطلب الجديد أُنشئ فعلًا على الخادم — ظهر للعميل
+/// «انتهت المعاملة» بعد إعادة الاختيار مع أن الطلب وصل المزوّد. بمفتاح يحمل
+/// الـURI كاملًا كل طلب شاشة مستقلة بحالة جديدة.
+ValueKey<String> routePageKey(GoRouterState state) =>
+    ValueKey<String>(state.uri.toString());
+
 /// صفحة العميل الموحّدة: نفس حركة اختيار نوع المستخدم (تلاشي + انزلاق)،
 /// مطبّقة صراحةً على المسارات فلا تعتمد على انتقال الصفحة الافتراضي.
 /// على iOS/ماك نترك صفحة Material العادية لأن الثيم يعطيها انتقال كوبيرتينو
@@ -340,10 +351,10 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
 Page<void> smoothPage(GoRouterState state, Widget child) {
   if (defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.macOS) {
-    return MaterialPage<void>(key: state.pageKey, child: child);
+    return MaterialPage<void>(key: routePageKey(state), child: child);
   }
   return CustomTransitionPage<void>(
-    key: state.pageKey,
+    key: routePageKey(state),
     child: child,
     transitionDuration: kPageTransitionDuration,
     reverseTransitionDuration: kPageReverseTransitionDuration,
@@ -533,19 +544,40 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: '/request/incoming',
+      name: 'request-incoming',
+      redirect: (context, state) =>
+          (state.uri.queryParameters['orderId'] ?? '').isEmpty
+              ? '/home/provider'
+              : null,
+      pageBuilder: (context, state) {
+        final orderId = state.uri.queryParameters['orderId'] ?? '';
+        return MaterialPage<void>(
+          key: routePageKey(state),
+          child: RequestIncomingScreen(orderId: orderId),
+        );
+      },
+    ),
+    GoRoute(
       path: '/request/quote',
       name: 'request-quote',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final orderId = state.uri.queryParameters['orderId'] ?? '';
-        return ProviderOfferPriceScreen(orderId: orderId);
+        return MaterialPage<void>(
+          key: routePageKey(state),
+          child: ProviderOfferPriceScreen(orderId: orderId),
+        );
       },
     ),
     GoRoute(
       path: '/request/map',
       name: 'request-map',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final orderId = state.uri.queryParameters['orderId'] ?? '';
-        return ProviderLocationMapScreen(orderId: orderId);
+        return MaterialPage<void>(
+          key: routePageKey(state),
+          child: ProviderLocationMapScreen(orderId: orderId),
+        );
       },
     ),
     GoRoute(
@@ -565,9 +597,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/sos/incoming',
       name: 'sos-incoming',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final orderId = state.uri.queryParameters['orderId'] ?? '';
-        return SosIncomingScreen(orderId: orderId);
+        return MaterialPage<void>(
+          key: routePageKey(state),
+          child: SosIncomingScreen(orderId: orderId),
+        );
       },
     ),
     GoRoute(
@@ -584,9 +619,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/orders/provider/detail',
       name: 'orders-provider-detail',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final orderId = state.uri.queryParameters['orderId'] ?? '';
-        return ProviderOrderDetailsScreen(orderId: orderId);
+        return MaterialPage<void>(
+          key: routePageKey(state),
+          child: ProviderOrderDetailsScreen(orderId: orderId),
+        );
       },
     ),
     GoRoute(
@@ -668,9 +706,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/provider/qr',
       name: 'provider-qr',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final providerId = state.uri.queryParameters['providerId'] ?? '';
-        return ProviderQrScreen(providerId: providerId);
+        return MaterialPage<void>(
+          key: routePageKey(state),
+          child: ProviderQrScreen(providerId: providerId),
+        );
       },
     ),
     GoRoute(

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'core/router/app_router.dart';
 import 'core/config/app_config.dart';
@@ -22,6 +23,7 @@ import 'core/services/device_key.dart';
 import 'core/services/location_gate_service.dart';
 import 'core/services/order_alarm_service.dart';
 import 'core/services/order_prefetch_service.dart';
+import 'core/services/push_background_handler.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/services/screen_time_service.dart';
 import 'core/services/service_type_directory.dart';
@@ -58,6 +60,10 @@ void main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await clearLegacySharedPreferencesSessionKey();
   await Firebase.initializeApp();
+  // معالج الرسائل في الخلفية: منبّهات الطلب/النجدة تصل كحمولة بيانات خالصة
+  // (لا يعرضها النظام تلقائياً) فيبنيها هو بإذن full-screen intent. يُسجَّل
+  // قبل أي شيء آخر كي يعمل حتى لو أُغلق التطبيق سريعاً بعد الإقلاع.
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   // تقارير الأعطال: أول شيء بعد Firebase حتى تلتقط أي فشل في بقية الإقلاع.
   await CrashReporter.start();
 
@@ -170,6 +176,9 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final push = PushNotificationService.instance;
       push.handleInitialMessage();
+      // إطلاق بارد من full-screen intent (نافذة المنبّه): لا لمس هنا — نقرأ
+      // تفاصيل الإطلاق ونوجّه بعد أن يحسم الإقلاع جلسته.
+      unawaited(OrderAlarmService.instance.handleInitialLaunch());
       // مستخدم مسجّل فعلًا → نعيد تسجيل توكن الجهاز (حتى لا يبقى بلا
       // إشعارات بعد دوران/حذف للتوكن) ونتأكد من إذن إشعارات النظام.
       push.ensureTokenSaved();

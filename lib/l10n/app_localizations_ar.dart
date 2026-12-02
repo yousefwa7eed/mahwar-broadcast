@@ -57,7 +57,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get confirmPassword => 'تأكيد كلمة المرور';
 
   @override
-  String get fullName => 'الاسم رباعي';
+  String get fullName => 'الاسم الرباعي';
 
   @override
   String get phoneNumber => 'رقم الهاتف';
@@ -168,10 +168,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get specMechanical => 'ميكانيكي طوارئ';
 
   @override
-  String get signupFullNameLabel => 'الاسم رباعي (إجباري)';
+  String get signupFullNameLabel => 'الاسم الرباعي (إجباري)';
 
   @override
-  String get signupFullNameRequired => 'يرجى إدخال الاسم رباعي';
+  String get signupFullNameRequired => 'يرجى إدخال الاسم الرباعي';
 
   @override
   String get signupPhoneLabel => 'رقم الهاتف (إجباري)';
@@ -229,7 +229,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'يجب الموافقة على الشروط والأحكام وميثاق الخدمة';
 
   @override
-  String get providerFullNameRequired => 'يرجى إدخال الاسم رباعي';
+  String get providerFullNameRequired => 'يرجى إدخال الاسم الرباعي';
 
   @override
   String get providerNameAtLeast3 => 'يرجى كتابة الاسم الثلاثي على الأقل';
@@ -483,13 +483,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get egp => 'ج.م';
 
   @override
-  String get nearestProviders => 'أقرب المذودين المتاحين';
+  String get nearestProviders => 'أقرب المزوّدين المتاحين';
 
   @override
   String get km => 'كم';
 
   @override
-  String get orderStatusPending => 'قيد الإرسال للمذود';
+  String get orderStatusPending => 'قيد الإرسال للمزوّد';
 
   @override
   String get orderStatusPriced => 'تم تقديم عرض سعر';
@@ -498,7 +498,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderStatusConfirmed => 'تم تأكيد الطلب';
 
   @override
-  String get orderStatusRejectedProvider => 'تم رفض الطلب من المذود';
+  String get orderStatusRejectedProvider => 'تم رفض الطلب من المزود';
 
   @override
   String get orderStatusRejectedOwner => 'تم رفض السعر من العميل';
@@ -668,7 +668,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get createOrderStepLabel => 'الخطوة 1 من 2';
 
   @override
+  String get createOrderPageLabel => 'طلب جديد';
+
+  @override
   String get chooseProviderStepLabel => 'الخطوة 2 من 2';
+
+  @override
+  String get chooseProviderPageLabel => 'اختيار المزود';
 
   @override
   String get createOrderHeaderSubtitle =>
@@ -914,7 +920,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get offerReceivedLabel => 'تم تقديم عرض';
 
   @override
-  String get cancelledShortLabel => 'ملغي';
+  String get cancelledShortLabel => 'ملغى';
 
   @override
   String get min => 'دقيقة';
@@ -1606,7 +1612,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get availabilityOfflineHint => 'لن تتلقى أي طلبات حالياً';
 
   @override
-  String get stepAssigned => 'الاسناد';
+  String get stepAssigned => 'الإسناد';
 
   @override
   String get stepPriceOffer => 'عرض السعر';
@@ -2229,6 +2235,60 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rpcErrorInvalidReportContext => 'نوع البلاغ غير صالح لهذه الحالة.';
 
   @override
+  String get rpcErrorNoProvider =>
+      'لا يوجد مزوّد مرتبط بهذا الطلب حالياً — حدّث الصفحة وحاول مرة أخرى.';
+
+  @override
+  String get rpcErrorInvalidReportCategory =>
+      'تصنيف البلاغ غير صحيح. اختر تصنيفاً من القائمة.';
+
+  @override
+  String get rpcErrorInvalidReportReason =>
+      'سبب البلاغ غير صحيح. اختر سبباً من القائمة.';
+
+  @override
+  String get rpcErrorReportBodyTooLong =>
+      'تفاصيل البلاغ طويلة جداً. اختصرها وحاول مرة أخرى.';
+
+  @override
+  String get rpcErrorNoCounterparty => 'لا يوجد مزوّد مرتبط بهذا الطلب بعد.';
+
+  @override
+  String get rpcErrorTooManyIds => 'عدد الحسابات المطلوبة كبير جداً.';
+
+  @override
+  String get rpcErrorInvalidAccuracy =>
+      'قراءة الموقع غير صالحة — أعد المحاولة بعد لحظات.';
+
+  @override
+  String get rpcErrorInvalidBody =>
+      'نص الرسالة غير صالح — راجع طوله وحاول مرة أخرى.';
+
+  @override
+  String get rpcErrorOrderNotActive =>
+      'هذا الإجراء متاح فقط أثناء الطلب المؤكد — حدّث الصفحة.';
+
+  @override
+  String get rpcErrorProviderNotFound =>
+      'حساب المزوّد غير موجود. أعد تسجيل الدخول وحاول مرة أخرى.';
+
+  @override
+  String get rpcErrorUserNotFound => 'الحساب غير موجود.';
+
+  @override
+  String get exactAlarmPromptTitle => 'خلّي المنبّه يوصل في وقته';
+
+  @override
+  String get exactAlarmPromptBody =>
+      'عشان يوصلك منبّه المتابعة لو المزوّد اختفى، محور محتاج صلاحية «المنبهات الدقيقة» من إعدادات أندرويد. هنفتحهم مرة واحدة — فعّلها وارجع للتطبيق.';
+
+  @override
+  String get exactAlarmPromptEnable => 'افتح الإعدادات';
+
+  @override
+  String get exactAlarmPromptLater => 'مش دلوقتي';
+
+  @override
   String get completionChoiceTitle => 'المزوّد أكّد إنه خلّص الخدمة';
 
   @override
@@ -2240,6 +2300,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get completionChoiceProblem => 'عندي مشكلة';
+
+  @override
+  String get completionConfirmTitle => 'تأكيد إن الخدمة تمّت؟';
+
+  @override
+  String get completionConfirmBody =>
+      'هيتقفل الطلب بعد تأكيدك ومش هينفع ترجع عن الإغلاق.';
+
+  @override
+  String get completionConfirmLabel => 'نعم، تمّت الخدمة';
 
   @override
   String get completionClosedToast => 'تم إغلاق الطلب بنجاح';
@@ -4210,7 +4280,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notificationBodySosFailed =>
-      'لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.';
+      'لم يرد أي مزوّد على نداء النجدة. جرّب الأرقام المقترحة.';
 
   @override
   String get notificationTitleSosCancelled => 'أُلغي طلب النجدة';
@@ -4407,7 +4477,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosActiveSubtitle => 'اضغط لمتابعة الطلب';
 
   @override
-  String get sosProviderFallbackName => 'مزوّد الونش';
+  String get sosProviderFallbackName => 'مزوّد نجدة';
 
   @override
   String get sosIncomingTitle => 'نداء نجدة فوري';
@@ -4507,14 +4577,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosTrackingDone => 'مكتمل';
 
   @override
-  String get sosTrackingSearchingTitle => 'جارٍ البحث عن مزوّد ونش';
+  String get sosTrackingSearchingTitle => 'جارٍ البحث عن مزوّد نجدة';
 
   @override
   String get sosTrackingSearchingBody =>
       'نوزّع النداء على أقرب مزوّد متاح، ونحدّث هذه الصفحة فور ردّه.';
 
   @override
-  String get sosTrackingSentTitle => 'النداء عند مزوّد ونش';
+  String get sosTrackingSentTitle => 'النداء عند مزوّد نجدة';
 
   @override
   String get sosTrackingSentBody =>
@@ -4532,7 +4602,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sosTrackingWithdrawnBody =>
-      'اعتذر المزوّد بعد قبول النداء. أرسل نداءً جديداً أو تواصل بأرقام الأوناش المسجّلة.';
+      'اعتذر المزوّد بعد قبول النداء. أرسل نداءً جديداً أو تواصل بالأرقام المسجّلة.';
 
   @override
   String get sosTrackingCancelledTitle => 'تم إلغاء النداء';
@@ -4558,7 +4628,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sosTrackingStepDone => 'إتمام الخدمة';
 
   @override
-  String get sosTrackingProviderLabel => 'مزوّد الونش';
+  String get sosTrackingProviderLabel => 'مزوّد النجدة';
 
   @override
   String get sosTrackingNewCall => 'أرسل نداء نجدة جديد';
@@ -5160,7 +5230,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get driverSignupTerms => 'أوافق على الشروط والأحكام وسياسة السائقين';
 
   @override
-  String get driverSignupNameLabel => 'الاسم رباعي (السائق)';
+  String get driverSignupNameLabel => 'الاسم الرباعي (السائق)';
 
   @override
   String get driverSignupNationalIdHelper =>
@@ -5239,10 +5309,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get driverPricingByDriver => 'أنت من يحدد السعر';
 
   @override
-  String get driverDispatchManual => 'المؤسسة توزّع الطلبات على السواقين';
+  String get driverDispatchManual => 'توزيع الطلبات: يدوي من المؤسسة';
 
   @override
-  String get driverDispatchBroadcast => 'الطلبات تظهر لكل سواق المؤسسة';
+  String get driverDispatchBroadcast => 'توزيع الطلبات: عام لكل سواقين المؤسسة';
 
   @override
   String get driverIdentityQrHint => 'أرِ هذا الكود للعميل للتحقق من هويتك.';
@@ -5922,4 +5992,87 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get frozenGateSignOut => 'تسجيل الخروج';
+
+  @override
+  String get providerSetupTitle => 'إكمال بيانات المزوّد';
+
+  @override
+  String get providerSetupSubtitle =>
+      'حسابك اتحوّل لمقدم خدمة. بياناتك الأساسية محفوظة — كمّل بيانات الورشة والخدمة عشان تبدأ تستقبل طلبات.';
+
+  @override
+  String get providerSetupBasicDataTitle => 'بياناتك الأساسية';
+
+  @override
+  String get providerSetupFullNameLabel => 'الاسم بالكامل';
+
+  @override
+  String get providerSetupPhoneLabel => 'رقم الهاتف';
+
+  @override
+  String get providerSetupNationalIdLocked =>
+      'مسجّل في حسابك — للتغيير من البيانات الشخصية';
+
+  @override
+  String get providerSetupNationalIdRequired => 'مطلوب لإكمال حساب المزوّد';
+
+  @override
+  String get providerSetupTermsNote =>
+      'الموافقة على الشروط والأحكام مسجّلة من تسجيل الحساب.';
+
+  @override
+  String get providerSetupStart => 'ابدأ التشغيل';
+
+  @override
+  String get providerSetupSuccess =>
+      'تم إكمال بيانات المزوّد. حسابك جاهز — فعّل «متاح» عشان تستقبل الطلبات.';
+
+  @override
+  String get incomingOrderScreenTitle => 'محور | طلب جديد';
+
+  @override
+  String get incomingOrderHeading => 'وصلك طلب قريب منك';
+
+  @override
+  String get incomingOrderKeepRingingHint =>
+      'المنبّه هيفضل رانّ لحد ما تفتح تفاصيل الطلب.';
+
+  @override
+  String get incomingOrderServiceLabel => 'الخدمة';
+
+  @override
+  String get incomingOrderCarLabel => 'العربية';
+
+  @override
+  String get incomingOrderAddressLabel => 'الموقع';
+
+  @override
+  String get incomingOrderNotesLabel => 'وصف العطل';
+
+  @override
+  String get incomingOrderOpenDetails => 'تفاصيل الطلب';
+
+  @override
+  String get incomingOrderCloseAlarm => 'إغلاق المنبه';
+
+  @override
+  String get incomingOrderAlarmClosedHint =>
+      'المنبه اتقفل. الطلب لسه مستنيك — افتح تفاصيله لما تكون جاهز.';
+
+  @override
+  String get incomingOrderMapFallback =>
+      'الموقع على الخريطة — التفاصيل الكاملة في الطلب';
+
+  @override
+  String get alarmIntroTitle => 'منبّه الطلبات';
+
+  @override
+  String get alarmIntroBody =>
+      'لما يوصلك طلب، يفتح على شاشتك منبّه بصوت عالي واهتزاز، ويفضل رانّ لحد ما تفتح تفاصيل الطلب.\n\nالصوت عالي عن قصد: الطلب ممكن يكون عميل واقف على الطريق، واللي بيرد الأول بياخده.';
+
+  @override
+  String get alarmIntroEnable => 'فعّل المنبّه';
+
+  @override
+  String get alarmIntroLater => 'بعدين';
 }

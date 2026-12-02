@@ -4,4 +4,15 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- محفّز المنبّه التجريبي — debug فقط، غير موجود في نسخ المتجر. -->
+    <application>
+        <receiver
+            android:name=".DebugAlarmReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="app.mahwar.DEBUG_ALARM" />
+                <action android:name="app.mahwar.DEBUG_STOP" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

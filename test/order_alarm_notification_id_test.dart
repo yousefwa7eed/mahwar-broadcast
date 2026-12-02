@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahwar/core/services/order_alarm_service.dart';
+import 'package:mahwar/core/services/push_background_handler.dart';
 
 /// معرّفات إشعارات المنبّه يجب أن تكون ثابتة بين التشغيلات (حتى يلغي التشغيل
 /// التالي ما جدوله السابق) ومختلفة بين منبّه الصمت ومنبّه الطلب الجديد لنفس
@@ -33,5 +34,45 @@ void main() {
       expect(id, greaterThanOrEqualTo(0));
       expect(id, lessThanOrEqualTo(0x7fffffff));
     }
+  });
+
+  test('معالج الخلفية يستخدم نفس معرّفات الواجهة (استبدال لا تكديس)', () {
+    expect(
+      alarmNotificationId(orderId, isSos: false),
+      OrderAlarmService.newOrderNotificationId(orderId),
+    );
+    expect(
+      alarmNotificationId(orderId, isSos: true),
+      OrderAlarmService.sosNotificationId(orderId),
+    );
+  });
+
+  // حمولة الإشعار تحمل معرّف المستقبِل بعد `|` كي يتحقق اللمس من الحساب
+  // محليًا: إشعار حساب سابق على جهاز بدّل حساباته لا يفتح شاشة مزوّد.
+  test('فكّ حمولة المنبّه: طلب + حساب المستقبِل', () {
+    final (id, uid) = OrderAlarmService.parseAlarmPayload(
+      'incoming:$orderId|provider-user-id',
+      'incoming:',
+    );
+    expect(id, orderId);
+    expect(uid, 'provider-user-id');
+  });
+
+  test('فكّ حمولة قديمة بلا معرّف حساب يترك الحساب فارغًا', () {
+    final (id, uid) = OrderAlarmService.parseAlarmPayload(
+      'new_order:$orderId',
+      'new_order:',
+    );
+    expect(id, orderId);
+    expect(uid, isNull);
+  });
+
+  test('فكّ حمولة النجدة يحافظ على معرّف الطلب كاملًا', () {
+    final (id, uid) = OrderAlarmService.parseAlarmPayload(
+      'sos:$orderId|some-user',
+      'sos:',
+    );
+    expect(id, orderId);
+    expect(uid, 'some-user');
   });
 }
