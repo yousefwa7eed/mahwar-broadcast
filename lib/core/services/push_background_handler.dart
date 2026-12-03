@@ -5,7 +5,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'order_alarm_ack.dart';
-import 'order_alarm_service.dart';
+import 'order_alarm_service.dart' show OrderAlarmService;
+
+/// على أندرويد الخدمة الأصلية (`NewOrderAlarmService`) هي المصدر الوحيد
+/// للإشعار والرنين: تبدأ من مستقبل FCM قبل ولادة هذا الـ isolate. عرض إشعار
+/// هنا فوقه كان يضع إشعارين في الدرج لكل طلب (كل واحد بصوت منبّه)، والثاني
+/// لا يعرف كتم «إغلاق المنبّه». لا نعتمد على ذلك عمياء: المستقبل يكتب علامة
+/// [alarmHandledNatively]، وإن غابت (رفض النظام بدء الخدمة) يعمل هذا البديل.
+Future<bool> _androidAlreadyHandled(String orderId) async {
+  if (defaultTargetPlatform != TargetPlatform.android) return false;
+  return alarmHandledNatively(orderId);
+}
 
 /// معالج FCM الخلفي (تطبيق مغلق/في الخلفية): يبني **إشعار المنبّه بنفسه**
 /// بإذن full-screen intent بدل الاعتماد على عرض النظام التلقائي.
@@ -36,11 +46,16 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     final orderId = (data['order_id'] as String?) ?? '';
     if (orderId.isEmpty) return;
 
+    // أندرويد: الخدمة الأصلية تعاملت مع الدفعة — إشعارها هو الوحيد.
+    if (await _androidAlreadyHandled(orderId)) return;
+
     final targetUser = (data['user_id'] as String?) ?? '';
     if (!await alarmTargetsStoredUser(targetUser)) return;
 
     // تفاصيل الطلب مفتوحة أمام المزوّد (يُجدَّد إقرارها كل ٤٥ث) — لا منبّه.
     if (type == 'new_order' && await isAlarmDecisionOpen(orderId)) return;
+    // «إغلاق المنبّه» يُحترم في البديل أيضاً (المسار الأصلي يقرأه بنفسه).
+    if (type == 'new_order' && await isAlarmMuted(orderId)) return;
 
     final isSos = type == 'sos_request';
     final channelId = isSos ? _sosChannelId : _alarmChannelId;

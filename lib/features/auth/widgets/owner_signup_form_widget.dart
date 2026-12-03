@@ -139,14 +139,14 @@ class _OwnerSignupFormWidgetState extends State<OwnerSignupFormWidget> {
                 TextFormField(
                   controller: _fullNameController,
                   decoration: _inputDecoration(
-                    label: l10n?.signupFullNameLabel ?? 'الاسم رباعي (إجباري)',
+                    label: l10n?.signupFullNameLabel ?? 'الاسم الرباعي (إجباري)',
                     icon: Icons.person_rounded,
                     isDark: isDark,
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return l10n?.signupFullNameRequired ??
-                          'يرجى إدخال الاسم رباعي';
+                          'يرجى إدخال الاسم الرباعي';
                     }
                     return null;
                   },

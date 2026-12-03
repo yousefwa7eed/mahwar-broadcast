@@ -174,6 +174,98 @@ class OrgJoinRequest {
       );
 }
 
+/// شهر واحد من أداء وحدة (`get_unit_monthly_stats`) — العروض والردود
+/// والطلبات المكتملة وإيرادها، محسوبة على الخادم بتوقيت القاهرة.
+class UnitMonthlyStats {
+  final String unitId;
+  final String? label;
+  final String? status;
+  final bool isOnline;
+  final String? driverName;
+  final String? vehicleLabel;
+  final int offersTotal;
+  final int offersAuto;
+  final int offersManual;
+  final int offersAccepted;
+  final int offersRejected;
+  final int offersExpired;
+  final int ordersCompleted;
+  final double revenue;
+  final int ordersCancelled;
+
+  const UnitMonthlyStats({
+    required this.unitId,
+    required this.label,
+    required this.status,
+    required this.isOnline,
+    required this.driverName,
+    required this.vehicleLabel,
+    required this.offersTotal,
+    required this.offersAuto,
+    required this.offersManual,
+    required this.offersAccepted,
+    required this.offersRejected,
+    required this.offersExpired,
+    required this.ordersCompleted,
+    required this.revenue,
+    required this.ordersCancelled,
+  });
+
+  /// نسبة القبول من إجمالي الردود (قبول + رفض + انتهاء)، لا من العروض
+  /// المفتوحة لسه — العروض التي لم تُرد بعد لا تُحسب ضد الوحدة.
+  double? get acceptanceRate {
+    final answered = offersAccepted + offersRejected + offersExpired;
+    if (answered == 0) return null;
+    return offersAccepted / answered;
+  }
+
+  factory UnitMonthlyStats.fromJson(Map<String, dynamic> json) =>
+      UnitMonthlyStats(
+        unitId: _str(json['unit_id']) ?? '',
+        label: _str(json['label']),
+        status: _str(json['status']),
+        isOnline: json['is_online'] == true,
+        driverName: _str(json['driver_name']),
+        vehicleLabel: _str(json['vehicle_label']),
+        offersTotal: _int(json['offers_total']),
+        offersAuto: _int(json['offers_auto']),
+        offersManual: _int(json['offers_manual']),
+        offersAccepted: _int(json['offers_accepted']),
+        offersRejected: _int(json['offers_rejected']),
+        offersExpired: _int(json['offers_expired']),
+        ordersCompleted: _int(json['orders_completed']),
+        revenue: _double(json['revenue']),
+        ordersCancelled: _int(json['orders_cancelled']),
+      );
+}
+
+class UnitMonthStatsBundle {
+  final String month;
+  final List<UnitMonthlyStats> units;
+
+  const UnitMonthStatsBundle({required this.month, required this.units});
+
+  UnitMonthlyStats? forUnit(String unitId) {
+    for (final u in units) {
+      if (u.unitId == unitId) return u;
+    }
+    return null;
+  }
+
+  factory UnitMonthStatsBundle.fromJson(Map<String, dynamic> json) {
+    final raw = json['units'];
+    return UnitMonthStatsBundle(
+      month: _str(json['month']) ?? '',
+      units: raw is List
+          ? raw
+                .whereType<Map<String, dynamic>>()
+                .map(UnitMonthlyStats.fromJson)
+                .toList(growable: false)
+          : const <UnitMonthlyStats>[],
+    );
+  }
+}
+
 String? _str(Object? value) {
   if (value == null) return null;
   final text = value.toString().trim();
@@ -186,6 +278,12 @@ int? _intOrNull(Object? value) {
   if (value is int) return value;
   if (value == null) return null;
   return int.tryParse('$value');
+}
+
+double _double(Object? value) {
+  if (value is num) return value.toDouble();
+  if (value == null) return 0;
+  return double.tryParse('$value') ?? 0;
 }
 
 List<String> _strList(Object? value) {

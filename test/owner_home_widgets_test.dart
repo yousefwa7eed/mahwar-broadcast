@@ -306,6 +306,63 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
     });
+
+    testWidgets('بانتظار الإغلاق يعرض أزرار التأكيد والبلاغ ويستدعي كل callback',
+        (tester) async {
+      final order = orderWith(OrderStatus.awaitingCompletion, price: 500);
+      var confirmed = false;
+      var reported = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ActiveOrderWidget(
+                order: order,
+                onConfirmCompletion: () async => confirmed = true,
+                onReportProblem: () async => reported = true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // الإغلاق متاح من البطاقة نفسها — لا حاجة لفتح شاشة التتبع.
+      expect(find.text('تمّت بشكل مرضي'), findsOneWidget);
+      expect(find.text('عندي مشكلة'), findsOneWidget);
+
+      await tester.tap(find.text('تمّت بشكل مرضي'));
+      await tester.pump();
+      expect(confirmed, isTrue);
+      expect(reported, isFalse);
+
+      await tester.tap(find.text('عندي مشكلة'));
+      await tester.pump();
+      expect(reported, isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('الحالات غير المنتظرة لا تعرض أزرار الإغلاق', (tester) async {
+      final order = orderWith(OrderStatus.confirmed, price: 500);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ActiveOrderWidget(
+                order: order,
+                onConfirmCompletion: () async {},
+                onReportProblem: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('تمّت بشكل مرضي'), findsNothing);
+      expect(find.text('عندي مشكلة'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   group('ActiveOrderWidget — ملاحظات وصور المزوّد في البطاقة', () {

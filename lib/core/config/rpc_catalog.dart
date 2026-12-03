@@ -4,8 +4,11 @@
 /// وأي اسم هنا بلا استدعاء يُحذف. قبل الإضافة: تحقّق من توقيع الدالة في
 /// القاعدة الحية، وأضف أكواد أخطائها إلى `rpc_error_translator.dart`.
 const Set<String> kClientRpcNames = <String>{
+  'accept_order_offer',
+  'assign_order_to_unit',
   'block_user',
   'cancel_join_request',
+  'complete_provider_setup',
   'create_join_request',
   'create_order_for_provider',
   'create_org_unit',
@@ -16,6 +19,8 @@ const Set<String> kClientRpcNames = <String>{
   'get_map_providers',
   'get_my_blocks',
   'get_my_driver_home',
+  'get_my_driver_orders',
+  'get_my_order_offers',
   'get_my_org',
   'get_my_phone_verified',
   'get_my_support_ticket',
@@ -30,6 +35,7 @@ const Set<String> kClientRpcNames = <String>{
   'get_provider_reviews',
   'get_public_profile',
   'get_public_profiles',
+  'get_unit_monthly_stats',
   'is_national_id_available',
   'is_phone_available',
   'is_signup_phone_available',
@@ -63,6 +69,7 @@ const Set<String> kClientRpcNames = <String>{
   'record_offer_rejection',
   'regenerate_org_code',
   'register_device_token',
+  'reject_order_offer',
   'remove_unit_driver',
   'request_sos',
   'revoke_device_session',

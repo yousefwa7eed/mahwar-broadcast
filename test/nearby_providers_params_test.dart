@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mahwar/core/utils/distance.dart';
 import 'package:mahwar/features/provider_selection/nearby_providers_params.dart';
 import 'package:mahwar/features/provider_selection/nearby_providers_screen.dart';
 import 'package:mahwar/l10n/app_localizations_ar.dart';
@@ -25,7 +26,7 @@ void main() {
       expect(params.containsKey('p_service_filter'), isFalse);
     });
 
-    test('passes values through and defaults the radius to 50 km', () {
+    test('defaults to no distance limit', () {
       final params = buildNearestProvidersParams(
         userLat: 30.05,
         userLng: 31.23,
@@ -35,7 +36,7 @@ void main() {
       expect(params['user_lat'], 30.05);
       expect(params['user_lng'], 31.23);
       expect(params['service_filter'], isNull);
-      expect(params['max_distance_meters'], 50000);
+      expect(params['max_distance_meters'], noDistanceLimitMeters);
     });
 
     test('honours a custom radius', () {

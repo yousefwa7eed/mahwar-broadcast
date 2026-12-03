@@ -40,15 +40,15 @@ class ProviderPersonalSection extends StatelessWidget {
             label:
                 isDriver
                     ? (l10n?.driverSignupNameLabel ??
-                        (isArabic ? 'الاسم رباعي (السائق)' : 'Full Name (Driver)'))
+                        (isArabic ? 'الاسم الرباعي (السائق)' : 'Full Name (Driver)'))
                     : (l10n?.fullName ??
-                        (isArabic ? 'الاسم رباعي (المسئول)' : 'Full Name')),
+                        (isArabic ? 'الاسم الرباعي (المسئول)' : 'Full Name')),
             icon: Icons.person_rounded,
             isDark: isDark,
           ),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
-              return l10n?.providerFullNameRequired ?? 'يرجى إدخال الاسم رباعي';
+              return l10n?.providerFullNameRequired ?? 'يرجى إدخال الاسم الرباعي';
             }
             if (value.trim().split(' ').length < 3) {
               return l10n?.providerNameAtLeast3 ??

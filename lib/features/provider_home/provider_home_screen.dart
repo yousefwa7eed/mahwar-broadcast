@@ -18,6 +18,8 @@ import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/notification_model.dart';
 import '../../core/models/order.dart';
 import '../../core/models/price_revision.dart';
+import '../../core/widgets/exact_alarm_permission_prompt.dart';
+import '../../core/widgets/incoming_alarm_intro.dart';
 import '../../core/models/provider_review.dart';
 import '../../core/notifications/notification_cubit.dart';
 import '../../core/services/connectivity_service.dart';
@@ -69,6 +71,7 @@ import 'widgets/active_order_card.dart';
 import 'widgets/activity_visibility_note.dart';
 import 'widgets/availability_toggle.dart';
 import 'widgets/complete_order_sheet.dart';
+import 'widgets/org_assign_sheet.dart';
 import 'widgets/membership_card.dart';
 import 'widgets/membership_dialog.dart';
 import 'widgets/nearby_request_card.dart';
@@ -134,6 +137,11 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
 
   /// جاهزية الحساب من `get_my_org`: وضع العمل والنواقص التي تمنع الظهور.
   MyOrg? _orgReadiness;
+
+  /// تنبيهات عروض الإسناد بانتظار قرار المدير: orderId → نوع الإشعار
+  /// (offer_rejected | offer_expired | offer_exhausted). تُعرض داخل بطاقة
+  /// الطلب المعلّق وتُمسح بعد إسناد ناجح.
+  final Map<String, String> _offerNotices = {};
 
   /// بانر شكر طريقة العمل — يظهر مرة واحدة ويرفض الظهور خارج الرئيسية.
   bool _showWorkModeThanks = false;
@@ -643,7 +651,10 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
     _tourCheckStarted = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_providerTourStorageKey) == true) return;
+      if (prefs.getBool(_providerTourStorageKey) == true) {
+        if (mounted) unawaited(_maybeExplainAlarmAndPermissions());
+        return;
+      }
     } catch (_) {
       // بلا تخزين محلي لا نستطيع تسجيل أن الجولة رُئيت — فلا نكرّرها كل فتحة.
       return;
@@ -719,6 +730,16 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
       );
     }
     unawaited(_markProviderTourSeen());
+    unawaited(_maybeExplainAlarmAndPermissions());
+  }
+
+  /// بعد تعريف جولة اللوحة: «ليه» منبّه الطلبات قبل أي صفحة نظام — الشرح
+  /// (مرة واحدة) ثم طلب صلاحية المنبهات الدقيقة (مرة واحدة أيضاً). أي فشل
+  /// يُبتلع داخل كلٍّ منهما فلا يوقف تجربة اللوحة.
+  Future<void> _maybeExplainAlarmAndPermissions() async {
+    await maybeShowIncomingAlarmIntro(context);
+    if (!mounted) return;
+    await maybePromptExactAlarmPermission(context);
   }
 
   Future<void> _markProviderTourSeen() async {
@@ -877,7 +898,47 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
             .toList();
         if (confirmed.isEmpty) return;
         unawaited(_loadRevisions(confirmed));
+      case 'offer_rejected':
+      case 'offer_expired':
+      case 'offer_exhausted':
+        final orderId = notification.orderId;
+        if (orderId != null) {
+          setState(() => _offerNotices[orderId] = notification.type);
+        }
+        final l10n = AppLocalizations.of(context);
+        final text = switch (notification.type) {
+          'offer_rejected' =>
+            l10n?.orgOfferRejectedNotice ??
+                'السواق رفض العرض — اسند لوحدة تانية.',
+          'offer_expired' =>
+            l10n?.orgOfferExpiredNotice ??
+                'السواق ماردّش في الوقت — جرب وحدة تانية.',
+          _ =>
+            l10n?.orgOfferExhaustedNotice ??
+                'مفيش وحدة قبلت العرض — اسند يدوياً.',
+        };
+        AppMessenger.showToast(context, text, background: AppColors.warning);
+        unawaited(_loadActiveOrders(silent: true));
     }
+  }
+
+  /// فتح ورقة الإسناد اليدوي: اختيار وحدة متاحة، مع تسعير مسبق إن كان وضع
+  /// تسعير المؤسسة والطلب لم يُسعَّر بعد.
+  Future<void> _openAssignSheet(Order order, {bool reassign = false}) async {
+    final org = _orgReadiness;
+    if (org == null) return;
+    final assigned = await showOrgAssignSheet(
+      context,
+      orderId: order.id,
+      serviceTypeId: order.serviceTypeId,
+      org: org,
+      isPriced: (order.offeredPrice ?? 0) > 0,
+      serviceName: _serviceName(order.serviceTypeId),
+      reassign: reassign,
+    );
+    if (!mounted) return;
+    if (assigned) setState(() => _offerNotices.remove(order.id));
+    unawaited(_loadActiveOrders(silent: true));
   }
 
   /// يفتح نافذة طلب تعديل السعر بعد الكشف (مراجعة واحدة فقط لكل طلب).
@@ -1548,8 +1609,72 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
 
   /// بطاقة دعوة لتحديد موقع الورشة — تظهر لمزوّد الورشة/الاثنين فقط ما دام
   /// الموقع غير محدد، لأن خريطة الخدمات لا تعرضه قبل ذلك.
-  Widget _buildWorkplaceInviteCard(AppLocalizations? l10n, bool isDark) {
-    final primary = isDark
+  /// بانر دائم في وضع التوزيع اليدوي: الحملة الوحيدة القائمة أن الطلب ينتظر
+  /// قرار المدير — بلا إسناد لن يصل لأي سواق.
+  Widget _buildManualDispatchBanner(AppLocalizations? l10n, bool isDark) {
+    final primary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final secondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.orangePrimary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.orangePrimary.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.orangePrimary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.touch_app_rounded,
+              size: 20,
+              color: AppColors.orangePrimary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n?.orgManualBannerTitle ??
+                      'وضع التوزيع اليدوي شغّال',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: primary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n?.orgManualBannerBody ??
+                      'خليك قريب من التطبيق واسند الطلبات لوحدة بنفسك — أول ما يوصلك طلب هتلاقيه هنا.',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 11.5,
+                    height: 1.55,
+                    color: secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWorkplaceInviteCard(AppLocalizations? l10n, bool isDark) {    final primary = isDark
         ? AppColors.darkTextPrimary
         : AppColors.lightTextPrimary;
     final secondary = isDark
@@ -1726,6 +1851,12 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
                 if (mounted) await _loadProviderData();
               },
             ),
+          ],
+          if (_orgReadiness != null &&
+              _orgReadiness!.isCompany &&
+              _orgReadiness!.isManualDispatch) ...[
+            const SizedBox(height: 14),
+            _buildManualDispatchBanner(l10n, isDark),
           ],
           const SizedBox(height: 24),
 
@@ -1914,33 +2045,68 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen>
                 );
 
                 if (!order.isSos || order.status != OrderStatus.confirmed) {
-                  return order.status == OrderStatus.pending
-                      ? NearbyRequestCard(
-                          customerName:
-                              _ownerNames[order.carOwnerId] ??
-                              (l10n?.notificationCustomerFallback ?? 'العميل'),
-                          carMake: order.carMake,
-                          carModel: order.carModel,
-                          carYear: order.carYear,
-                          brandId: order.carBrandId,
-                          carTrim: order.carTrim,
-                          carColor: order.carColor,
-                          carPlate: order.carPlate,
-                          issueType: _serviceName(order.serviceTypeId),
-                          distanceMeters: distanceMeters,
-                          address: _orderAddresses[order.id] ?? '',
-                          notes: order.notes,
-                          attachments: order.attachments ?? const [],
-                          createdAt: order.createdAt,
-                          deadline: order.respondDeadline,
-                          onOpen: () => _acceptOrder(order.id),
-                          onReject: () => _rejectOrder(order.id),
-                          onLocationTap: () =>
-                              context.push('/request/map?orderId=${order.id}'),
-                          customerAvatarId: _ownerAvatarIds[order.carOwnerId],
-                          customerAvatarUrl: _ownerAvatarUrls[order.carOwnerId],
-                        )
-                      : activeCard;
+                  if (order.status != OrderStatus.pending) return activeCard;
+
+                  final org = _orgReadiness;
+                  final manager = org != null && org.isCompany;
+                  final noticeType = _offerNotices[order.id];
+                  final notice = switch (noticeType) {
+                    'offer_rejected' =>
+                      l10n?.orgOfferRejectedNotice ??
+                          'السواق رفض العرض — اسند لوحدة تانية.',
+                    'offer_expired' =>
+                      l10n?.orgOfferExpiredNotice ??
+                          'السواق ماردّش في الوقت — جرب وحدة تانية.',
+                    'offer_exhausted' =>
+                      l10n?.orgOfferExhaustedNotice ??
+                          'مفيش وحدة قبلت العرض — اسند يدوياً.',
+                    _ => null,
+                  };
+                  // المدير اليدوي: زر الإسناد دائم. التوزيع التلقائي يتدخل
+                  // المدير فيه فقط بعد إشعار (رفض/انتهاء/استنفاد).
+                  final needsAssign =
+                      manager && (org.isManualDispatch || noticeType != null);
+
+                  return NearbyRequestCard(
+                    customerName:
+                        _ownerNames[order.carOwnerId] ??
+                        (l10n?.notificationCustomerFallback ?? 'العميل'),
+                    carMake: order.carMake,
+                    carModel: order.carModel,
+                    carYear: order.carYear,
+                    brandId: order.carBrandId,
+                    carTrim: order.carTrim,
+                    carColor: order.carColor,
+                    carPlate: order.carPlate,
+                    issueType: _serviceName(order.serviceTypeId),
+                    distanceMeters: distanceMeters,
+                    address: _orderAddresses[order.id] ?? '',
+                    notes: order.notes,
+                    attachments: order.attachments ?? const [],
+                    createdAt: order.createdAt,
+                    deadline: order.respondDeadline,
+                    primaryLabel: !needsAssign
+                        ? null
+                        : (noticeType == 'offer_exhausted'
+                              ? (l10n?.orgManualAssignFallbackLabel ??
+                                    'إسناد يدوي')
+                              : noticeType != null
+                              ? (l10n?.orgReassignAction ??
+                                    'إعادة إسناد لوحدة تانية')
+                              : (l10n?.orgAssignAction ?? 'إسناد لوحدة')),
+                    notice: notice,
+                    onOpen: !needsAssign
+                        ? () => _acceptOrder(order.id)
+                        : () => _openAssignSheet(
+                            order,
+                            reassign: noticeType != null,
+                          ),
+                    onReject: () => _rejectOrder(order.id),
+                    onLocationTap: () =>
+                        context.push('/request/map?orderId=${order.id}'),
+                    customerAvatarId: _ownerAvatarIds[order.carOwnerId],
+                    customerAvatarUrl: _ownerAvatarUrls[order.carOwnerId],
+                  );
                 }
 
                 // نداء نجدة مقبول: الانسحاب متاح من البطاقة نفسها لا

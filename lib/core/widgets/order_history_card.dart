@@ -111,7 +111,7 @@ class OrderHistoryCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 116),
+                      constraints: const BoxConstraints(maxWidth: 150),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,

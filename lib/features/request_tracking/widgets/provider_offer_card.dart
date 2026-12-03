@@ -62,6 +62,10 @@ class ProviderOfferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
+    // العملة تُعرض باسمها العربي داخل الواجهة العربية («ج.م»)، والرمز الخام
+    // («EGP») يبقى للغات الأخرى — نفس معاملة سجل الطلبات.
+    final currencyLabel =
+        currency == 'EGP' ? (l10n?.egp ?? 'ج.م') : currency;
 
     return Container(
       width: double.infinity,
@@ -215,7 +219,7 @@ class ProviderOfferCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${price.toStringAsFixed(0)} $currency',
+                  '${price.toStringAsFixed(0)} $currencyLabel',
                   style: TextStyle(
                     fontFamily: 'Zain',
                     fontSize: 32,

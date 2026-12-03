@@ -1715,7 +1715,6 @@
   "rpcErrorRevisionAlreadyDecided": "تم حسم طلب تعديل السعر بالفعل.",
   "rpcErrorInvalidRevisionChoice": "الخيار غير صحيح. اختر الإكمال بالسعر الأصلي أو الانسحاب.",
   "rpcErrorUnauthenticated": "يلزم تسجيل الدخول لعرض رسائلك.",
-
   "notificationTitleSosRequest": "نداء نجدة فوري",
   "notificationBodySosRequest": "عميل قريب يحتاج {service} الآن. اقبل أو ارفض فوراً.",
   "@notificationBodySosRequest": {
@@ -1733,7 +1732,6 @@
   "notificationBodySosCancelled": "ألغى العميل طلب النجدة.",
   "notificationTitleSosProviderWithdrew": "انسحب المزوّد",
   "notificationBodySosProviderWithdrew": "اعتذر المزوّد عن طلب النجدة. جرّب مزوّداً آخر أو اتصل بالأرقام المقترحة.",
-
   "sosScreenTitle": "نجدة فورية",
   "sosConsentTitle": "قبل الإرسال",
   "sosConsentBody": "عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد طوارئ مناسب لحالتك، ليتصل بك ويتأكد منها. التطبيق لا يتقاضى أي رسوم — السعر يُتفق عليه بينك وبين المزوّد.",
@@ -1843,7 +1841,6 @@
   "sosActiveTitle": "لديك طلب نجدة نشط",
   "sosActiveSubtitle": "اضغط لمتابعة الطلب",
   "sosProviderFallbackName": "مزوّد نجدة",
-
   "sosIncomingTitle": "نداء نجدة فوري",
   "sosIncomingDistance": "{distance} عنك",
   "@sosIncomingDistance": {
@@ -1914,7 +1911,6 @@
   "sosOrderProblemLabel": "المشكلة",
   "sosOrderLocationLabel": "الموقع",
   "sosOrderVehicleLabel": "السيارة",
-
   "rpcErrorActiveOrderExists": "لديك طلب نشط بالفعل. تابع طلبك الحالي قبل إرسال نجدة جديدة.",
   "rpcErrorActiveOrderLimit": "لديك طلبان نشطان بالفعل — تابع أحدهما قبل إرسال طلب جديد.",
   "activeOrderBusyTitle": "عندك طلب شغّال دلوقتي",
@@ -1941,7 +1937,6 @@
   "rpcErrorNotReportParticipant": "هذا الطلب ليس لك، لا يمكنك الإبلاغ عنه.",
   "rpcErrorRejectReasonInvalid": "سبب الرفض غير صالح. اختر أحد الأسباب أو ارفض بدون سبب.",
   "rpcErrorRejectionNotFound": "لا يوجد رفض مسجَّل لهذا الطلب، أو ليس لك صلاحية عرض سببه.",
-
   "rejectReasonTitle": "رفض عرض السعر؟",
   "rejectReasonLabel": "سبب الرفض (اختياري)",
   "rejectReasonPriceHigh": "السعر غالي",
@@ -1954,9 +1949,7 @@
   "rejectReasonConfirm": "تأكيد الرفض",
   "rejectReasonSkip": "رفض بدون سبب",
   "providerRejectionReason": "سبب رفض العميل",
-
   "splashSessionCheckFailed": "تعذّر التحقق من جلستك بسبب مشكلة في الاتصال. جلستك محفوظة — جرّب تاني.",
-
   "reportOrderAction": "الإبلاغ عن مشكلة في هذا الطلب",
   "reportSheetTitle": "الإبلاغ عن مشكلة",
   "reportSheetSubtitle": "بلاغك يصل لإدارة محور فقط. الطرف الآخر لا يعرف بيه إلا بعد ما الإدارة تراجع البلاغ وتتأكد منه.",
@@ -1974,7 +1967,6 @@
   "reportCategorySafety": "خطر على السلامة",
   "reportCategoryFraud": "نصب أو احتيال",
   "reportCategoryOther": "مشكلة أخرى",
-
   "standardsAction": "معايير الاستخدام",
   "termsAcceptanceTitle": "قواعد استخدام محور",
   "termsAcceptanceBody": "قبل ما تبدأ، اطّلع على شروط الاستخدام وسياسة الخصوصية ومعايير الاستخدام. ضغطك على «موافق» معناه إنك قرأتها وبتلتزم بيها.",
@@ -2014,12 +2006,10 @@
   "standardsProviderRule7Body": "نفّذ الخدمة داخل الطلب المسجّل في محور. إلغاء الطلب وتحويله لاتفاق خارج المنصة يمنع حماية الطرفين.",
   "standardsReviewTitle": "المراجعة والإجراءات",
   "standardsReviewNote": "إدارة محور تراجع كل بلاغ بنفسها قبل أي إجراء، والتحذير لا يُرسل إلا بعد تأكيد البلاغ.",
-
   "warningsSectionTitle": "تحذيرات الحساب",
   "warningCardLabel": "تحذير",
   "warningsReviewHint": "راجع معايير الاستخدام والتزم بها لتجنّب حظر الحساب.",
   "warningsLoadFailed": "تعذّر تحميل التحذيرات.",
-
   "blockProviderAction": "حظر هذا المزوّد",
   "blockProviderDone": "تم حظر المزوّد",
   "blockProviderFailed": "تعذّر حظر المزوّد. حاول مرة أخرى.",
@@ -2033,10 +2023,8 @@
   "unblockConfirmBody": "هيظهر لك تاني في القوائم والخريطة.",
   "unblockDone": "تم إلغاء الحظر",
   "unblockFailed": "تعذّر إلغاء الحظر. حاول مرة أخرى.",
-
   "notificationImageUnavailable": "تعذر تحميل الصورة",
   "openLink": "فتح الرابط",
-
   "notificationTitleAccountWarning": "تحذير من إدارة محور",
   "notificationBodyAccountWarning": "تلقّيت تحذيرًا بسبب مخالفة معايير الاستخدام في أحد طلباتك. راجع معايير الاستخدام والتزم بها؛ التكرار قد يؤدي إلى حظر الحساب.",
   "notificationTitleReportReviewed": "تمت مراجعة بلاغك",
@@ -2349,7 +2337,6 @@
   "blockReasonCancel": "إلغاء",
   "rpcErrorInvalidBlockReason": "سبب الحظر غير صالح. اختر سببًا من القائمة.",
   "rpcErrorBlockReasonTooLong": "تفاصيل السبب طويلة. اختصرها في 300 حرف.",
-
   "accountExitTitle": "إدارة الحساب",
   "accountExitBody": "اختار الطريقة اللي تناسبك.",
   "accountExitFreezeTitle": "تجميد مؤقت",
@@ -2371,7 +2358,6 @@
   "accountReasonNoteHint": "اكتب ملاحظتك باختصار.",
   "accountExitFreezeCta": "جمّد حسابي",
   "accountExitDeleteCta": "متابعة الحذف",
-
   "freezeAccountTitle": "تجميد الحساب مؤقتًا",
   "freezeOtpIntro": "حسابك هيتجمّد ومش هيظهر في القوائم لحد ما ترجع. بياناتك وتقييماتك وتاريخك هتفضل محفوظة، وتقدر ترجع في أي وقت بنفس الرقم.",
   "freezeOtpPrompt": "لتأكيد التجميد سنرسل رمز تحقق إلى رقم هاتفك المسجّل.",
@@ -2384,14 +2370,12 @@
   "freezeReasonTooLong": "تفاصيل السبب طويلة. اختصرها في 300 حرف.",
   "verificationUnavailable": "تعذّر التحقق من الرمز دلوقتي. حاول تاني بعد شوية.",
   "sessionExpired": "انتهت الجلسة. سجّل الدخول من جديد.",
-
   "frozenGateTitle": "حسابك متجمّد مؤقتًا",
   "frozenGateBody": "جمّدت حسابك بنفسك. بياناتك وتقييماتك وتاريخك محفوظة زي ما هي — اضغط «رجّع حسابي» عشان ترجع تستخدم محور تاني.",
   "frozenGateReactivate": "رجّع حسابي",
   "frozenGateReactivateFailed": "تعذّر تفعيل الحساب. حاول مرة أخرى.",
   "frozenGateSuccess": "أهلًا بيك تاني في محور",
   "frozenGateSignOut": "تسجيل الخروج",
-
   "providerSetupTitle": "إكمال بيانات المزوّد",
   "providerSetupSubtitle": "حسابك اتحوّل لمقدم خدمة. بياناتك الأساسية محفوظة — كمّل بيانات الورشة والخدمة عشان تبدأ تستقبل طلبات.",
   "providerSetupBasicDataTitle": "بياناتك الأساسية",
@@ -2416,5 +2400,141 @@
   "alarmIntroTitle": "منبّه الطلبات",
   "alarmIntroBody": "لما يوصلك طلب، يفتح على شاشتك منبّه بصوت عالي واهتزاز، ويفضل رانّ لحد ما تفتح تفاصيل الطلب.\n\nالصوت عالي عن قصد: الطلب ممكن يكون عميل واقف على الطريق، واللي بيرد الأول بياخده.",
   "alarmIntroEnable": "فعّل المنبّه",
-  "alarmIntroLater": "بعدين"
+  "alarmIntroLater": "بعدين",
+  "rpcErrorOfferNotFound": "العرض مش موجود — حدّث الصفحة وحاول تاني.",
+  "rpcErrorNotOfferDriver": "العرض ده مش ليك.",
+  "rpcErrorOfferNotOpen": "العرض اتقفل — يمكن الطلب اتحوّل لوحدة تانية.",
+  "rpcErrorOfferExpired": "انتهت مهلة العرض — هيتحوّل لوحدة تانية تلقائيًا.",
+  "rpcErrorOrderNotPriced": "الطلب لسه من غير سعر من المؤسسة — كلّم المدير يحدده الأول.",
+  "rpcErrorUnitNotAssigned": "الطلب لسه مش متسنّد لوحدة — استنى الإسناد.",
+  "rpcErrorUnitNotAvailable": "الوحدة مش متاحة دلوقتي (أوفلاين أو موقوفة).",
+  "rpcErrorUnitServiceMismatch": "الوحدة دي مش متخصصة في الخدمة المطلوبة.",
+  "rpcErrorPriceFixedByOrg": "السعر محدد من المؤسسة — اقبل العرض أو ارفضه بس.",
+  "rpcErrorOfferRequired": "المؤسسة بتوزّع الطلبات بعروض — لازم يوصلك إسناد الأول.",
+  "rpcErrorOfferAlreadyOpen": "فيه عرض مفتوح بالفعل للطلب ده.",
+  "rpcErrorInvalidSource": "نوع العرض غير صالح.",
+  "notificationTitleOrderOffer": "طلب جديد ينتظر ردّك",
+  "notificationBodyOrderOfferWithService": "طلب {service} — عندك دقيقتين للقبول أو الرفض.",
+  "@notificationBodyOrderOfferWithService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBodyOrderOffer": "عندك طلب جديد — دقيقتين للقبول أو الرفض.",
+  "notificationTitleOfferRejected": "السواق رفض الطلب",
+  "notificationBodyOfferRejected": "رفض أحد السواقين العرض — أعد إسناده لوحدة تانية أو ارفضه.",
+  "notificationBodyOfferRejectedWithDriver": "{driver} رفض العرض — أعد إسناده لوحدة تانية أو ارفضه.",
+  "@notificationBodyOfferRejectedWithDriver": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationTitleOfferExpired": "انتهت مهلة عرض الطلب",
+  "notificationBodyOfferExpired": "انتهت مهلة الرد على العرض — أعد الإسناد لوحدة تانية.",
+  "notificationBodyOfferExpiredWithUnit": "{unit} ما ردّتش في الوقت — أعد الإسناد لوحدة تانية.",
+  "@notificationBodyOfferExpiredWithUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationTitleOfferExhausted": "مفيش وحدة استلمت الطلب",
+  "notificationBodyOfferExhaustedWithService": "مفيش وحدة متاحة لطلب {service} — راجع الوحدات أو اسنده يدويًا.",
+  "@notificationBodyOfferExhaustedWithService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBodyOfferExhausted": "مفيش وحدة متاحة للطلب — راجع الوحدات أو اسنده يدويًا.",
+  "driverOffersTitle": "طلبات واردة",
+  "driverOfferTitleFallback": "طلب خدمة",
+  "driverOfferBadgeAuto": "توزيع تلقائي",
+  "driverOfferBadgeManual": "إسناد من المؤسسة",
+  "driverOfferWindowLabel": "مهلة الرد",
+  "driverOfferAccept": "قبول",
+  "driverOfferReject": "رفض",
+  "driverOfferAcceptAtOrgPrice": "قبول بالسعر المحدد",
+  "driverOfferOrgPriceLine": "سعر المؤسسة: {price} {currency} · الوصول {eta} دقيقة",
+  "@driverOfferOrgPriceLine": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      },
+      "eta": {
+        "type": "int"
+      }
+    }
+  },
+  "driverOfferDriverModeHint": "أنت اللي بتحدد السعر ووقت الوصول — اكتبهم وابعت.",
+  "driverOfferPriceLabel": "سعرك (ج.م)",
+  "driverOfferEtaLabel": "وقت الوصول (دقيقة)",
+  "driverOfferPriceInvalid": "اكتب سعر صحيح أكبر من صفر.",
+  "driverOfferEtaInvalid": "اكتب وقت وصول صحيح (من 1 إلى 180 دقيقة).",
+  "driverOfferSubmit": "قبول وإرسال السعر",
+  "driverOfferRejectReasonTitle": "سبب الرفض (اختياري)",
+  "driverOfferRejectReasonHint": "مثال: بعيد عني، أو العربية مش جاهزة",
+  "driverOfferRejectConfirm": "تأكيد الرفض",
+  "driverOfferAcceptedToast": "تم قبول الطلب — بانتظار تأكيد العميل.",
+  "driverOfferRejectedToast": "تم رفض الطلب.",
+  "driverOrdersTitle": "طلباتك",
+  "driverOrdersActive": "شغّالة الآن",
+  "driverOrdersRecent": "آخر الطلبات",
+  "driverOrdersEmpty": "مفيش طلبات لسه — أول ما يوصلك طلب هيظهر هنا.",
+  "orgManualBannerTitle": "وضع التوزيع اليدوي شغّال",
+  "orgManualBannerBody": "خليك قريب من التطبيق واسند الطلبات لوحدة بنفسك — أول ما يوصلك طلب هتلاقيه هنا.",
+  "orgAssignAction": "إسناد لوحدة",
+  "orgReassignAction": "إعادة إسناد لوحدة تانية",
+  "orgAssignSheetTitle": "اسند الطلب لوحدة",
+  "orgAssignSheetSubtitle": "الوحدات المتاحة للخدمة دي — العرض بيوصل للسواق لمدة دقيقتين.",
+  "orgAssignNoUnits": "مفيش وحدة متاحة دلوقتي — دقق على إعدادات وحداتك في «ورشتي».",
+  "orgAssignDriverFallback": "السواق",
+  "orgAssignBusyLabel": "مشغولة",
+  "orgAssignOfflineLabel": "أوفلاين",
+  "orgAssignNoDriverLabel": "من غير سواق",
+  "orgAssignSpecMismatchLabel": "تخصص مختلف",
+  "orgAssignConfirm": "إسناد وإرسال العرض",
+  "orgAssignPriceRequiredHint": "حدد السعر ووقت الوصول الأول — العرض بيوصل للسواق بالسعر ده.",
+  "orgAssignPriceLabel": "السعر (ج.م)",
+  "orgAssignEtaLabel": "وقت الوصول (دقيقة)",
+  "orgAssignNotesLabel": "ملاحظات للسواق (اختياري)",
+  "orgAssignSentToast": "العرض اتبعت للسواق — عنده دقيقتين للرد.",
+  "orgOfferRejectedNotice": "السواق رفض العرض — اسند لوحدة تانية.",
+  "orgOfferExpiredNotice": "السواق ماردّش في الوقت — جرب وحدة تانية.",
+  "orgOfferExhaustedNotice": "مفيش وحدة قبلت العرض — اسند يدوياً.",
+  "orgManualAssignFallbackLabel": "إسناد يدوي",
+  "orgAssignShowAll": "اعرض الوحدات غير المناسبة برضه",
+  "orgUnitAnalyticsOpen": "أداء الوحدة",
+  "orgUnitAnalyticsTitle": "أداء {label}",
+  "orgUnitAnalyticsPrevMonth": "الشهر السابق",
+  "orgUnitAnalyticsNextMonth": "الشهر التالي",
+  "orgUnitAnalyticsLoadError": "تعذّر تحميل إحصاءات الوحدة. حاول تاني.",
+  "orgUnitAnalyticsEmpty": "مفيش حركة على الوحدة دي في الشهر ده.",
+  "orgUnitAnalyticsOffers": "العروض اللي وصلتها",
+  "orgUnitAnalyticsAuto": "تلقائي",
+  "orgUnitAnalyticsManual": "يدوي",
+  "orgUnitAnalyticsAccepted": "قبلها",
+  "orgUnitAnalyticsRejected": "رفضها",
+  "orgUnitAnalyticsExpired": "انتهت من غير رد",
+  "orgUnitAnalyticsAcceptance": "نسبة القبول",
+  "orgUnitAnalyticsCompleted": "طلبات خلّصها",
+  "orgUnitAnalyticsRevenue": "الإيراد",
+  "orgUnitAnalyticsCancelled": "طلبات اتلغت",
+  "rpcErrorInvalidMonth": "الشهر المطلوب غير صالح — جرّب تاني.",
+  "@orgUnitAnalyticsTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  }
 }

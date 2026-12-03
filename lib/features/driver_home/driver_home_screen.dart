@@ -9,16 +9,26 @@ import '../../core/auth/profile_cubit.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/errors/rpc_error_translator.dart';
 import '../../core/models/notification_model.dart';
+import '../../core/models/order.dart';
 import '../../core/notifications/notification_cubit.dart';
 import '../../core/services/app_messenger.dart';
+import '../../core/services/input_lock.dart';
 import '../../core/services/location_service.dart';
+import '../../core/services/server_clock.dart';
+import '../../core/services/sound_effects_service.dart';
 import '../../core/settings/app_settings_cubit.dart';
 import '../../core/widgets/account_exit_flow.dart';
+import '../../core/widgets/order_report_sheet.dart';
 import '../../core/auth/auth_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../provider_home/provider_heartbeat.dart';
+import '../provider_home/provider_order_location_sharer.dart';
+import '../provider_home/widgets/complete_order_sheet.dart';
 import 'driver_home_data.dart';
+import 'driver_orders_data.dart';
 import 'widgets/driver_join_card.dart';
+import 'widgets/driver_offer_card.dart';
+import 'widgets/driver_orders_section.dart';
 import 'widgets/driver_org_card.dart';
 import 'widgets/driver_pending_card.dart';
 
@@ -55,11 +65,32 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     'driver_left',
   };
 
+  /// إشعارات الطلبات تُغيّر مسار السواق (عرض جديد/تأكيد/إغلاق) — نعيد الجلب.
+  static const Set<String> _orderNotificationTypes = {
+    'order_offer',
+    'order_confirmed',
+    'order_rejected',
+    'order_completed',
+    'order_cancelled',
+  };
+
+  StreamSubscription<NotificationModel>? _orderNotifs;
+
   DriverHomeData? _data;
+  List<DriverOffer> _offers = const [];
+  DriverOrdersBundle _orders = DriverOrdersBundle.empty;
   bool _loading = true;
   bool _failed = false;
   bool _togglingOnline = false;
   bool _foreground = true;
+
+  /// عرض جارٍ قبوله/رفضه — يُعطّل أزرار بطاقته وحدها.
+  final Set<String> _busyOffers = {};
+  bool _completing = false;
+
+  /// كل 10 ثوانٍ نُسقط عرضاً انتهت دقيقتاه محلياً (الخادم يغلقها في الـcron)،
+  /// فلا تقف بطاقة منتهية بأزرار لا تعمل.
+  Timer? _expiryTimer;
 
   String? get _driverId => _client.auth.currentUser?.id;
 
@@ -68,18 +99,34 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _heartbeat = ProviderHeartbeat(sendBeat: _sendHeartbeat);
+    unawaited(ServerClock.instance.refresh());
     _load();
     _orgNotifs = context
         .read<NotificationCubit>()
         .incoming
         .where((n) => _orgNotificationTypes.contains(n.type))
         .listen((_) => unawaited(_load(silent: true)));
+    _orderNotifs = context
+        .read<NotificationCubit>()
+        .incoming
+        .where((n) => _orderNotificationTypes.contains(n.type))
+        .listen(_onOrderNotification);
+    _expiryTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (_offers.isEmpty || !mounted) return;
+      final now = ServerClock.instance.now;
+      final alive = _offers
+          .where((o) => o.expiresAt == null || o.expiresAt!.isAfter(now))
+          .toList(growable: false);
+      if (alive.length != _offers.length) setState(() => _offers = alive);
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _orgNotifs?.cancel();
+    _orderNotifs?.cancel();
+    _expiryTimer?.cancel();
     _heartbeat.dispose();
     super.dispose();
   }
@@ -116,6 +163,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       _heartbeat
         ..setForeground(_foreground)
         ..setOnline(online);
+      unawaited(_loadOrders());
     } catch (e) {
       if (!mounted) return;
       debugPrint('[DriverHome] load failed: $e');
@@ -123,6 +171,189 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         _loading = false;
         _failed = true;
       });
+    }
+  }
+
+  void _onOrderNotification(NotificationModel n) {
+    if (n.type == 'order_offer') {
+      unawaited(
+        SoundEffectsService.instance.play(
+          SoundEffect.newOrder,
+          dedupeKey: 'order_offer_${n.orderId ?? n.id}',
+        ),
+      );
+    }
+    unawaited(_load(silent: true));
+  }
+
+  /// العروض والطلبات مسار مستقل: فشله لا يُسقِط الشاشة، وغياب الدوال قبل
+  /// تطبيق الترحيل يظهر كقائمتين فارغتين لا كخطأ.
+  Future<void> _loadOrders() async {
+    try {
+      final results = await Future.wait([
+        _client.rpc('get_my_order_offers'),
+        _client.rpc('get_my_driver_orders'),
+      ]);
+      if (!mounted) return;
+      final offersRaw = results[0];
+      final ordersRaw = results[1];
+      final offers = offersRaw is List
+          ? offersRaw
+                .whereType<Map<String, dynamic>>()
+                .map(DriverOffer.fromJson)
+                .toList(growable: false)
+          : const <DriverOffer>[];
+      final bundle = ordersRaw is Map<String, dynamic>
+          ? DriverOrdersBundle.fromJson(ordersRaw)
+          : DriverOrdersBundle.empty;
+      setState(() {
+        _offers = offers;
+        _orders = bundle;
+      });
+      _syncLocationSharing(bundle);
+    } catch (e) {
+      debugPrint('[DriverHome] orders load failed: $e');
+    }
+  }
+
+  /// يبثّ موقع السواق طالما هناك طلب confirmed نشط — الخادم يرفض موقعاً قديماً
+  /// عند طلب الإغلاق، فالبثّ شرط إتمام لا رفاهية.
+  void _syncLocationSharing(DriverOrdersBundle bundle) {
+    for (final item in bundle.active) {
+      if (item.order.status == OrderStatus.confirmed) {
+        ProviderOrderLocationSharer.instance.ensureSharing(item.order.id);
+        return;
+      }
+    }
+    ProviderOrderLocationSharer.instance.stop();
+  }
+
+  Future<void> _acceptOffer(
+    DriverOffer offer, {
+    double? price,
+    int? etaMinutes,
+  }) async {
+    if (_busyOffers.contains(offer.offerId)) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _busyOffers.add(offer.offerId));
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'accept_order_offer',
+          params: {
+            'p_offer_id': offer.offerId,
+            'p_price': ?price,
+            'p_eta_minutes': ?etaMinutes,
+          },
+        ),
+      );
+      if (!mounted) return;
+      setState(
+        () => _offers = _offers
+            .where((o) => o.offerId != offer.offerId)
+            .toList(growable: false),
+      );
+      AppMessenger.showSuccessToast(
+        context,
+        l10n?.driverOfferAcceptedToast ??
+            'تم قبول الطلب — بانتظار تأكيد العميل.',
+      );
+      unawaited(_load(silent: true));
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+      // قد يكون العرض انتهى/أُسند لغيره — نعيد القائمتين لحالتهما الحقيقية.
+      unawaited(_loadOrders());
+    } finally {
+      if (mounted) setState(() => _busyOffers.remove(offer.offerId));
+    }
+  }
+
+  Future<void> _rejectOffer(DriverOffer offer, String reason) async {
+    if (_busyOffers.contains(offer.offerId)) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _busyOffers.add(offer.offerId));
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'reject_order_offer',
+          params: {
+            'p_offer_id': offer.offerId,
+            if (reason.isNotEmpty) 'p_reason': reason,
+          },
+        ),
+      );
+      if (!mounted) return;
+      setState(
+        () => _offers = _offers
+            .where((o) => o.offerId != offer.offerId)
+            .toList(growable: false),
+      );
+      AppMessenger.showToast(
+        context,
+        l10n?.driverOfferRejectedToast ?? 'تم رفض الطلب.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busyOffers.remove(offer.offerId));
+        unawaited(_loadOrders());
+      }
+    }
+  }
+
+  Future<void> _completeOrder(DriverOrderItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await showCompleteOrderSheet(context);
+    if (choice == null || !mounted) return;
+
+    if (choice == CompleteOrderChoice.reportProblem) {
+      await showOrderReportSheet(context, orderId: item.order.id);
+      if (mounted) unawaited(_loadOrders());
+      return;
+    }
+
+    setState(() => _completing = true);
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'provider_complete_order',
+          params: {'p_order_id': item.order.id},
+        ),
+      );
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          item.order.id,
+          OrderStatus.awaitingCompletion,
+          forProvider: true,
+        ),
+      );
+      if (!mounted) return;
+      AppMessenger.showSuccessToast(
+        context,
+        l10n?.providerCompletionRequestedToast ??
+            'اتبع العميل لحد ما يأكّد الإغلاق — العملية بتتحسبلك بعد الإغلاق',
+      );
+      unawaited(_loadOrders());
+    } catch (e) {
+      if (!mounted) return;
+      AppMessenger.showToast(
+        context,
+        RpcErrorTranslator.translate(e, l10n),
+        background: AppColors.error,
+      );
+    } finally {
+      if (mounted) setState(() => _completing = false);
     }
   }
 
@@ -336,8 +567,22 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
   List<Widget> _buildStateSection(bool isDark, bool isArabic) {
     final data = _data!;
     if (data.inOrg) {
-      final driverId = _driverId ?? data.org!.id;
+      // معرّف المستخدم الحقيقي فقط — لا سقوط إلى معرّف المؤسسة في QR الهوية.
+      final driverId = _driverId;
       return [
+        // العروض أولاً: نافذتها دقيقتان — قرار الآن قبل أي شيء آخر.
+        for (final offer in _offers) ...[
+          DriverOfferCard(
+            key: ValueKey(offer.offerId),
+            offer: offer,
+            isDark: isDark,
+            busy: _busyOffers.contains(offer.offerId),
+            onAccept: ({double? price, int? etaMinutes}) =>
+                _acceptOffer(offer, price: price, etaMinutes: etaMinutes),
+            onReject: (reason) => _rejectOffer(offer, reason),
+          ),
+          const SizedBox(height: 12),
+        ],
         DriverOrgCard(
           data: data,
           driverId: driverId,
@@ -346,6 +591,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
           togglingOnline: _togglingOnline,
           onToggleOnline: _toggleOnline,
           onLeftOrg: () => _load(),
+        ),
+        const SizedBox(height: 18),
+        DriverOrdersSection(
+          bundle: _orders,
+          isDark: isDark,
+          completing: _completing,
+          onComplete: _completeOrder,
+          onLocationTap: (item) =>
+              context.push('/request/map?orderId=${item.order.id}'),
         ),
       ];
     }

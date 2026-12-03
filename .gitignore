@@ -55,6 +55,8 @@ yarn-error.log*
 dist/
 build/
 *.log
+# Electron dashboard (admin-dashboard) packaged installers
+/admin-dashboard/release*/
 
 # Environment files
 .env
@@ -79,6 +81,8 @@ desktop.ini
 
 # Sensitive files (auto-detected)
 build
+# electron-builder icon assets must stay tracked
+!/admin-dashboard/build/
 
 # Firebase service account keys
 *firebase-adminsdk*.json

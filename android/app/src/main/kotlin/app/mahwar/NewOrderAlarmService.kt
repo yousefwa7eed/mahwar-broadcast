@@ -436,6 +436,8 @@ class NewOrderAlarmService : Service() {
         private const val ORDER_MAX_MS = 5 * 60 * 1000L
         private const val SOS_MAX_MS = 130 * 1000L
 
+        /** `false` عندما يرفض النظام بدء الخدمة (قيود خلفية) — عندها فقط
+         *  يُسمح لإشعار Dart البديل بالعمل، فمنع الاثنين يعني منبّهاً صامتاً. */
         fun start(
             context: Context,
             orderId: String,
@@ -443,7 +445,7 @@ class NewOrderAlarmService : Service() {
             body: String?,
             isSos: Boolean,
             userId: String?,
-        ) {
+        ): Boolean {
             val intent = Intent(context, NewOrderAlarmService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_ORDER_ID, orderId)
@@ -452,12 +454,14 @@ class NewOrderAlarmService : Service() {
                 putExtra(EXTRA_SOS, isSos)
                 putExtra(EXTRA_USER_ID, userId.orEmpty())
             }
-            try {
+            return try {
                 // FCM عالي الأولوية يمنح الإعفاء المطلوب لبدء خدمة أمامية من
                 // الخلفية (أندرويد 12+).
                 ContextCompat.startForegroundService(context, intent)
+                true
             } catch (t: Throwable) {
                 Log.e(TAG, "start service failed", t)
+                false
             }
         }
 

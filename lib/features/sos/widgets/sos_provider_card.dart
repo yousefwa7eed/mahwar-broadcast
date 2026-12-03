@@ -27,7 +27,7 @@ class SosProviderCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     final name = provider.displayName ??
-        (l10n?.sosProviderFallbackName ?? 'مزوّد الونش');
+        (l10n?.sosProviderFallbackName ?? 'مزوّد النجدة');
     final rating = provider.avgRating;
     final distance = formatApproxDistance(
       provider.distanceMeters,

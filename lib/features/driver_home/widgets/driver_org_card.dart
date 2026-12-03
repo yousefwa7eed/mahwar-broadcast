@@ -13,7 +13,7 @@ import 'driver_identity_qr.dart';
 /// هوية السائق QR، ومغادرة المؤسسة.
 class DriverOrgCard extends StatefulWidget {
   final DriverHomeData data;
-  final String driverId;
+  final String? driverId;
   final bool isDark;
   final bool isOnline;
   final bool togglingOnline;
@@ -227,7 +227,10 @@ class _DriverOrgCardState extends State<DriverOrgCard> {
           ],
         ),
         const SizedBox(height: 14),
-        DriverIdentityQr(driverId: widget.driverId, isDark: isDark),
+        // لا QR بمعرّف المؤسسة أبداً: كود هوية السائق يُعرض فقط حين نعرف
+        // معرّف المستخدم الحقيقي، وإلا يختفي كامل البطاقة بدل ترميز هوية خطأ.
+        if (widget.driverId != null)
+          DriverIdentityQr(driverId: widget.driverId!, isDark: isDark),
         const SizedBox(height: 18),
         TextButton.icon(
           onPressed: _leaving ? null : _leaveOrg,

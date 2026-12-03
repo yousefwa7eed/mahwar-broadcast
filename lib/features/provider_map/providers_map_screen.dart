@@ -13,6 +13,7 @@ import '../../core/auth/profile_cubit.dart';
 import '../../core/models/provider_details.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/provider_verification_service.dart';
+import '../../core/utils/distance.dart';
 import '../../core/utils/distance_format.dart';
 import '../../core/utils/map_camera_flyer.dart';
 import '../../core/utils/map_launcher.dart';
@@ -34,7 +35,12 @@ import '../../core/services/app_messenger.dart';
 class ProvidersMapScreen extends StatefulWidget {
   final double maxDistanceMeters;
 
-  const ProvidersMapScreen({super.key, this.maxDistanceMeters = 25000});
+  /// افتراضيًا بلا حد مسافة: المزوّد يستحق الظهور على الخريطة بشروطه
+  /// (ورشة + وحدة نشطة) مهما كان بعيدًا عن العميل.
+  const ProvidersMapScreen({
+    super.key,
+    this.maxDistanceMeters = noDistanceLimitMeters,
+  });
 
   @override
   State<ProvidersMapScreen> createState() => _ProvidersMapScreenState();

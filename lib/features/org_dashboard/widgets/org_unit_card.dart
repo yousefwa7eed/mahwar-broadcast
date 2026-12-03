@@ -9,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../org_dashboard_data.dart';
 import 'org_section_card.dart';
 import 'org_unit_editor_sheet.dart';
+import 'unit_analytics_sheet.dart';
 
 /// بطاقة وحدة في لوحة المؤسسة: المركبة، السائق، الحالة، التخصصات، وأفعال
 /// التعديل/الإيقاف/إزالة السائق/الحذف (كلها عبر RPCs مغلقة).
@@ -176,6 +177,13 @@ class _OrgUnitCardState extends State<OrgUnitCard> {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              tooltip: l10n?.orgUnitAnalyticsOpen ?? 'أداء الوحدة',
+              icon: const Icon(Icons.insights_rounded, size: 20),
+              onPressed: _busy
+                  ? null
+                  : () => showUnitAnalyticsSheet(context, unit: unit),
             ),
             IconButton(
               tooltip: l10n?.orgUnitEditTitle ?? 'تعديل الوحدة',

@@ -1460,7 +1460,6 @@
   "rpcErrorRevisionAlreadyDecided": "This price change request was already decided.",
   "rpcErrorInvalidRevisionChoice": "Invalid choice. Select continue at the original price or withdraw.",
   "rpcErrorUnauthenticated": "Sign in to view your messages.",
-
   "notificationTitleSosRequest": "Instant rescue call",
   "notificationBodySosRequest": "A nearby owner needs {service} now. Accept or decline immediately.",
   "@notificationBodySosRequest": {
@@ -1478,7 +1477,6 @@
   "notificationBodySosCancelled": "The owner cancelled the rescue request.",
   "notificationTitleSosProviderWithdrew": "Provider withdrew",
   "notificationBodySosProviderWithdrew": "The provider withdrew from the rescue request. Try another provider or call one of the suggested numbers.",
-
   "sosScreenTitle": "Instant rescue",
   "sosConsentTitle": "Before dispatch",
   "sosConsentBody": "If you agree, the app will send your location and phone number to the nearest emergency provider matching your situation so they can call you and check on you. The app charges no fees — the price is agreed directly between you and the provider.",
@@ -1532,7 +1530,6 @@
   "sosActiveTitle": "You have an active rescue request",
   "sosActiveSubtitle": "Tap to follow your request",
   "sosProviderFallbackName": "Emergency provider",
-
   "sosIncomingTitle": "Instant rescue call",
   "sosIncomingDistance": "{distance} away",
   "sosIncomingProblem": "Problem: {problem}",
@@ -1582,7 +1579,6 @@
   "sosOrderProblemLabel": "Problem",
   "sosOrderLocationLabel": "Location",
   "sosOrderVehicleLabel": "Vehicle",
-
   "rpcErrorActiveOrderExists": "You already have an active order. Follow it before sending a new rescue request.",
   "rpcErrorActiveOrderLimit": "You already have two active orders — follow one of them before sending a new order.",
   "activeOrderBusyTitle": "You have a running order",
@@ -1609,7 +1605,6 @@
   "rpcErrorNotReportParticipant": "This order is not yours, so you cannot report it.",
   "rpcErrorRejectReasonInvalid": "That rejection reason is not valid. Pick one of the reasons or reject without one.",
   "rpcErrorRejectionNotFound": "No rejection is recorded for this order, or you cannot view its reason.",
-
   "rejectReasonTitle": "Reject the price offer?",
   "rejectReasonLabel": "Rejection reason (optional)",
   "rejectReasonPriceHigh": "Price is high",
@@ -1622,9 +1617,7 @@
   "rejectReasonConfirm": "Confirm rejection",
   "rejectReasonSkip": "Reject without a reason",
   "providerRejectionReason": "Why the owner rejected",
-
   "splashSessionCheckFailed": "Could not verify your session because of a connection problem. Your session is kept — try again.",
-
   "reportOrderAction": "Report a problem with this order",
   "reportSheetTitle": "Report a problem",
   "reportSheetSubtitle": "Your report goes to the Mahwar team only. The other party will not know about it unless the team reviews and confirms it.",
@@ -1642,7 +1635,6 @@
   "reportCategorySafety": "Safety risk",
   "reportCategoryFraud": "Fraud or scam attempt",
   "reportCategoryOther": "Other problem",
-
   "standardsAction": "Usage standards",
   "termsAcceptanceTitle": "Mahwar usage rules",
   "termsAcceptanceBody": "Before you start, review the terms of use, privacy policy and usage standards. Tapping “Agree” means you have read them and will follow them.",
@@ -1682,11 +1674,9 @@
   "standardsProviderRule7Body": "Deliver the service inside the order recorded on Mahwar. Cancelling to move the deal off-platform removes protection for both sides.",
   "standardsReviewTitle": "Review and actions",
   "standardsReviewNote": "The Mahwar team reviews every report itself before acting, and a warning is only sent after the report is confirmed.",
-
   "warningsSectionTitle": "Account warnings",
   "warningCardLabel": "Warning",
   "warningsReviewHint": "Review the usage standards and comply to avoid a block.",
-
   "blockProviderAction": "Block this provider",
   "blockProviderDone": "Provider blocked",
   "blockProviderFailed": "Could not block this provider. Try again.",
@@ -1701,10 +1691,8 @@
   "unblockDone": "Provider unblocked",
   "unblockFailed": "Could not unblock this provider. Try again.",
   "warningsLoadFailed": "Could not load warnings.",
-
   "notificationImageUnavailable": "Could not load the image",
   "openLink": "Open link",
-
   "notificationTitleAccountWarning": "Warning from the Mahwar team",
   "notificationBodyAccountWarning": "You received a warning for violating the usage standards on one of your orders. Review the standards and comply; repeated violations may lead to a block.",
   "notificationTitleReportReviewed": "Your report was reviewed",
@@ -2010,7 +1998,6 @@
   "blockReasonCancel": "Cancel",
   "rpcErrorInvalidBlockReason": "That block reason isn't valid. Pick one from the list.",
   "rpcErrorBlockReasonTooLong": "The reason details are too long. Keep them within 300 characters.",
-
   "accountExitTitle": "Manage account",
   "accountExitBody": "Choose what works for you.",
   "accountExitFreezeTitle": "Freeze temporarily",
@@ -2032,7 +2019,6 @@
   "accountReasonNoteHint": "Write a brief note.",
   "accountExitFreezeCta": "Freeze my account",
   "accountExitDeleteCta": "Continue deleting",
-
   "freezeAccountTitle": "Freeze account temporarily",
   "freezeOtpIntro": "Your account will be frozen and hidden from lists until you come back. Your data, ratings and history stay saved, and you can return any time with the same number.",
   "freezeOtpPrompt": "To confirm the freeze we'll send a verification code to your registered phone.",
@@ -2045,14 +2031,12 @@
   "freezeReasonTooLong": "The reason details are too long. Keep them within 300 characters.",
   "verificationUnavailable": "Could not verify the code right now. Try again shortly.",
   "sessionExpired": "Your session has ended. Please sign in again.",
-
   "frozenGateTitle": "Your account is temporarily frozen",
   "frozenGateBody": "You froze your own account. Your data, ratings and history are saved as they are — tap “Bring my account back” to use Mahwar again.",
   "frozenGateReactivate": "Bring my account back",
   "frozenGateReactivateFailed": "Could not reactivate the account. Try again.",
   "frozenGateSuccess": "Welcome back to Mahwar",
   "frozenGateSignOut": "Sign out",
-
   "providerSetupTitle": "Complete provider details",
   "providerSetupSubtitle": "Your account is now a service provider. Your basic details are saved — finish your workshop and service details to start receiving requests.",
   "providerSetupBasicDataTitle": "Your basic details",
@@ -2077,5 +2061,134 @@
   "alarmIntroTitle": "Request alarm",
   "alarmIntroBody": "When a request arrives, an alarm opens on your screen with loud sound and vibration, and keeps ringing until you open the request details.\n\nIt is loud on purpose: the request may be a customer stranded on the road, and the first to respond gets it.",
   "alarmIntroEnable": "Enable the alarm",
-  "alarmIntroLater": "Later"
+  "alarmIntroLater": "Later",
+  "rpcErrorOfferNotFound": "This offer no longer exists — refresh and try again.",
+  "rpcErrorNotOfferDriver": "This offer is not assigned to you.",
+  "rpcErrorOfferNotOpen": "The offer is closed — the request may have moved to another unit.",
+  "rpcErrorOfferExpired": "The offer window ended — it will move to another unit automatically.",
+  "rpcErrorOrderNotPriced": "The organization has not priced this request yet — ask the manager to set a price first.",
+  "rpcErrorUnitNotAssigned": "The request is not assigned to a unit yet — wait for the assignment.",
+  "rpcErrorUnitNotAvailable": "The unit is not available right now (offline or paused).",
+  "rpcErrorUnitServiceMismatch": "This unit is not specialized in the requested service.",
+  "rpcErrorPriceFixedByOrg": "The price is set by the organization — just accept or decline the offer.",
+  "rpcErrorOfferRequired": "The organization dispatches via offers — wait for an assignment first.",
+  "rpcErrorOfferAlreadyOpen": "There is already an open offer for this request.",
+  "rpcErrorInvalidSource": "Invalid offer source.",
+  "notificationTitleOrderOffer": "A new request awaits your reply",
+  "notificationBodyOrderOfferWithService": "{service} request — you have two minutes to accept or decline.",
+  "@notificationBodyOrderOfferWithService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBodyOrderOffer": "You have a new request — two minutes to accept or decline.",
+  "notificationTitleOfferRejected": "A driver declined the request",
+  "notificationBodyOfferRejected": "A driver declined the offer — reassign it to another unit or decline it.",
+  "notificationBodyOfferRejectedWithDriver": "{driver} declined the offer — reassign it to another unit or decline it.",
+  "@notificationBodyOfferRejectedWithDriver": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationTitleOfferExpired": "The offer window expired",
+  "notificationBodyOfferExpired": "No reply within the offer window — reassign it to another unit.",
+  "notificationBodyOfferExpiredWithUnit": "{unit} did not reply in time — reassign it to another unit.",
+  "@notificationBodyOfferExpiredWithUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationTitleOfferExhausted": "No unit took the request",
+  "notificationBodyOfferExhaustedWithService": "No available unit for the {service} request — review your units or assign it manually.",
+  "@notificationBodyOfferExhaustedWithService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationBodyOfferExhausted": "No available unit for the request — review your units or assign it manually.",
+  "driverOffersTitle": "Incoming requests",
+  "driverOfferTitleFallback": "Service request",
+  "driverOfferBadgeAuto": "Auto dispatch",
+  "driverOfferBadgeManual": "Assigned by the organization",
+  "driverOfferWindowLabel": "Reply window",
+  "driverOfferAccept": "Accept",
+  "driverOfferReject": "Decline",
+  "driverOfferAcceptAtOrgPrice": "Accept at the set price",
+  "driverOfferOrgPriceLine": "Organization price: {price} {currency} · ETA {eta} min",
+  "@driverOfferOrgPriceLine": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      },
+      "eta": {
+        "type": "int"
+      }
+    }
+  },
+  "driverOfferDriverModeHint": "You set the price and ETA — fill them in and send.",
+  "driverOfferPriceLabel": "Your price (EGP)",
+  "driverOfferEtaLabel": "ETA (minutes)",
+  "driverOfferPriceInvalid": "Enter a valid price greater than zero.",
+  "driverOfferEtaInvalid": "Enter a valid ETA (1–180 minutes).",
+  "driverOfferSubmit": "Accept and send price",
+  "driverOfferRejectReasonTitle": "Reason for declining (optional)",
+  "driverOfferRejectReasonHint": "e.g. too far, or the vehicle is not ready",
+  "driverOfferRejectConfirm": "Confirm decline",
+  "driverOfferAcceptedToast": "Request accepted — waiting for the customer's confirmation.",
+  "driverOfferRejectedToast": "Request declined.",
+  "driverOrdersTitle": "Your requests",
+  "driverOrdersActive": "Active now",
+  "driverOrdersRecent": "Recent requests",
+  "driverOrdersEmpty": "No requests yet — the first one will appear here.",
+  "orgManualBannerTitle": "Manual dispatch is on",
+  "orgManualBannerBody": "Stay near the app and assign requests to units yourself — new requests land here.",
+  "orgAssignAction": "Assign to a unit",
+  "orgReassignAction": "Reassign to another unit",
+  "orgAssignSheetTitle": "Assign the request to a unit",
+  "orgAssignSheetSubtitle": "Units available for this service — the offer reaches the driver for two minutes.",
+  "orgAssignNoUnits": "No unit is available right now — check your units in “My workshop”.",
+  "orgAssignDriverFallback": "Driver",
+  "orgAssignBusyLabel": "Busy",
+  "orgAssignOfflineLabel": "Offline",
+  "orgAssignNoDriverLabel": "No driver",
+  "orgAssignSpecMismatchLabel": "Different specialization",
+  "orgAssignConfirm": "Assign and send the offer",
+  "orgAssignPriceRequiredHint": "Set the price and ETA first — the offer reaches the driver at that price.",
+  "orgAssignPriceLabel": "Price (EGP)",
+  "orgAssignEtaLabel": "ETA (minutes)",
+  "orgAssignNotesLabel": "Notes for the driver (optional)",
+  "orgAssignSentToast": "Offer sent to the driver — they have two minutes to reply.",
+  "orgOfferRejectedNotice": "The driver declined the offer — assign another unit.",
+  "orgOfferExpiredNotice": "The driver did not reply in time — try another unit.",
+  "orgOfferExhaustedNotice": "No unit accepted the offer — assign manually.",
+  "orgManualAssignFallbackLabel": "Assign manually",
+  "orgAssignShowAll": "Show unsuitable units too",
+  "orgUnitAnalyticsOpen": "Unit performance",
+  "orgUnitAnalyticsTitle": "{label} performance",
+  "orgUnitAnalyticsPrevMonth": "Previous month",
+  "orgUnitAnalyticsNextMonth": "Next month",
+  "orgUnitAnalyticsLoadError": "Couldn't load this unit's stats. Try again.",
+  "orgUnitAnalyticsEmpty": "No activity for this unit in this month.",
+  "orgUnitAnalyticsOffers": "Offers received",
+  "orgUnitAnalyticsAuto": "Auto",
+  "orgUnitAnalyticsManual": "Manual",
+  "orgUnitAnalyticsAccepted": "Accepted",
+  "orgUnitAnalyticsRejected": "Rejected",
+  "orgUnitAnalyticsExpired": "Expired unanswered",
+  "orgUnitAnalyticsAcceptance": "Acceptance rate",
+  "orgUnitAnalyticsCompleted": "Completed orders",
+  "orgUnitAnalyticsRevenue": "Revenue",
+  "orgUnitAnalyticsCancelled": "Cancelled orders",
+  "rpcErrorInvalidMonth": "That month is invalid — try again."
 }

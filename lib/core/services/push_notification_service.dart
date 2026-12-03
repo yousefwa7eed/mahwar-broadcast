@@ -415,6 +415,11 @@ class PushNotificationService {
           return '/request/track?orderId=$orderId';
       }
     }
+    // السواق يرى عرضه وطلباته في رئيسيته (get_my_order_offers/get_my_driver_orders)
+    // — لا يملك وصولاً مباشراً لجدول الطلبات ولا شاشة تتبع العميل.
+    if (role == 'driver') {
+      return AppRole.driver.homeRoute;
+    }
     // car_owner (أو نوع/دور غير معروف) مع order_id ↔ شاشة التتبع بأمان.
     return '/request/track?orderId=$orderId';
   }
@@ -432,6 +437,8 @@ class PushNotificationService {
     // شاشات SOS تعرض حالتها النهائية بنفسها (أرقام بديلة/انسحاب)، فلا نحولها
     // إلى شاشة التتبع لمجرد أن الطلب صار نهائياً.
     if (type.startsWith('sos_')) return route;
+    // السواق بلا شاشة تتبع خاصة؛ الفحص النهائي هنا يخص أطراف الطلب المباشرين.
+    if (role == 'driver') return route;
     final finished = await orderIsFinalized(orderId);
     if (finished == true) {
       // الطلب انتهى — تُعرض حالة النهاية وملخّص المعاملة في شاشة التتبع لكلا
@@ -519,6 +526,16 @@ class PushNotificationService {
       }
       if (screen == 'sos') {
         appRouter.push('/sos?orderId=$orderId');
+        return;
+      }
+    }
+
+    // عرض إسناد للسواق (نافذة دقيقتين): نفتح رئيسية السواق مباشرةً ليراه
+    // ويقبل/يرفض فورًا — صفحة تفاصيل وسيطة تأكل من المهلة القصيرة.
+    if (type == 'order_offer') {
+      final role = await resolveCurrentUserRole(SupabaseAuthService());
+      if (role == 'driver') {
+        appRouter.go(AppRole.driver.homeRoute);
         return;
       }
     }

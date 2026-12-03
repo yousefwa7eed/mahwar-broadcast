@@ -6075,4 +6075,304 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmIntroLater => 'بعدين';
+
+  @override
+  String get rpcErrorOfferNotFound =>
+      'العرض مش موجود — حدّث الصفحة وحاول تاني.';
+
+  @override
+  String get rpcErrorNotOfferDriver => 'العرض ده مش ليك.';
+
+  @override
+  String get rpcErrorOfferNotOpen =>
+      'العرض اتقفل — يمكن الطلب اتحوّل لوحدة تانية.';
+
+  @override
+  String get rpcErrorOfferExpired =>
+      'انتهت مهلة العرض — هيتحوّل لوحدة تانية تلقائيًا.';
+
+  @override
+  String get rpcErrorOrderNotPriced =>
+      'الطلب لسه من غير سعر من المؤسسة — كلّم المدير يحدده الأول.';
+
+  @override
+  String get rpcErrorUnitNotAssigned =>
+      'الطلب لسه مش متسنّد لوحدة — استنى الإسناد.';
+
+  @override
+  String get rpcErrorUnitNotAvailable =>
+      'الوحدة مش متاحة دلوقتي (أوفلاين أو موقوفة).';
+
+  @override
+  String get rpcErrorUnitServiceMismatch =>
+      'الوحدة دي مش متخصصة في الخدمة المطلوبة.';
+
+  @override
+  String get rpcErrorPriceFixedByOrg =>
+      'السعر محدد من المؤسسة — اقبل العرض أو ارفضه بس.';
+
+  @override
+  String get rpcErrorOfferRequired =>
+      'المؤسسة بتوزّع الطلبات بعروض — لازم يوصلك إسناد الأول.';
+
+  @override
+  String get rpcErrorOfferAlreadyOpen => 'فيه عرض مفتوح بالفعل للطلب ده.';
+
+  @override
+  String get rpcErrorInvalidSource => 'نوع العرض غير صالح.';
+
+  @override
+  String get notificationTitleOrderOffer => 'طلب جديد ينتظر ردّك';
+
+  @override
+  String notificationBodyOrderOfferWithService(String service) {
+    return 'طلب $service — عندك دقيقتين للقبول أو الرفض.';
+  }
+
+  @override
+  String get notificationBodyOrderOffer =>
+      'عندك طلب جديد — دقيقتين للقبول أو الرفض.';
+
+  @override
+  String get notificationTitleOfferRejected => 'السواق رفض الطلب';
+
+  @override
+  String get notificationBodyOfferRejected =>
+      'رفض أحد السواقين العرض — أعد إسناده لوحدة تانية أو ارفضه.';
+
+  @override
+  String notificationBodyOfferRejectedWithDriver(String driver) {
+    return '$driver رفض العرض — أعد إسناده لوحدة تانية أو ارفضه.';
+  }
+
+  @override
+  String get notificationTitleOfferExpired => 'انتهت مهلة عرض الطلب';
+
+  @override
+  String get notificationBodyOfferExpired =>
+      'انتهت مهلة الرد على العرض — أعد الإسناد لوحدة تانية.';
+
+  @override
+  String notificationBodyOfferExpiredWithUnit(String unit) {
+    return '$unit ما ردّتش في الوقت — أعد الإسناد لوحدة تانية.';
+  }
+
+  @override
+  String get notificationTitleOfferExhausted => 'مفيش وحدة استلمت الطلب';
+
+  @override
+  String notificationBodyOfferExhaustedWithService(String service) {
+    return 'مفيش وحدة متاحة لطلب $service — راجع الوحدات أو اسنده يدويًا.';
+  }
+
+  @override
+  String get notificationBodyOfferExhausted =>
+      'مفيش وحدة متاحة للطلب — راجع الوحدات أو اسنده يدويًا.';
+
+  @override
+  String get driverOffersTitle => 'طلبات واردة';
+
+  @override
+  String get driverOfferTitleFallback => 'طلب خدمة';
+
+  @override
+  String get driverOfferBadgeAuto => 'توزيع تلقائي';
+
+  @override
+  String get driverOfferBadgeManual => 'إسناد من المؤسسة';
+
+  @override
+  String get driverOfferWindowLabel => 'مهلة الرد';
+
+  @override
+  String get driverOfferAccept => 'قبول';
+
+  @override
+  String get driverOfferReject => 'رفض';
+
+  @override
+  String get driverOfferAcceptAtOrgPrice => 'قبول بالسعر المحدد';
+
+  @override
+  String driverOfferOrgPriceLine(String price, String currency, int eta) {
+    return 'سعر المؤسسة: $price $currency · الوصول $eta دقيقة';
+  }
+
+  @override
+  String get driverOfferDriverModeHint =>
+      'أنت اللي بتحدد السعر ووقت الوصول — اكتبهم وابعت.';
+
+  @override
+  String get driverOfferPriceLabel => 'سعرك (ج.م)';
+
+  @override
+  String get driverOfferEtaLabel => 'وقت الوصول (دقيقة)';
+
+  @override
+  String get driverOfferPriceInvalid => 'اكتب سعر صحيح أكبر من صفر.';
+
+  @override
+  String get driverOfferEtaInvalid =>
+      'اكتب وقت وصول صحيح (من 1 إلى 180 دقيقة).';
+
+  @override
+  String get driverOfferSubmit => 'قبول وإرسال السعر';
+
+  @override
+  String get driverOfferRejectReasonTitle => 'سبب الرفض (اختياري)';
+
+  @override
+  String get driverOfferRejectReasonHint =>
+      'مثال: بعيد عني، أو العربية مش جاهزة';
+
+  @override
+  String get driverOfferRejectConfirm => 'تأكيد الرفض';
+
+  @override
+  String get driverOfferAcceptedToast =>
+      'تم قبول الطلب — بانتظار تأكيد العميل.';
+
+  @override
+  String get driverOfferRejectedToast => 'تم رفض الطلب.';
+
+  @override
+  String get driverOrdersTitle => 'طلباتك';
+
+  @override
+  String get driverOrdersActive => 'شغّالة الآن';
+
+  @override
+  String get driverOrdersRecent => 'آخر الطلبات';
+
+  @override
+  String get driverOrdersEmpty =>
+      'مفيش طلبات لسه — أول ما يوصلك طلب هيظهر هنا.';
+
+  @override
+  String get orgManualBannerTitle => 'وضع التوزيع اليدوي شغّال';
+
+  @override
+  String get orgManualBannerBody =>
+      'خليك قريب من التطبيق واسند الطلبات لوحدة بنفسك — أول ما يوصلك طلب هتلاقيه هنا.';
+
+  @override
+  String get orgAssignAction => 'إسناد لوحدة';
+
+  @override
+  String get orgReassignAction => 'إعادة إسناد لوحدة تانية';
+
+  @override
+  String get orgAssignSheetTitle => 'اسند الطلب لوحدة';
+
+  @override
+  String get orgAssignSheetSubtitle =>
+      'الوحدات المتاحة للخدمة دي — العرض بيوصل للسواق لمدة دقيقتين.';
+
+  @override
+  String get orgAssignNoUnits =>
+      'مفيش وحدة متاحة دلوقتي — دقق على إعدادات وحداتك في «ورشتي».';
+
+  @override
+  String get orgAssignDriverFallback => 'السواق';
+
+  @override
+  String get orgAssignBusyLabel => 'مشغولة';
+
+  @override
+  String get orgAssignOfflineLabel => 'أوفلاين';
+
+  @override
+  String get orgAssignNoDriverLabel => 'من غير سواق';
+
+  @override
+  String get orgAssignSpecMismatchLabel => 'تخصص مختلف';
+
+  @override
+  String get orgAssignConfirm => 'إسناد وإرسال العرض';
+
+  @override
+  String get orgAssignPriceRequiredHint =>
+      'حدد السعر ووقت الوصول الأول — العرض بيوصل للسواق بالسعر ده.';
+
+  @override
+  String get orgAssignPriceLabel => 'السعر (ج.م)';
+
+  @override
+  String get orgAssignEtaLabel => 'وقت الوصول (دقيقة)';
+
+  @override
+  String get orgAssignNotesLabel => 'ملاحظات للسواق (اختياري)';
+
+  @override
+  String get orgAssignSentToast => 'العرض اتبعت للسواق — عنده دقيقتين للرد.';
+
+  @override
+  String get orgOfferRejectedNotice => 'السواق رفض العرض — اسند لوحدة تانية.';
+
+  @override
+  String get orgOfferExpiredNotice =>
+      'السواق ماردّش في الوقت — جرب وحدة تانية.';
+
+  @override
+  String get orgOfferExhaustedNotice => 'مفيش وحدة قبلت العرض — اسند يدوياً.';
+
+  @override
+  String get orgManualAssignFallbackLabel => 'إسناد يدوي';
+
+  @override
+  String get orgAssignShowAll => 'اعرض الوحدات غير المناسبة برضه';
+
+  @override
+  String get orgUnitAnalyticsOpen => 'أداء الوحدة';
+
+  @override
+  String orgUnitAnalyticsTitle(String label) {
+    return 'أداء $label';
+  }
+
+  @override
+  String get orgUnitAnalyticsPrevMonth => 'الشهر السابق';
+
+  @override
+  String get orgUnitAnalyticsNextMonth => 'الشهر التالي';
+
+  @override
+  String get orgUnitAnalyticsLoadError =>
+      'تعذّر تحميل إحصاءات الوحدة. حاول تاني.';
+
+  @override
+  String get orgUnitAnalyticsEmpty => 'مفيش حركة على الوحدة دي في الشهر ده.';
+
+  @override
+  String get orgUnitAnalyticsOffers => 'العروض اللي وصلتها';
+
+  @override
+  String get orgUnitAnalyticsAuto => 'تلقائي';
+
+  @override
+  String get orgUnitAnalyticsManual => 'يدوي';
+
+  @override
+  String get orgUnitAnalyticsAccepted => 'قبلها';
+
+  @override
+  String get orgUnitAnalyticsRejected => 'رفضها';
+
+  @override
+  String get orgUnitAnalyticsExpired => 'انتهت من غير رد';
+
+  @override
+  String get orgUnitAnalyticsAcceptance => 'نسبة القبول';
+
+  @override
+  String get orgUnitAnalyticsCompleted => 'طلبات خلّصها';
+
+  @override
+  String get orgUnitAnalyticsRevenue => 'الإيراد';
+
+  @override
+  String get orgUnitAnalyticsCancelled => 'طلبات اتلغت';
+
+  @override
+  String get rpcErrorInvalidMonth => 'الشهر المطلوب غير صالح — جرّب تاني.';
 }

@@ -27,6 +27,7 @@ object AlarmPrefs {
     private const val KEY_TARGET_USER = "alarm_target_user_id"
     private const val KEY_DECISION_PREFIX = "alarm_decision_open_"
     private const val KEY_MUTED_PREFIX = "alarm_muted_"
+    private const val KEY_NATIVE_SEEN_PREFIX = "alarm_native_seen_"
 
     /** إقرار «التفاصيل مفتوحة» يبقى صالحاً 90 ثانية (هامش تجديد الـ45ث). */
     private const val DECISION_FRESH_MS = 90_000L
@@ -63,6 +64,36 @@ object AlarmPrefs {
         } catch (t: Throwable) {
             Log.w(TAG, "mute check failed", t)
             false
+        }
+    }
+
+    /**
+     * علامة يكتبها مستقبل FCM الأصلي: «هذه الدفعة تعاملت معها الخدمة الأصلية».
+     * يقرأها معالج Dart الخلفي (push_background_handler.dart) فيكتم إشعاره
+     * البديل لنفس الطلب — بدونه كان كل وصول يعرض إشعارين يعملان معاً: إشعار
+     * الخدمة الأمامية (v4) وإشعار المعالج الخلفي (v3) بصوتين منبّه.
+     */
+    fun markNativeSeen(context: Context, orderId: String) {
+        try {
+            prefs(context).edit()
+                .putLong(
+                    PREFIX + KEY_NATIVE_SEEN_PREFIX + orderId,
+                    System.currentTimeMillis(),
+                )
+                .apply()
+        } catch (t: Throwable) {
+            Log.w(TAG, "mark native seen failed", t)
+        }
+    }
+
+    /** المسح عند فشل بدء الخدمة: إشعار Dart البديل هو الأمل الأخير للرنين. */
+    fun clearNativeSeen(context: Context, orderId: String) {
+        try {
+            prefs(context).edit()
+                .remove(PREFIX + KEY_NATIVE_SEEN_PREFIX + orderId)
+                .apply()
+        } catch (t: Throwable) {
+            Log.w(TAG, "clear native seen failed", t)
         }
     }
 }

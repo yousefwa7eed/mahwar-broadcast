@@ -54,10 +54,6 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        android.util.Log.d(
-            "AlarmBridge",
-            "onNewIntent action=${intent.action} extras=${intent.extras?.keySet()}",
-        )
         if (intent.hasExtra(NewOrderAlarmService.EXTRA_ALARM_ORDER_ID)) {
             AlarmBridge.applyShowOnLock(this, true)
             AlarmBridge.deliver(intent)

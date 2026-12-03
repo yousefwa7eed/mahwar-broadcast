@@ -365,17 +365,23 @@ Deno.serve(async (req: Request) => {
     (role === "provider" && notif.type === "new_order");
   const channelId =
     notif.type === "sos_request"
-      ? // mahwar_sos_v2 وليس mahwar_sos: القناة القديمة أُنشئت على أجهزة
-        // المستخدمين بنغمة افتراضية وأندرويد لا يحدّثها — المعرّف الجديد يجبر
-        // إنشاء قناة بصوت المنبّه (راجع MahwarApplication.kt).
-        "mahwar_sos_v2"
+      ? // mahwar_sos_v3 وليس v2/v1: أندرويد لا يحدّث قناة بعد إنشائها،
+        // والمعرّف الجديد يجبر إنشاء قناة بصوت الصفارة المدمجة
+        // res/raw/mahwar_alarm.wav (راجع MahwarApplication.kt وOrderAlarmService).
+        "mahwar_sos_v3"
       : isAlarmPush
-        ? "mahwar_new_order"
+        ? "mahwar_new_order_v2"
         : "mahwar_alerts";
 
   // 4) بناء message
+  //
+  // منبّهات الطلب/النجدة تذهب **بيانات فقط لأندرويد** (بلا notification):
+  // رسالة notification يعرضها النظام وحده ولا تُشغّل كود التطبيق، فلا يمكن
+  // إرفاق full-screen intent بها — نافذة «المكالمة» تُبنى في معالج FCM
+  // الخلفي على الجهاز (push_background_handler.dart) بقناة mahwar_new_order_v3.
+  // iOS يبقى عليه تنبيه عادي (لا شاشة كاملة لنظامه هنا).
   const base: Record<string, unknown> = {
-    notification: { title, body },
+    ...(isAlarmPush ? {} : { notification: { title, body } }),
     data: {
       notification_id: String(notif.id),
       // المستقبِل — يمنع فتح الإشعار في جلسة حساب آخر على جهاز مشترك.
@@ -384,19 +390,23 @@ Deno.serve(async (req: Request) => {
       type: String(notif.type),
       screen,
       deep_link: deepLink,
+      // نصّ جاهز للمعالج الخلفي: لا يحمّل قوالب ترجمة ولا يصل لجدول الإشعارات
+      // وهو في isolate مستقل.
+      ...(isAlarmPush ? { title, body } : {}),
       ...(supportTicketId ? { ticket_id: supportTicketId } : {}),
     },
     android: {
       priority: "HIGH",
-      notification: {
-        channel_id: channelId,
-        // أيقونة شريط الحالة الأحادية (أبيض/شفاف). بلا هذا الحقل يستخدم
-        // أندرويد الحديث أيقونة التطبيق الملوّنة فتظهر كمربع أبيض/BW مشوّه.
-        icon: "ic_stat_mahwar",
-        ...(isAlarmPush
-          ? { sound: "default", notification_priority: "PRIORITY_MAX" }
-          : {}),
-      },
+      ...(isAlarmPush
+        ? {}
+        : {
+            notification: {
+              channel_id: channelId,
+              // أيقونة شريط الحالة الأحادية (أبيض/شفاف). بلا هذا الحقل يستخدم
+              // أندرويد الحديث أيقونة التطبيق الملوّنة فتظهر كمربع أبيض/BW مشوّه.
+              icon: "ic_stat_mahwar",
+            },
+          }),
     },
   };
   if (isAlarmPush) {
@@ -407,21 +417,21 @@ Deno.serve(async (req: Request) => {
     // اللاحقة يرفض FCM الرسالة كلها (400 INVALID_ARGUMENT) فلا يصل المنبّه
     // إطلاقاً؛ لاحظناه لأن الإشعارات العادية (بلا ttl) كانت تصل والمنبّهات لا.
     (base.android as Record<string, unknown>).ttl = "300s";
-    // iOS: الصوت يُشغّل مع كل إعادة إرسال (تطبيق مغلق/خلفية)، والأولوية 10
-    // تسلّمه فورًا. لا نستخدم time-sensitive: تحتاج entitlement غير موجود.
+    // iOS: تنبيه صوتي مع كل إعادة إرسال (تطبيق مغلق/خلفية) وأولوية 10.
+    // بلا notification في الجذر يلزم نصّ alert صريح هنا وإلا وصل صامتاً.
     base.apns = {
       headers: {
         "apns-priority": "10",
         "apns-expiration": String(Math.floor(Date.now() / 1000) + 300),
       },
-      payload: { aps: { sound: "default" } },
+      payload: { aps: { alert: { title, body }, sound: "default" } },
     };
   }
-  if (imageUrl) {
+  if (imageUrl && base.notification) {
     (base.notification as Record<string, unknown>).image = imageUrl;
     const androidNotif = (base.android as Record<string, unknown>)
-      .notification as Record<string, unknown>;
-    androidNotif.image = imageUrl;
+      .notification as Record<string, unknown> | undefined;
+    if (androidNotif) androidNotif.image = imageUrl;
   }
   // 5) إرسال لكل أجهزة المستقبِل — فشل جهاز لا يمنع البقية. التوكن الميت
   //    يُحذف من device_tokens (وليس من profiles: العمود أصبح مُهملًا)،

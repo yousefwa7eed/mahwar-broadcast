@@ -24,6 +24,7 @@
 //   order_cancelled title → notificationTitleOrderCancelled
 //                   body  → notificationBodyOrderCancelled
 //                           / notificationBodyOrderCancelledForProvider (metadata.by = "owner")
+//                           / metadata.admin_note as-is (metadata.by = "admin" — إلغاء إداري بسببه)
 //   order_completed title → notificationTitleOrderCompleted
 //                   body  → notificationBodyOrderCompleted
 //   order_completion_request  title → notificationTitleCompletionRequest
@@ -84,6 +85,14 @@
 //   join_request    title → notificationTitleJoinRequest
 //                   body  → notificationBodyJoinRequest (metadata.driver_name)
 //                           / notificationBodyJoinRequestGeneric
+//   order_offer     title → notificationTitleOrderOffer
+//                   body  → notificationBodyOrderOfferWithService / notificationBodyOrderOffer
+//   offer_rejected  title → notificationTitleOfferRejected
+//                   body  → notificationBodyOfferRejectedWithDriver / notificationBodyOfferRejected
+//   offer_expired   title → notificationTitleOfferExpired
+//                   body  → notificationBodyOfferExpiredWithUnit / notificationBodyOfferExpired
+//   offer_exhausted title → notificationTitleOfferExhausted
+//                   body  → notificationBodyOfferExhaustedWithService / notificationBodyOfferExhausted
 //   join_approved   title → notificationTitleJoinApproved
 //                   body  → notificationBodyJoinApproved (metadata.workshop_name/unit_label)
 //                           / notificationBodyJoinApprovedGeneric
@@ -212,7 +221,11 @@ export function buildTitleBody(
     case "order_cancelled":
       return {
         title: en ? "Order cancelled" : "تم إلغاء الطلب",
-        body: by === "owner"
+        body: by === "admin"
+          // إلغاء إداري من لوحة التحكم: النص = سبب الإدارة نفسه.
+          ? (nonEmptyString(metadata["admin_note"]) ??
+            (en ? "This order was cancelled" : "تم إلغاء هذا الطلب"))
+          : by === "owner"
           ? (en ? "The customer cancelled the order" : "قام العميل بإلغاء الطلب")
           : (en ? "This order was cancelled" : "تم إلغاء هذا الطلب"),
       };
@@ -386,8 +399,8 @@ export function buildTitleBody(
       return {
         title: en ? "No provider available" : "لا يوجد مزوّد متاح",
         body: en
-          ? "No provider answered the rescue call. Try one of the suggested tow numbers."
-          : "لم يرد أي مزوّد على نداء النجدة. جرّب أرقام الأوناش المقترحة.",
+          ? "No provider answered the rescue call. Try the suggested numbers."
+          : "لم يرد أي مزوّد على نداء النجدة. جرّب الأرقام المقترحة.",
       };
     case "sos_cancelled":
       return {
@@ -519,6 +532,60 @@ export function buildTitleBody(
           : (en
             ? "A driver left your organization"
             : "انسحب أحد سواقي مؤسستك"),
+      };
+    }
+    // توزيع العروض: العرض يذهب للسواق في نافذة دقيقتين، والرفض/انتهاء المهلة/
+    // نفاد الوحدات يذهب للمدير ليعيد الإسناد أو يرفض الطلب.
+    case "order_offer": {
+      const service = nonEmptyString(metadata["service_name"]);
+      return {
+        title: en ? "A new request awaits your reply" : "طلب جديد ينتظر ردّك",
+        body: service
+          ? (en
+            ? `${service} request — you have two minutes to accept or decline.`
+            : `طلب ${service} — عندك دقيقتين للقبول أو الرفض.`)
+          : (en
+            ? "You have a new request — two minutes to accept or decline."
+            : "عندك طلب جديد — دقيقتين للقبول أو الرفض."),
+      };
+    }
+    case "offer_rejected": {
+      const driverName = nonEmptyString(metadata["driver_name"]);
+      return {
+        title: en ? "A driver declined the request" : "السواق رفض الطلب",
+        body: driverName
+          ? (en
+            ? `${driverName} declined the offer — reassign it to another unit or decline it.`
+            : `${driverName} رفض العرض — أعد إسناده لوحدة تانية أو ارفضه.`)
+          : (en
+            ? "A driver declined the offer — reassign it to another unit or decline it."
+            : "رفض أحد السواقين العرض — أعد إسناده لوحدة تانية أو ارفضه."),
+      };
+    }
+    case "offer_expired": {
+      const unitLabel = nonEmptyString(metadata["unit_label"]);
+      return {
+        title: en ? "The offer window expired" : "انتهت مهلة عرض الطلب",
+        body: unitLabel
+          ? (en
+            ? `${unitLabel} did not reply in time — reassign it to another unit.`
+            : `${unitLabel} ما ردّتش في الوقت — أعد الإسناد لوحدة تانية.`)
+          : (en
+            ? "No reply within the offer window — reassign it to another unit."
+            : "انتهت مهلة الرد على العرض — أعد الإسناد لوحدة تانية."),
+      };
+    }
+    case "offer_exhausted": {
+      const service = nonEmptyString(metadata["service_name"]);
+      return {
+        title: en ? "No unit took the request" : "مفيش وحدة استلمت الطلب",
+        body: service
+          ? (en
+            ? `No available unit for the ${service} request — review your units or assign it manually.`
+            : `مفيش وحدة متاحة لطلب ${service} — راجع الوحدات أو اسنده يدويًا.`)
+          : (en
+            ? "No available unit for the request — review your units or assign it manually."
+            : "مفيش وحدة متاحة للطلب — راجع الوحدات أو اسنده يدويًا."),
       };
     }
     // أمان الحساب: تسجيل نفس الحساب على جهاز جديد. النص يطابق مفاتيح ARB

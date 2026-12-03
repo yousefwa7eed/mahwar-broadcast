@@ -438,7 +438,7 @@ class _NearbyProvidersScreenState extends State<NearbyProvidersScreen>
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Text(
-              l10n?.chooseProviderStepLabel ?? 'الخطوة 2 من 2',
+              l10n?.chooseProviderPageLabel ?? 'اختيار المزود',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

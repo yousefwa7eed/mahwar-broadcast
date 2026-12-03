@@ -144,9 +144,15 @@ class _PersonalInfoFormState extends State<PersonalInfoForm> {
     } on PostgrestException catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
-        final message = e.code == '23505'
-            ? (l10n?.phoneAlreadyRegistered ??
-                'رقم الهاتف مسجل بالفعل لدى مستخدم آخر')
+        // Hames الحفظ يكتب full_name وnational_id فقط؛ القيد الفريد الوحيد
+        // الممكن الاصطدام به هو profiles_national_id_key. الخطأ السابق كان
+        // يقول «رقم الهاتف مسجل» فيُضلّل المستخدم.
+        final isDuplicate =
+            e.code == '23505' ||
+            '${e.details ?? ''}'.contains('national_id') ||
+            e.message.contains('national_id');
+        final message = isDuplicate
+            ? (l10n?.signupDuplicateNationalId ?? 'الرقم القومي مسجّل بالفعل')
             : (l10n?.saveFailedRetry ?? 'تعذر حفظ البيانات، حاول مرة أخرى');
         AppMessenger.showToast(
           context,
@@ -198,11 +204,19 @@ class _PersonalInfoFormState extends State<PersonalInfoForm> {
     }
 
     final nationalIdText = _nationalIdController.text.trim();
+    // المزود والسائق قدّموا الرقم القومي إجبارياً في التسجيل (KYC)؛ لا يجوز
+    // أن يمحوه من هنا. المالك يبقى اختيارياً حتى يحتاجه عند الطلب.
+    final role = _profileCubit.state is ProfileLoaded
+        ? (_profileCubit.state as ProfileLoaded).profile.role
+        : null;
+    final nationalIdMandatory = role == 'provider' || role == 'driver';
     String? nationalIdHelper;
     Color? nationalIdHelperColor;
     if (nationalIdText.isEmpty) {
-      nationalIdHelper = l10n?.nationalIdOptionalHint ??
-          (isArabic ? 'اختياري عند التسجيل، مطلوب للطلب' : 'Optional on registration, required for orders');
+      nationalIdHelper = nationalIdMandatory
+          ? (l10n?.signupMissingNationalId ?? 'من فضلك أدخل الرقم القومي')
+          : (l10n?.nationalIdOptionalHint ??
+              (isArabic ? 'اختياري عند التسجيل، مطلوب للطلب' : 'Optional on registration, required for orders'));
     } else if (NationalIdUtils.isValid(nationalIdText)) {
       nationalIdHelper =
           l10n?.nationalIdValid ?? (isArabic ? 'الرقم القومي صحيح' : 'National ID is valid');
@@ -269,8 +283,9 @@ class _PersonalInfoFormState extends State<PersonalInfoForm> {
           const SizedBox(height: 16),
           _buildField(
             controller: _nationalIdController,
-            label:
-                '${l10n?.nationalId ?? 'الرقم القومي'} (${l10n?.nationalIdOptionalHint ?? 'اختياري'})',
+            label: nationalIdMandatory
+                ? (l10n?.nationalId ?? 'الرقم القومي')
+                : '${l10n?.nationalId ?? 'الرقم القومي'} (${l10n?.nationalIdOptionalHint ?? 'اختياري'})',
             icon: Icons.badge_outlined,
             isDark: isDark,
             keyboardType: TextInputType.number,
@@ -287,7 +302,12 @@ class _PersonalInfoFormState extends State<PersonalInfoForm> {
                       : AppColors.lightTextSecondary),
             ),
             validator: (v) {
-              if (v == null || v.trim().isEmpty) return null; // optional
+              if (v == null || v.trim().isEmpty) {
+                return nationalIdMandatory
+                    ? (l10n?.signupMissingNationalId ??
+                        'من فضلك أدخل الرقم القومي')
+                    : null;
+              }
               if (!NationalIdUtils.isValid(v)) {
                 return l10n?.nationalIdInvalid ??
                     (isArabic ? 'الرقم القومي غير صحيح' : 'Invalid national ID');
@@ -317,7 +337,7 @@ class _PersonalInfoFormState extends State<PersonalInfoForm> {
                       ),
                     )
                   : Text(
-                      l10n?.savedSuccessfully ?? 'حفظ التعديلات',
+                      l10n?.saveChanges ?? 'حفظ التعديلات',
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 16,

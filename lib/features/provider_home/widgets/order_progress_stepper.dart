@@ -138,7 +138,7 @@ class _OrderProgressStepperState extends State<OrderProgressStepper>
     final l10n = AppLocalizations.of(context);
     final stepLabels = widget.labels ??
         [
-          l10n?.stepAssigned ?? 'الاسناد',
+          l10n?.stepAssigned ?? 'الإسناد',
           l10n?.stepPriceOffer ?? 'عرض السعر',
           l10n?.stepConfirmation ?? 'التأكيد',
           l10n?.stepCompletion ?? 'الإتمام',

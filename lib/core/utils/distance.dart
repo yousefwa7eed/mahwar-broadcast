@@ -13,6 +13,12 @@ import 'dart:math' as math;
 /// على الخادم (فرق لا يتعدّى ~0.1% وهو مهمَل تحت تقريب الـ 10 أمتار).
 const double earthRadiusMeters = 6378168.0;
 
+/// سقف «بلا حد مسافة» لقوائم المزوّدين (خريطة الخدمات وطلب المزوّدين).
+///
+/// π × [earthRadiusMeters] ≈ 20,037 كم = أقصى مسافة دائرية عظمى ممكنة، فالتمرير
+/// كـ `max_distance_meters` يعني عمليًا «اعرض الجميع» بلا استثناء أحد بالمسافة.
+const double noDistanceLimitMeters = 20037508.0;
+
 /// مسافة الدائرة العظمى بين نقطتين بالأمتار (صيغة Haversine).
 double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
   final dLat = _radians(lat2 - lat1);

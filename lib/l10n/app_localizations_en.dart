@@ -6211,4 +6211,309 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmIntroLater => 'Later';
+
+  @override
+  String get rpcErrorOfferNotFound =>
+      'This offer no longer exists — refresh and try again.';
+
+  @override
+  String get rpcErrorNotOfferDriver => 'This offer is not assigned to you.';
+
+  @override
+  String get rpcErrorOfferNotOpen =>
+      'The offer is closed — the request may have moved to another unit.';
+
+  @override
+  String get rpcErrorOfferExpired =>
+      'The offer window ended — it will move to another unit automatically.';
+
+  @override
+  String get rpcErrorOrderNotPriced =>
+      'The organization has not priced this request yet — ask the manager to set a price first.';
+
+  @override
+  String get rpcErrorUnitNotAssigned =>
+      'The request is not assigned to a unit yet — wait for the assignment.';
+
+  @override
+  String get rpcErrorUnitNotAvailable =>
+      'The unit is not available right now (offline or paused).';
+
+  @override
+  String get rpcErrorUnitServiceMismatch =>
+      'This unit is not specialized in the requested service.';
+
+  @override
+  String get rpcErrorPriceFixedByOrg =>
+      'The price is set by the organization — just accept or decline the offer.';
+
+  @override
+  String get rpcErrorOfferRequired =>
+      'The organization dispatches via offers — wait for an assignment first.';
+
+  @override
+  String get rpcErrorOfferAlreadyOpen =>
+      'There is already an open offer for this request.';
+
+  @override
+  String get rpcErrorInvalidSource => 'Invalid offer source.';
+
+  @override
+  String get notificationTitleOrderOffer => 'A new request awaits your reply';
+
+  @override
+  String notificationBodyOrderOfferWithService(String service) {
+    return '$service request — you have two minutes to accept or decline.';
+  }
+
+  @override
+  String get notificationBodyOrderOffer =>
+      'You have a new request — two minutes to accept or decline.';
+
+  @override
+  String get notificationTitleOfferRejected => 'A driver declined the request';
+
+  @override
+  String get notificationBodyOfferRejected =>
+      'A driver declined the offer — reassign it to another unit or decline it.';
+
+  @override
+  String notificationBodyOfferRejectedWithDriver(String driver) {
+    return '$driver declined the offer — reassign it to another unit or decline it.';
+  }
+
+  @override
+  String get notificationTitleOfferExpired => 'The offer window expired';
+
+  @override
+  String get notificationBodyOfferExpired =>
+      'No reply within the offer window — reassign it to another unit.';
+
+  @override
+  String notificationBodyOfferExpiredWithUnit(String unit) {
+    return '$unit did not reply in time — reassign it to another unit.';
+  }
+
+  @override
+  String get notificationTitleOfferExhausted => 'No unit took the request';
+
+  @override
+  String notificationBodyOfferExhaustedWithService(String service) {
+    return 'No available unit for the $service request — review your units or assign it manually.';
+  }
+
+  @override
+  String get notificationBodyOfferExhausted =>
+      'No available unit for the request — review your units or assign it manually.';
+
+  @override
+  String get driverOffersTitle => 'Incoming requests';
+
+  @override
+  String get driverOfferTitleFallback => 'Service request';
+
+  @override
+  String get driverOfferBadgeAuto => 'Auto dispatch';
+
+  @override
+  String get driverOfferBadgeManual => 'Assigned by the organization';
+
+  @override
+  String get driverOfferWindowLabel => 'Reply window';
+
+  @override
+  String get driverOfferAccept => 'Accept';
+
+  @override
+  String get driverOfferReject => 'Decline';
+
+  @override
+  String get driverOfferAcceptAtOrgPrice => 'Accept at the set price';
+
+  @override
+  String driverOfferOrgPriceLine(String price, String currency, int eta) {
+    return 'Organization price: $price $currency · ETA $eta min';
+  }
+
+  @override
+  String get driverOfferDriverModeHint =>
+      'You set the price and ETA — fill them in and send.';
+
+  @override
+  String get driverOfferPriceLabel => 'Your price (EGP)';
+
+  @override
+  String get driverOfferEtaLabel => 'ETA (minutes)';
+
+  @override
+  String get driverOfferPriceInvalid =>
+      'Enter a valid price greater than zero.';
+
+  @override
+  String get driverOfferEtaInvalid => 'Enter a valid ETA (1–180 minutes).';
+
+  @override
+  String get driverOfferSubmit => 'Accept and send price';
+
+  @override
+  String get driverOfferRejectReasonTitle => 'Reason for declining (optional)';
+
+  @override
+  String get driverOfferRejectReasonHint =>
+      'e.g. too far, or the vehicle is not ready';
+
+  @override
+  String get driverOfferRejectConfirm => 'Confirm decline';
+
+  @override
+  String get driverOfferAcceptedToast =>
+      'Request accepted — waiting for the customer\'s confirmation.';
+
+  @override
+  String get driverOfferRejectedToast => 'Request declined.';
+
+  @override
+  String get driverOrdersTitle => 'Your requests';
+
+  @override
+  String get driverOrdersActive => 'Active now';
+
+  @override
+  String get driverOrdersRecent => 'Recent requests';
+
+  @override
+  String get driverOrdersEmpty =>
+      'No requests yet — the first one will appear here.';
+
+  @override
+  String get orgManualBannerTitle => 'Manual dispatch is on';
+
+  @override
+  String get orgManualBannerBody =>
+      'Stay near the app and assign requests to units yourself — new requests land here.';
+
+  @override
+  String get orgAssignAction => 'Assign to a unit';
+
+  @override
+  String get orgReassignAction => 'Reassign to another unit';
+
+  @override
+  String get orgAssignSheetTitle => 'Assign the request to a unit';
+
+  @override
+  String get orgAssignSheetSubtitle =>
+      'Units available for this service — the offer reaches the driver for two minutes.';
+
+  @override
+  String get orgAssignNoUnits =>
+      'No unit is available right now — check your units in “My workshop”.';
+
+  @override
+  String get orgAssignDriverFallback => 'Driver';
+
+  @override
+  String get orgAssignBusyLabel => 'Busy';
+
+  @override
+  String get orgAssignOfflineLabel => 'Offline';
+
+  @override
+  String get orgAssignNoDriverLabel => 'No driver';
+
+  @override
+  String get orgAssignSpecMismatchLabel => 'Different specialization';
+
+  @override
+  String get orgAssignConfirm => 'Assign and send the offer';
+
+  @override
+  String get orgAssignPriceRequiredHint =>
+      'Set the price and ETA first — the offer reaches the driver at that price.';
+
+  @override
+  String get orgAssignPriceLabel => 'Price (EGP)';
+
+  @override
+  String get orgAssignEtaLabel => 'ETA (minutes)';
+
+  @override
+  String get orgAssignNotesLabel => 'Notes for the driver (optional)';
+
+  @override
+  String get orgAssignSentToast =>
+      'Offer sent to the driver — they have two minutes to reply.';
+
+  @override
+  String get orgOfferRejectedNotice =>
+      'The driver declined the offer — assign another unit.';
+
+  @override
+  String get orgOfferExpiredNotice =>
+      'The driver did not reply in time — try another unit.';
+
+  @override
+  String get orgOfferExhaustedNotice =>
+      'No unit accepted the offer — assign manually.';
+
+  @override
+  String get orgManualAssignFallbackLabel => 'Assign manually';
+
+  @override
+  String get orgAssignShowAll => 'Show unsuitable units too';
+
+  @override
+  String get orgUnitAnalyticsOpen => 'Unit performance';
+
+  @override
+  String orgUnitAnalyticsTitle(String label) {
+    return '$label performance';
+  }
+
+  @override
+  String get orgUnitAnalyticsPrevMonth => 'Previous month';
+
+  @override
+  String get orgUnitAnalyticsNextMonth => 'Next month';
+
+  @override
+  String get orgUnitAnalyticsLoadError =>
+      'Couldn\'t load this unit\'s stats. Try again.';
+
+  @override
+  String get orgUnitAnalyticsEmpty =>
+      'No activity for this unit in this month.';
+
+  @override
+  String get orgUnitAnalyticsOffers => 'Offers received';
+
+  @override
+  String get orgUnitAnalyticsAuto => 'Auto';
+
+  @override
+  String get orgUnitAnalyticsManual => 'Manual';
+
+  @override
+  String get orgUnitAnalyticsAccepted => 'Accepted';
+
+  @override
+  String get orgUnitAnalyticsRejected => 'Rejected';
+
+  @override
+  String get orgUnitAnalyticsExpired => 'Expired unanswered';
+
+  @override
+  String get orgUnitAnalyticsAcceptance => 'Acceptance rate';
+
+  @override
+  String get orgUnitAnalyticsCompleted => 'Completed orders';
+
+  @override
+  String get orgUnitAnalyticsRevenue => 'Revenue';
+
+  @override
+  String get orgUnitAnalyticsCancelled => 'Cancelled orders';
+
+  @override
+  String get rpcErrorInvalidMonth => 'That month is invalid — try again.';
 }

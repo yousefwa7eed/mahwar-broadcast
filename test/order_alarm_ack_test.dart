@@ -59,4 +59,24 @@ void main() {
     await clearAlarmMuted(orderId);
     expect(await isAlarmMuted(orderId), isFalse);
   });
+
+  test('علامة «الأصلي تعامل مع الدفعة» تمنع إشعار المعالج الخلفي المكرر',
+      () async {
+    expect(await alarmHandledNatively(orderId), isFalse);
+
+    // المستقبل الأصلي يكتبها long بلا بادئة flutter. (نفس الملف/المنطق).
+    SharedPreferences.setMockInitialValues({
+      'alarm_native_seen_$orderId': DateTime.now().millisecondsSinceEpoch,
+    });
+    expect(await alarmHandledNatively(orderId), isTrue);
+    expect(await alarmHandledNatively('other-order'), isFalse);
+
+    // علامة أقدم من الصلاحية لا تكتم دفعة جديدة.
+    SharedPreferences.setMockInitialValues({
+      'alarm_native_seen_$orderId': DateTime.now()
+          .subtract(alarmNativeSeenFreshness + const Duration(minutes: 1))
+          .millisecondsSinceEpoch,
+    });
+    expect(await alarmHandledNatively(orderId), isFalse);
+  });
 }

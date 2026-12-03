@@ -133,6 +133,44 @@ class RpcErrorTranslator {
     // إنهاء جلسة جهاز آخر من تفاصيل إشعار الدخول
     'DEVICE_NOT_FOUND',
     'DEVICE_SELF',
+    // استكمال بيانات المزوّد بعد تحويل دوره من لوحة الإدارة
+    'MISSING_WORKSHOP_NAME',
+    'MISSING_ADDRESS',
+    'MISSING_LATITUDE',
+    'MISSING_LONGITUDE',
+    'MISSING_SPECIALIZATION',
+    'MISSING_NATIONAL_ID',
+    'NATIONAL_ID_EXISTS',
+    // أكواد كانت تظهر للمستخدم كرسالة عامة («حدث خطأ»)
+    'NO_PROVIDER',
+    'INVALID_REPORT_CATEGORY',
+    'INVALID_REPORT_REASON',
+    'REPORT_BODY_TOO_LONG',
+    'NO_COUNTERPARTY',
+    'GPP_TOO_MANY_IDS',
+    'INVALID_ACCURACY',
+    'INVALID_BODY',
+    'INVALID_NATIONAL_ID',
+    'ORDER_NOT_ACTIVE',
+    'ORDER_NOT_FOUND_OR_NOT_OWNER',
+    'PROVIDER_NOT_FOUND',
+    'USER_NOT_FOUND',
+    'NATIONAL_ID_REQUIRED',
+    // توزيع عروض المؤسسة (auto/manual)
+    'OFFER_NOT_FOUND',
+    'NOT_OFFER_DRIVER',
+    'OFFER_NOT_OPEN',
+    'OFFER_EXPIRED',
+    'ORDER_NOT_PRICED',
+    'UNIT_NOT_ASSIGNED',
+    'UNIT_NOT_AVAILABLE',
+    'UNIT_SERVICE_MISMATCH',
+    'PRICE_FIXED_BY_ORG',
+    'OFFER_REQUIRED',
+    'OFFER_ALREADY_OPEN',
+    'INVALID_SOURCE',
+    // إحصاءات الوحدة الشهرية
+    'INVALID_MONTH',
   };
 
   /// ترجمة أي خطأ Supabase معكوس من دالة RPC إلى رسالة واضحة حسب [l10n].
@@ -292,7 +330,7 @@ class RpcErrorTranslator {
             'هذا الطلب لم يعد في حالة مؤكدة — حدّث الصفحة.';
       case 'SOS_NO_PROVIDERS':
         return l10n?.rpcErrorSosNoProviders ??
-            'لا يوجد مزوّد ونش متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.';
+            'لا يوجد مزوّد متاح الآن في نطاقك. جرّب الاتصال بأحد الأرقام المقترحة.';
       case 'SOS_OFFER_EXPIRED':
         return l10n?.rpcErrorSosOfferExpired ??
             'انتهت مدة هذا العرض. سيُرسل الطلب لمزوّد آخر تلقائياً.';
@@ -465,11 +503,102 @@ class RpcErrorTranslator {
       case 'INVALID_REPORT_CONTEXT':
         return l10n?.rpcErrorInvalidReportContext ??
             'نوع البلاغ غير صالح لهذه الحالة.';
+      case 'NO_PROVIDER':
+        return l10n?.rpcErrorNoProvider ??
+            'لا يوجد مزوّد مرتبط بهذا الطلب حالياً — حدّث الصفحة وحاول مرة أخرى.';
+      case 'INVALID_REPORT_CATEGORY':
+        return l10n?.rpcErrorInvalidReportCategory ??
+            'تصنيف البلاغ غير صحيح. اختر تصنيفاً من القائمة.';
+      case 'INVALID_REPORT_REASON':
+        return l10n?.rpcErrorInvalidReportReason ??
+            'سبب البلاغ غير صحيح. اختر سبباً من القائمة.';
+      case 'REPORT_BODY_TOO_LONG':
+        return l10n?.rpcErrorReportBodyTooLong ??
+            'تفاصيل البلاغ طويلة جداً. اختصرها وحاول مرة أخرى.';
+      case 'NO_COUNTERPARTY':
+        return l10n?.rpcErrorNoCounterparty ??
+            'لا يوجد مزوّد مرتبط بهذا الطلب بعد.';
+      case 'GPP_TOO_MANY_IDS':
+        return l10n?.rpcErrorTooManyIds ?? 'عدد الحسابات المطلوبة كبير جداً.';
+      case 'INVALID_ACCURACY':
+        return l10n?.rpcErrorInvalidAccuracy ??
+            'قراءة الموقع غير صالحة — أعد المحاولة بعد لحظات.';
+      case 'INVALID_BODY':
+        return l10n?.rpcErrorInvalidBody ??
+            'نص الرسالة غير صالح — راجع طوله وحاول مرة أخرى.';
+      case 'INVALID_NATIONAL_ID':
+        return l10n?.nationalIdInvalid ??
+            'الرقم القومي غير صحيح، تأكد من كتابة 14 رقماً مطابقاً للبطاقة';
+      case 'ORDER_NOT_ACTIVE':
+        return l10n?.rpcErrorOrderNotActive ??
+            'هذا الإجراء متاح فقط أثناء الطلب المؤكد — حدّث الصفحة.';
+      case 'ORDER_NOT_FOUND_OR_NOT_OWNER':
+        return l10n?.rpcErrorOrderNotFoundOrForbidden ??
+            'الطلب غير موجود، أو ليس لك صلاحية للوصول إليه.';
+      case 'PROVIDER_NOT_FOUND':
+        return l10n?.rpcErrorProviderNotFound ??
+            'حساب المزوّد غير موجود. أعد تسجيل الدخول وحاول مرة أخرى.';
+      case 'USER_NOT_FOUND':
+        return l10n?.rpcErrorUserNotFound ?? 'الحساب غير موجود.';
+      case 'NATIONAL_ID_REQUIRED':
+        return l10n?.signupMissingNationalId ?? 'من فضلك أدخل الرقم القومي';
       case 'DEVICE_NOT_FOUND':
         return l10n?.rpcErrorDeviceNotFound ??
             'الجهاز ده مش متسجّل على حسابك بالفعل.';
       case 'DEVICE_SELF':
         return l10n?.rpcErrorDeviceSelf ?? 'ده نفس الجهاز اللي بتستخدمه دلوقتي.';
+      case 'MISSING_WORKSHOP_NAME':
+        return l10n?.signupMissingWorkshopName ?? 'من فضلك أدخل اسم الورشة';
+      case 'MISSING_ADDRESS':
+        return l10n?.signupMissingAddress ?? 'من فضلك أدخل العنوان';
+      case 'MISSING_LATITUDE':
+      case 'MISSING_LONGITUDE':
+        return l10n?.signupMissingLocation ?? 'من فضلك حدد موقعك على الخريطة';
+      case 'MISSING_SPECIALIZATION':
+        return l10n?.signupMissingSpecialization ??
+            'من فضلك اختر تخصص واحد على الأقل';
+      case 'MISSING_NATIONAL_ID':
+        return l10n?.signupMissingNationalId ?? 'من فضلك أدخل الرقم القومي';
+      case 'NATIONAL_ID_EXISTS':
+        return l10n?.signupDuplicateNationalId ?? 'الرقم القومي مسجّل بالفعل';
+      // توزيع عروض المؤسسة (auto/manual)
+      case 'OFFER_NOT_FOUND':
+        return l10n?.rpcErrorOfferNotFound ??
+            'العرض مش موجود — حدّث الصفحة وحاول تاني.';
+      case 'NOT_OFFER_DRIVER':
+        return l10n?.rpcErrorNotOfferDriver ?? 'العرض ده مش ليك.';
+      case 'OFFER_NOT_OPEN':
+        return l10n?.rpcErrorOfferNotOpen ??
+            'العرض اتقفل — يمكن الطلب اتحوّل لوحدة تانية.';
+      case 'OFFER_EXPIRED':
+        return l10n?.rpcErrorOfferExpired ??
+            'انتهت مهلة العرض — هيتحوّل لوحدة تانية تلقائيًا.';
+      case 'ORDER_NOT_PRICED':
+        return l10n?.rpcErrorOrderNotPriced ??
+            'الطلب لسه من غير سعر من المؤسسة — كلّم المدير يحدده الأول.';
+      case 'UNIT_NOT_ASSIGNED':
+        return l10n?.rpcErrorUnitNotAssigned ??
+            'الطلب لسه مش متسنّد لوحدة — استنى الإسناد.';
+      case 'UNIT_NOT_AVAILABLE':
+        return l10n?.rpcErrorUnitNotAvailable ??
+            'الوحدة مش متاحة دلوقتي (أوفلاين أو موقوفة).';
+      case 'UNIT_SERVICE_MISMATCH':
+        return l10n?.rpcErrorUnitServiceMismatch ??
+            'الوحدة دي مش متخصصة في الخدمة المطلوبة.';
+      case 'PRICE_FIXED_BY_ORG':
+        return l10n?.rpcErrorPriceFixedByOrg ??
+            'السعر محدد من المؤسسة — اقبل العرض أو ارفضه بس.';
+      case 'OFFER_REQUIRED':
+        return l10n?.rpcErrorOfferRequired ??
+            'المؤسسة بتوزّع الطلبات بعروض — لازم يوصلك إسناد الأول.';
+      case 'OFFER_ALREADY_OPEN':
+        return l10n?.rpcErrorOfferAlreadyOpen ??
+            'فيه عرض مفتوح بالفعل للطلب ده.';
+      case 'INVALID_SOURCE':
+        return l10n?.rpcErrorInvalidSource ?? 'نوع العرض غير صالح.';
+      case 'INVALID_MONTH':
+        return l10n?.rpcErrorInvalidMonth ??
+            'الشهر المطلوب غير صالح — جرّب تاني.';
       default:
         return null;
     }

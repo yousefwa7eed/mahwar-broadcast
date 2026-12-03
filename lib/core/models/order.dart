@@ -190,7 +190,7 @@ class Order {
       case OrderStatus.rejectedByOwner:
         return l10n?.orderStatusRejectedOwner ?? 'مرفوض من المالك';
       case OrderStatus.cancelled:
-        return l10n?.orderStatusCancelled ?? 'ملغي';
+        return l10n?.orderStatusCancelled ?? 'ملغى';
       case OrderStatus.completed:
         return l10n?.orderStatusCompleted ?? 'مكتمل';
     }

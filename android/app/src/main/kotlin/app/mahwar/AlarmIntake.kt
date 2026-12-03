@@ -21,6 +21,11 @@ object AlarmIntake {
         val orderId = extras.getString("order_id").orEmpty()
         if (orderId.isBlank()) return
 
+        // من هنا يملك المسار الأصلي هذه الدفعة: العلامة تكتم إشعار معالج Dart
+        // الخلفي لنفس الطلب (كان يظهر إشعارين يعملان معاً). الحارس المحلي
+        // أدق من نظيره في Dart (يعرف الكتم)، فقراره هو المرجع.
+        AlarmPrefs.markNativeSeen(context, orderId)
+
         val userId = extras.getString("user_id").orEmpty()
         if (!AlarmPrefs.targetsDevice(context, userId)) {
             Log.i(TAG, "skip $type for another account")
@@ -35,7 +40,7 @@ object AlarmIntake {
             return
         }
 
-        NewOrderAlarmService.start(
+        val started = NewOrderAlarmService.start(
             context = context,
             orderId = orderId,
             title = extras.getString("title"),
@@ -43,5 +48,10 @@ object AlarmIntake {
             isSos = type == "sos_request",
             userId = userId,
         )
+        if (!started) {
+            // النظام رفض الخدمة الأمامية (قيود خلفية نادرة): اترك الإشعار
+            // البديل في Dart يعمل بدل منبّه صامت.
+            AlarmPrefs.clearNativeSeen(context, orderId)
+        }
     }
 }

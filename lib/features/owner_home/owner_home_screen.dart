@@ -30,6 +30,7 @@ import '../../core/widgets/avatar_edit_badge.dart';
 import '../../core/widgets/account_exit_flow.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/device_status_strip.dart';
+import '../../core/widgets/exact_alarm_permission_prompt.dart';
 import '../../core/widgets/grouped_card.dart';
 import '../../core/widgets/notification_list_row.dart';
 import '../../core/widgets/offline_view.dart';
@@ -37,10 +38,12 @@ import '../../core/widgets/order_history_card.dart';
 import '../../core/widgets/profile_name_text.dart';
 import '../../core/widgets/mark_all_read_button.dart';
 import '../../core/widgets/skeletons.dart';
+import '../../core/widgets/success_moment_overlay.dart';
 import '../../core/widgets/view_all_button.dart';
 import '../../core/widgets/support_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../request_tracking/offer_rejection_params.dart';
+import '../request_tracking/widgets/closure_complaint_sheet.dart';
 import '../request_tracking/widgets/reject_offer_sheet.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_tour_overlay.dart';
@@ -178,7 +181,12 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     _tourCheckStarted = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(HomeTourOverlay.storageKey) == true) return;
+      if (prefs.getBool(HomeTourOverlay.storageKey) == true) {
+        // الجولة رُئيت سابقًا — الوقت مناسب لشرح صلاحية المنبّه الدقيق
+        // بهدوء بدل أن تُفتح صفحة نظام إنجليزية وسط قبول العرض لاحقًا.
+        if (mounted) unawaited(maybePromptExactAlarmPermission(context));
+        return;
+      }
     } catch (_) {
       // بلا تخزين محلي لا نستطيع تسجيل أن الجولة رُئيت — فلا نكرّرها كل فتحة.
       return;
@@ -247,6 +255,8 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
       );
     }
     unawaited(_markHomeTourSeen());
+    // بعد انتهاء الجولة — وقت هادئ لشرح صلاحية المنبّه الدقيق.
+    unawaited(maybePromptExactAlarmPermission(context));
   }
 
   Future<void> _markHomeTourSeen() async {
@@ -711,6 +721,100 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
     }
   }
 
+  /// إغلاق الطلب من البطاقة مباشرة بعد أن أتمّ المزوّد الخدمة. الإغلاق نهائي
+  /// على الخادم، فيمرّ أولاً على تأكيد صريح (نفس الـRPC في شاشة التتبع).
+  Future<void> _confirmOrderCompletion(Order order) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.completionConfirmTitle ?? 'تأكيد إن الخدمة تمّت؟',
+      message:
+          l10n?.completionConfirmBody ??
+          'هيتقفل الطلب بعد تأكيدك ومش هينفع ترجع عن الإغلاق.',
+      confirmLabel: l10n?.completionConfirmLabel ?? 'نعم، تمّت الخدمة',
+      confirmColor: AppColors.success,
+    );
+    if (!confirmed || !mounted) return;
+
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'owner_confirm_order_completion',
+          params: {'p_order_id': order.id},
+        ),
+      );
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          order.id,
+          OrderStatus.completed,
+        ),
+      );
+      await _loadRecentOrders();
+      if (mounted) {
+        AppMessenger.showToast(
+          context,
+          l10n?.completionClosedToast ?? 'تم إغلاق الطلب بنجاح',
+          background: AppColors.success,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, l10n),
+          background: AppColors.error,
+        );
+      }
+    }
+  }
+
+  /// «عندي مشكلة» من البطاقة: شكوى إلزامية تُغلق الطلب أيضاً، وتصل للإدارة
+  /// فقط — نفس مسار شاشة التتبع.
+  Future<void> _reportClosureProblem(Order order) async {
+    final selection = await showClosureComplaintSheet(context);
+    if (selection == null || !mounted) return;
+    final l10n = AppLocalizations.of(context);
+
+    try {
+      await InputLock.instance.run(
+        () => _client.rpc(
+          'owner_confirm_order_completion',
+          params: {
+            'p_order_id': order.id,
+            'p_category': selection.category,
+            'p_body': selection.body,
+          },
+        ),
+      );
+      unawaited(
+        SoundEffectsService.instance.playOrderStatus(
+          order.id,
+          OrderStatus.completed,
+        ),
+      );
+      await _loadRecentOrders();
+      if (!mounted) return;
+      unawaited(
+        SuccessMomentOverlay.show(
+          context,
+          title: l10n?.closureComplaintReceivedTitle ?? 'تم إغلاق الطلب',
+          body:
+              l10n?.closureComplaintReceivedBody ??
+              'وصلنا بلاغك وهيتُراجع بهدوء. شكراً إنك ساعدتنا نحافظ على جودة محور.',
+          icon: Icons.mark_email_read_rounded,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        AppMessenger.showToast(
+          context,
+          RpcErrorTranslator.translate(e, l10n),
+          background: AppColors.error,
+        );
+      }
+    }
+  }
+
   /// اشتراك حي على طلبات هذا المالك حتى يتحدّث البيت فورياً عند أي تغيير
   /// في حالة الطلب (مثل تأكيد السعر، إلغاء، اكتمال) دون انتظار فتح الصفحة.
   void _subscribeToOrderChanges() {
@@ -927,6 +1031,8 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen>
                 onAccept: () => _acceptOffer(order),
                 onReject: () => _rejectOffer(order.id),
                 onAcknowledge: () => _acknowledgeOffer(order),
+                onConfirmCompletion: () => _confirmOrderCompletion(order),
+                onReportProblem: () => _reportClosureProblem(order),
               ),
             ],
             // طلبات انتظار الإغلاق بعد ساعة بلا رد تنتقل لقسم «الأرشيف» —

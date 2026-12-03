@@ -17,9 +17,9 @@ void main() {
     testWidgets('after priced shows stage 1 of 4 (عرض السعر) reached', (tester) async {
       await tester.pumpWidget(OrderProgressStepperWrapper(status: OrderStatus.priced));
 
-      // الاسناد مكتمل ✓، والباقي قادم.
+      // الإسناد مكتمل ✓، والباقي قادم.
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-      expect(find.text('الاسناد'), findsOneWidget);
+      expect(find.text('الإسناد'), findsOneWidget);
       expect(find.text('عرض السعر'), findsOneWidget);
       expect(find.text('التأكيد'), findsOneWidget);
       expect(find.text('الإتمام'), findsOneWidget);

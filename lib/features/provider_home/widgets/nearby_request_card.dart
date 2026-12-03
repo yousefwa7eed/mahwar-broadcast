@@ -38,6 +38,12 @@ class NearbyRequestCard extends StatelessWidget {
   final String? customerAvatarId;
   final String? customerAvatarUrl;
 
+  /// نص الزر الأساسي — «إسناد لوحدة» عند مدير المؤسسة بدل «عرض الطلب».
+  final String? primaryLabel;
+
+  /// تنبيه داخل البطاقة (رفض سواق/انتهاء عروض) يسبق الأزرار مباشرة.
+  final String? notice;
+
   const NearbyRequestCard({
     super.key,
     this.customerName = '',
@@ -60,6 +66,8 @@ class NearbyRequestCard extends StatelessWidget {
     this.onLocationTap,
     this.customerAvatarId,
     this.customerAvatarUrl,
+    this.primaryLabel,
+    this.notice,
   });
 
   String _carDetails() => [
@@ -369,6 +377,45 @@ class NearbyRequestCard extends StatelessWidget {
               const SizedBox(height: 10),
               _RequestDeadline(deadline: deadline!),
             ],
+            if ((notice ?? '').isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.warning.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.notification_important_outlined,
+                      size: 16,
+                      color: AppColors.warning,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        notice!,
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12,
+                          height: 1.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.warning,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
 
             // فتح الطلب (لعرض التفاصيل وتحديد السعر) أو رفضه.
@@ -379,7 +426,7 @@ class NearbyRequestCard extends StatelessWidget {
                     onPressed: onOpen,
                     icon: const Icon(Icons.receipt_long_outlined, size: 18),
                     label: Text(
-                      l10n?.providerViewOrder ?? 'عرض الطلب',
+                      primaryLabel ?? (l10n?.providerViewOrder ?? 'عرض الطلب'),
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 14,

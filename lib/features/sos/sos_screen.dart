@@ -606,7 +606,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         _body(
           l10n?.sosConsentBody ??
-              'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد ونش، '
+              'عند الموافقة سيرسل التطبيق موقعك ورقم هاتفك لأقرب مزوّد طوارئ مناسب، '
                   'ليتصل بك ويتأكد من حالتك. التطبيق لا يتقاضى أي رسوم — '
                   'السعر يُتفق عليه بينك وبين المزوّد.',
           isDark,
@@ -1137,7 +1137,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
         _title(
           withdrawn
               ? (l10n?.notificationTitleSosProviderWithdrew ?? 'انسحب المزوّد')
-              : (l10n?.sosNoProvidersTitle ?? 'لا يوجد مزوّد ونش متاح الآن'),
+              : (l10n?.sosNoProvidersTitle ?? 'لا يوجد مزوّد متاح الآن'),
           isDark,
           center: true,
         ),
@@ -1175,7 +1175,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
       children: [
         Center(child: _iconBadge(Icons.search_off_rounded, AppColors.error)),
         const SizedBox(height: 16),
-        _title(l10n?.sosNoProvidersTitle ?? 'لا يوجد مزوّد ونش متاح الآن', isDark, center: true),
+        _title(l10n?.sosNoProvidersTitle ?? 'لا يوجد مزوّد متاح الآن', isDark, center: true),
         const SizedBox(height: 8),
         _body(
           l10n?.sosNoProvidersBody ??

@@ -1,8 +1,8 @@
 {
   "source": "supabase_migrations.schema_migrations (project trgesfzojaoirutkkfcs)",
-  "generated_at": "2026-12-01",
-  "checksum": "1ccf9adf05b39e5c40a6cee08366e24e",
-  "count": 186,
+  "generated_at": "2026-12-03",
+  "checksum": "31e12abbf92470a396f42c640fa6a505",
+  "count": 194,
   "migrations": [
     {
       "version": "20260819000000",
@@ -747,6 +747,38 @@
     {
       "version": "20261201184229",
       "name": "capacity_phase6_sms_escalation_and_self_heal"
+    },
+    {
+      "version": "20261201204013",
+      "name": "capacity_phase8_measured_storage_egress_edge_calls"
+    },
+    {
+      "version": "20261202112329",
+      "name": "lock_profiles_trust_columns_and_national_id"
+    },
+    {
+      "version": "20261202113126",
+      "name": "capacity_count_client_connections_only"
+    },
+    {
+      "version": "20261203050049",
+      "name": "fix_assign_order_to_unit_duplicate_notification"
+    },
+    {
+      "version": "20261203174003",
+      "name": "order_offers_schema"
+    },
+    {
+      "version": "20261203174229",
+      "name": "order_offers_logic"
+    },
+    {
+      "version": "20261203174708",
+      "name": "driver_rls_access"
+    },
+    {
+      "version": "20261203174721",
+      "name": "org_unit_analytics"
     }
   ]
 }

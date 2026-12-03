@@ -1008,7 +1008,7 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen>
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Text(
-              l10n?.createOrderStepLabel ?? 'الخطوة 1 من 2',
+              l10n?.createOrderPageLabel ?? 'طلب جديد',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

@@ -910,6 +910,17 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
   /// العميل يؤكد أن الخدمة تمّت → يُغلق الطلب (completed) ويظهر التقييم.
   Future<void> _confirmCompletion() async {
     final l10n = AppLocalizations.of(context);
+    // الإغلاق نهائي على الخادم — لا يُغلق الطلب بنقرة واحدة عرضية.
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n?.completionConfirmTitle ?? 'تأكيد إن الخدمة تمّت؟',
+      message:
+          l10n?.completionConfirmBody ??
+          'هيتقفل الطلب بعد تأكيدك ومش هينفع ترجع عن الإغلاق.',
+      confirmLabel: l10n?.completionConfirmLabel ?? 'نعم، تمّت الخدمة',
+      confirmColor: AppColors.success,
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _isActing = true);
     try {
       await InputLock.instance.run(
@@ -1558,6 +1569,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen>
                 destinationLng: order.longitude,
                 accent: accent,
                 confirmedAt: order.updatedAt,
+                providerEtaMinutes: order.etaMinutes,
                 onCall: _callProvider,
               ),
               // بعد 15 دقيقة صمت كامل يصبح الإلغاء متاحاً — الخادم يفرض

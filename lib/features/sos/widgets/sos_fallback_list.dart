@@ -49,7 +49,7 @@ class SosFallbackList extends StatelessWidget {
         const SizedBox(height: 10),
         ...providers.map((provider) {
           final name = provider.displayName ??
-              (l10n?.sosProviderFallbackName ?? 'مزوّد الونش');
+              (l10n?.sosProviderFallbackName ?? 'مزوّد النجدة');
           final distance = formatApproxDistance(
             provider.distanceMeters,
             meterUnit: l10n?.m ?? 'م',

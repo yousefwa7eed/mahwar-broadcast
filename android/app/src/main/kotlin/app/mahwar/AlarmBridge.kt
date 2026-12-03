@@ -111,7 +111,6 @@ object AlarmBridge {
     fun deliver(intent: Intent?) {
         val parsed = parseAndConsume(intent) ?: return
         val events = sink
-        android.util.Log.d("AlarmBridge", "deliver wired=${events != null} data=$parsed")
         if (events != null) events.success(parsed) else pendingIntent = parsed
     }
 

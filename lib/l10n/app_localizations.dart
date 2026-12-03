@@ -11010,6 +11010,534 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'بعدين'**
   String get alarmIntroLater;
+
+  /// No description provided for @rpcErrorOfferNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض مش موجود — حدّث الصفحة وحاول تاني.'**
+  String get rpcErrorOfferNotFound;
+
+  /// No description provided for @rpcErrorNotOfferDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض ده مش ليك.'**
+  String get rpcErrorNotOfferDriver;
+
+  /// No description provided for @rpcErrorOfferNotOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض اتقفل — يمكن الطلب اتحوّل لوحدة تانية.'**
+  String get rpcErrorOfferNotOpen;
+
+  /// No description provided for @rpcErrorOfferExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مهلة العرض — هيتحوّل لوحدة تانية تلقائيًا.'**
+  String get rpcErrorOfferExpired;
+
+  /// No description provided for @rpcErrorOrderNotPriced.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلب لسه من غير سعر من المؤسسة — كلّم المدير يحدده الأول.'**
+  String get rpcErrorOrderNotPriced;
+
+  /// No description provided for @rpcErrorUnitNotAssigned.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطلب لسه مش متسنّد لوحدة — استنى الإسناد.'**
+  String get rpcErrorUnitNotAssigned;
+
+  /// No description provided for @rpcErrorUnitNotAvailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة مش متاحة دلوقتي (أوفلاين أو موقوفة).'**
+  String get rpcErrorUnitNotAvailable;
+
+  /// No description provided for @rpcErrorUnitServiceMismatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة دي مش متخصصة في الخدمة المطلوبة.'**
+  String get rpcErrorUnitServiceMismatch;
+
+  /// No description provided for @rpcErrorPriceFixedByOrg.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر محدد من المؤسسة — اقبل العرض أو ارفضه بس.'**
+  String get rpcErrorPriceFixedByOrg;
+
+  /// No description provided for @rpcErrorOfferRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'المؤسسة بتوزّع الطلبات بعروض — لازم يوصلك إسناد الأول.'**
+  String get rpcErrorOfferRequired;
+
+  /// No description provided for @rpcErrorOfferAlreadyOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيه عرض مفتوح بالفعل للطلب ده.'**
+  String get rpcErrorOfferAlreadyOpen;
+
+  /// No description provided for @rpcErrorInvalidSource.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع العرض غير صالح.'**
+  String get rpcErrorInvalidSource;
+
+  /// No description provided for @notificationTitleOrderOffer.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب جديد ينتظر ردّك'**
+  String get notificationTitleOrderOffer;
+
+  /// No description provided for @notificationBodyOrderOfferWithService.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب {service} — عندك دقيقتين للقبول أو الرفض.'**
+  String notificationBodyOrderOfferWithService(String service);
+
+  /// No description provided for @notificationBodyOrderOffer.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك طلب جديد — دقيقتين للقبول أو الرفض.'**
+  String get notificationBodyOrderOffer;
+
+  /// No description provided for @notificationTitleOfferRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'السواق رفض الطلب'**
+  String get notificationTitleOfferRejected;
+
+  /// No description provided for @notificationBodyOfferRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض أحد السواقين العرض — أعد إسناده لوحدة تانية أو ارفضه.'**
+  String get notificationBodyOfferRejected;
+
+  /// No description provided for @notificationBodyOfferRejectedWithDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'{driver} رفض العرض — أعد إسناده لوحدة تانية أو ارفضه.'**
+  String notificationBodyOfferRejectedWithDriver(String driver);
+
+  /// No description provided for @notificationTitleOfferExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مهلة عرض الطلب'**
+  String get notificationTitleOfferExpired;
+
+  /// No description provided for @notificationBodyOfferExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مهلة الرد على العرض — أعد الإسناد لوحدة تانية.'**
+  String get notificationBodyOfferExpired;
+
+  /// No description provided for @notificationBodyOfferExpiredWithUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'{unit} ما ردّتش في الوقت — أعد الإسناد لوحدة تانية.'**
+  String notificationBodyOfferExpiredWithUnit(String unit);
+
+  /// No description provided for @notificationTitleOfferExhausted.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش وحدة استلمت الطلب'**
+  String get notificationTitleOfferExhausted;
+
+  /// No description provided for @notificationBodyOfferExhaustedWithService.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش وحدة متاحة لطلب {service} — راجع الوحدات أو اسنده يدويًا.'**
+  String notificationBodyOfferExhaustedWithService(String service);
+
+  /// No description provided for @notificationBodyOfferExhausted.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش وحدة متاحة للطلب — راجع الوحدات أو اسنده يدويًا.'**
+  String get notificationBodyOfferExhausted;
+
+  /// No description provided for @driverOffersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات واردة'**
+  String get driverOffersTitle;
+
+  /// No description provided for @driverOfferTitleFallback.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب خدمة'**
+  String get driverOfferTitleFallback;
+
+  /// No description provided for @driverOfferBadgeAuto.
+  ///
+  /// In ar, this message translates to:
+  /// **'توزيع تلقائي'**
+  String get driverOfferBadgeAuto;
+
+  /// No description provided for @driverOfferBadgeManual.
+  ///
+  /// In ar, this message translates to:
+  /// **'إسناد من المؤسسة'**
+  String get driverOfferBadgeManual;
+
+  /// No description provided for @driverOfferWindowLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مهلة الرد'**
+  String get driverOfferWindowLabel;
+
+  /// No description provided for @driverOfferAccept.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبول'**
+  String get driverOfferAccept;
+
+  /// No description provided for @driverOfferReject.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض'**
+  String get driverOfferReject;
+
+  /// No description provided for @driverOfferAcceptAtOrgPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبول بالسعر المحدد'**
+  String get driverOfferAcceptAtOrgPrice;
+
+  /// No description provided for @driverOfferOrgPriceLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر المؤسسة: {price} {currency} · الوصول {eta} دقيقة'**
+  String driverOfferOrgPriceLine(String price, String currency, int eta);
+
+  /// No description provided for @driverOfferDriverModeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت اللي بتحدد السعر ووقت الوصول — اكتبهم وابعت.'**
+  String get driverOfferDriverModeHint;
+
+  /// No description provided for @driverOfferPriceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعرك (ج.م)'**
+  String get driverOfferPriceLabel;
+
+  /// No description provided for @driverOfferEtaLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الوصول (دقيقة)'**
+  String get driverOfferEtaLabel;
+
+  /// No description provided for @driverOfferPriceInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب سعر صحيح أكبر من صفر.'**
+  String get driverOfferPriceInvalid;
+
+  /// No description provided for @driverOfferEtaInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب وقت وصول صحيح (من 1 إلى 180 دقيقة).'**
+  String get driverOfferEtaInvalid;
+
+  /// No description provided for @driverOfferSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبول وإرسال السعر'**
+  String get driverOfferSubmit;
+
+  /// No description provided for @driverOfferRejectReasonTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الرفض (اختياري)'**
+  String get driverOfferRejectReasonTitle;
+
+  /// No description provided for @driverOfferRejectReasonHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: بعيد عني، أو العربية مش جاهزة'**
+  String get driverOfferRejectReasonHint;
+
+  /// No description provided for @driverOfferRejectConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الرفض'**
+  String get driverOfferRejectConfirm;
+
+  /// No description provided for @driverOfferAcceptedToast.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم قبول الطلب — بانتظار تأكيد العميل.'**
+  String get driverOfferAcceptedToast;
+
+  /// No description provided for @driverOfferRejectedToast.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم رفض الطلب.'**
+  String get driverOfferRejectedToast;
+
+  /// No description provided for @driverOrdersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلباتك'**
+  String get driverOrdersTitle;
+
+  /// No description provided for @driverOrdersActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّالة الآن'**
+  String get driverOrdersActive;
+
+  /// No description provided for @driverOrdersRecent.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر الطلبات'**
+  String get driverOrdersRecent;
+
+  /// No description provided for @driverOrdersEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش طلبات لسه — أول ما يوصلك طلب هيظهر هنا.'**
+  String get driverOrdersEmpty;
+
+  /// No description provided for @orgManualBannerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع التوزيع اليدوي شغّال'**
+  String get orgManualBannerTitle;
+
+  /// No description provided for @orgManualBannerBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'خليك قريب من التطبيق واسند الطلبات لوحدة بنفسك — أول ما يوصلك طلب هتلاقيه هنا.'**
+  String get orgManualBannerBody;
+
+  /// No description provided for @orgAssignAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إسناد لوحدة'**
+  String get orgAssignAction;
+
+  /// No description provided for @orgReassignAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة إسناد لوحدة تانية'**
+  String get orgReassignAction;
+
+  /// No description provided for @orgAssignSheetTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسند الطلب لوحدة'**
+  String get orgAssignSheetTitle;
+
+  /// No description provided for @orgAssignSheetSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدات المتاحة للخدمة دي — العرض بيوصل للسواق لمدة دقيقتين.'**
+  String get orgAssignSheetSubtitle;
+
+  /// No description provided for @orgAssignNoUnits.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش وحدة متاحة دلوقتي — دقق على إعدادات وحداتك في «ورشتي».'**
+  String get orgAssignNoUnits;
+
+  /// No description provided for @orgAssignDriverFallback.
+  ///
+  /// In ar, this message translates to:
+  /// **'السواق'**
+  String get orgAssignDriverFallback;
+
+  /// No description provided for @orgAssignBusyLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشغولة'**
+  String get orgAssignBusyLabel;
+
+  /// No description provided for @orgAssignOfflineLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوفلاين'**
+  String get orgAssignOfflineLabel;
+
+  /// No description provided for @orgAssignNoDriverLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'من غير سواق'**
+  String get orgAssignNoDriverLabel;
+
+  /// No description provided for @orgAssignSpecMismatchLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخصص مختلف'**
+  String get orgAssignSpecMismatchLabel;
+
+  /// No description provided for @orgAssignConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'إسناد وإرسال العرض'**
+  String get orgAssignConfirm;
+
+  /// No description provided for @orgAssignPriceRequiredHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدد السعر ووقت الوصول الأول — العرض بيوصل للسواق بالسعر ده.'**
+  String get orgAssignPriceRequiredHint;
+
+  /// No description provided for @orgAssignPriceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر (ج.م)'**
+  String get orgAssignPriceLabel;
+
+  /// No description provided for @orgAssignEtaLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الوصول (دقيقة)'**
+  String get orgAssignEtaLabel;
+
+  /// No description provided for @orgAssignNotesLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات للسواق (اختياري)'**
+  String get orgAssignNotesLabel;
+
+  /// No description provided for @orgAssignSentToast.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض اتبعت للسواق — عنده دقيقتين للرد.'**
+  String get orgAssignSentToast;
+
+  /// No description provided for @orgOfferRejectedNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السواق رفض العرض — اسند لوحدة تانية.'**
+  String get orgOfferRejectedNotice;
+
+  /// No description provided for @orgOfferExpiredNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السواق ماردّش في الوقت — جرب وحدة تانية.'**
+  String get orgOfferExpiredNotice;
+
+  /// No description provided for @orgOfferExhaustedNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش وحدة قبلت العرض — اسند يدوياً.'**
+  String get orgOfferExhaustedNotice;
+
+  /// No description provided for @orgManualAssignFallbackLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إسناد يدوي'**
+  String get orgManualAssignFallbackLabel;
+
+  /// No description provided for @orgAssignShowAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعرض الوحدات غير المناسبة برضه'**
+  String get orgAssignShowAll;
+
+  /// No description provided for @orgUnitAnalyticsOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'أداء الوحدة'**
+  String get orgUnitAnalyticsOpen;
+
+  /// No description provided for @orgUnitAnalyticsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أداء {label}'**
+  String orgUnitAnalyticsTitle(String label);
+
+  /// No description provided for @orgUnitAnalyticsPrevMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشهر السابق'**
+  String get orgUnitAnalyticsPrevMonth;
+
+  /// No description provided for @orgUnitAnalyticsNextMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشهر التالي'**
+  String get orgUnitAnalyticsNextMonth;
+
+  /// No description provided for @orgUnitAnalyticsLoadError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل إحصاءات الوحدة. حاول تاني.'**
+  String get orgUnitAnalyticsLoadError;
+
+  /// No description provided for @orgUnitAnalyticsEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش حركة على الوحدة دي في الشهر ده.'**
+  String get orgUnitAnalyticsEmpty;
+
+  /// No description provided for @orgUnitAnalyticsOffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'العروض اللي وصلتها'**
+  String get orgUnitAnalyticsOffers;
+
+  /// No description provided for @orgUnitAnalyticsAuto.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلقائي'**
+  String get orgUnitAnalyticsAuto;
+
+  /// No description provided for @orgUnitAnalyticsManual.
+  ///
+  /// In ar, this message translates to:
+  /// **'يدوي'**
+  String get orgUnitAnalyticsManual;
+
+  /// No description provided for @orgUnitAnalyticsAccepted.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبلها'**
+  String get orgUnitAnalyticsAccepted;
+
+  /// No description provided for @orgUnitAnalyticsRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفضها'**
+  String get orgUnitAnalyticsRejected;
+
+  /// No description provided for @orgUnitAnalyticsExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت من غير رد'**
+  String get orgUnitAnalyticsExpired;
+
+  /// No description provided for @orgUnitAnalyticsAcceptance.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسبة القبول'**
+  String get orgUnitAnalyticsAcceptance;
+
+  /// No description provided for @orgUnitAnalyticsCompleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات خلّصها'**
+  String get orgUnitAnalyticsCompleted;
+
+  /// No description provided for @orgUnitAnalyticsRevenue.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيراد'**
+  String get orgUnitAnalyticsRevenue;
+
+  /// No description provided for @orgUnitAnalyticsCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات اتلغت'**
+  String get orgUnitAnalyticsCancelled;
+
+  /// No description provided for @rpcErrorInvalidMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشهر المطلوب غير صالح — جرّب تاني.'**
+  String get rpcErrorInvalidMonth;
 }
 
 class _AppLocalizationsDelegate

@@ -55,6 +55,7 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/profile/edit_personal_info_screen.dart';
 import '../../features/profile/working_hours_screen.dart';
 import '../../features/provider_onboarding/provider_onboarding_screen.dart';
+import '../../features/provider_setup/provider_setup_screen.dart';
 import '../../features/profile/manage_cars_screen.dart';
 import '../../features/profile/change_password_screen.dart';
 import '../../features/profile/avatar_picker_screen.dart';
@@ -102,10 +103,14 @@ const List<String> gateScreenPaths = <String>[
   '/location-required',
   '/account-frozen',
   '/provider-onboarding',
+  '/provider-setup',
   '/terms',
   '/privacy',
   '/standards',
 ];
+
+/// شاشة إكمال بيانات المزوّد المحوَّل إداريًا.
+const String providerSetupRoute = '/provider-setup';
 
 /// هل [location] شاشة بوابة (الإقرار/الموقع/التجميد/OTP) أو صفحة قانونية؟
 bool isGateScreenPath(String location) => gateScreenPaths.any(
@@ -203,6 +208,40 @@ Future<String?> termsAcceptanceRedirect(
   return '/terms-acceptance';
 }
 
+/// بوابة إكمال بيانات المزوّد: حساب تحوّل إلى provider من لوحة الإدارة
+/// بعلامة `profiles.provider_setup_required` لا يدخل رئيسية المزوّد قبل أن
+/// يكمل اسم الورشة والموقع والخدمات وطريقة العمل. العلامة يطفئها
+/// `complete_provider_setup` وحده. العكس محمي أيضًا: من فتح /provider-setup
+/// بعد اكتمال إعداده (أو بلا دور مزوّد) يُعاد إلى المسار الصحيح.
+Future<String?> providerSetupRedirect(
+  AuthCubit cubit,
+  ProfileCubit? profileCubit,
+  GoRouterState state,
+) async {
+  if (!cubit.hasSession) return null;
+
+  final path = state.matchedLocation;
+  final isProviderHome = path == AppRole.provider.homeRoute;
+  final isSetup = path == providerSetupRoute;
+  if (!isProviderHome && !isSetup) return null;
+  if (profileCubit == null) return null;
+
+  final profileState = profileCubit.state;
+  if (profileState is! ProfileLoaded) return null;
+  final profile = profileState.profile;
+
+  if (isSetup && profile.role != AppRole.provider.dbValue) {
+    return homeRouteForRole(profile.role) ?? '/splash';
+  }
+  if (isProviderHome && profile.providerSetupRequired) {
+    return providerSetupRoute;
+  }
+  if (isSetup && !profile.providerSetupRequired) {
+    return AppRole.provider.homeRoute;
+  }
+  return null;
+}
+
 /// بوابة الحساب المجمّد: أي جلسة صالحة يخصّها `profiles.frozen_at` غير فارغ
 /// تُحوَّل إلى `/account-frozen` قبل أي مسار محمي، فلا يدخل التطبيق مجمّد.
 ///
@@ -289,6 +328,9 @@ Future<String?> appRedirect(BuildContext context, GoRouterState state) async {
 
   final onboardingRedirect = await providerOnboardingRedirect(cubit, state);
   if (onboardingRedirect != null) return onboardingRedirect;
+
+  final setupRedirect = await providerSetupRedirect(cubit, profileCubit, state);
+  if (setupRedirect != null) return setupRedirect;
 
   // بوابة الموقع: بعد تسجيل الدخول لا يُستخدم التطبيق وخدمة الموقع مطفأة أو
   // إذنها مرفوض (صفحات الدخول/القانوني وشاشات البوابات مستثناة). الحالة مخزّنة
@@ -477,6 +519,12 @@ final GoRouter appRouter = GoRouter(
       name: 'provider-onboarding',
       pageBuilder: (context, state) =>
           smoothPage(state, const ProviderOnboardingScreen()),
+    ),
+    GoRoute(
+      path: providerSetupRoute,
+      name: 'provider-setup',
+      pageBuilder: (context, state) =>
+          smoothPage(state, const ProviderSetupScreen()),
     ),
     GoRoute(
       path: '/org',

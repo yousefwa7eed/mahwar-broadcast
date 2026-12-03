@@ -12,12 +12,13 @@ import '../../../core/utils/supabase_time.dart';
 import '../../../core/widgets/tracking_state_line.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// المسافة اللحظية بين العميل والمزوّد + وقت الوصول المتوقع.
+/// المسافة اللحظية بين العميل والمزوّد.
 ///
 /// المصدر جدول `order_provider_locations` الذي يكتبه المزوّد كل ~20 ثانية
 /// أثناء الطلب المؤكَّد. الودجت يشترك في التحديثات الحيَّة بنفسه حتى يعمل في
-/// بطاقة الرئيسية وشاشة التتبع معاً. سرعة المزوّد تُقدَّر من متتالية النقاط
-/// (مع تمهيد EMA لتقليل اهتزاز GPS)، ووقت الوصول = المتبقي ÷ السرعة.
+/// بطاقة الرئيسية وشاشة التتبع معاً. وقت الوصول المعروض هو **وعد المزوّد**
+/// نفسه (`eta_minutes`)؛ لا نحسب تقديراً ثانياً من السرعة اللحظية كي لا يظهر
+/// رقمان متضاربان لنفس الطلب (وكان سقفه 240 دقيقة يخفي المسافات الطويلة).
 ///
 /// بلا صف بعد (قبل تطبيق الـmigration أو قبل أول تحديث من المزوّد) يُعرض
 /// تحذير صمت فقط بعد 7 دقائق من التأكيد — قبله لا يُرسم شيء. وبعد آخر نقطة
@@ -40,6 +41,10 @@ class ProviderLiveEtaCard extends StatefulWidget {
   /// نسخة مصغّرة لبطاقة الرئيسية: سطر واحد بدل بطاقة كاملة.
   final bool compact;
 
+  /// وعد المزوّد بوقت الوصول من عرض السعر (orders.eta_minutes). يُعرض كما
+  /// هو على الحيّ؛ قد يكون null (طلب SOS مثلاً) فتظهر المسافة وحدها.
+  final int? providerEtaMinutes;
+
   const ProviderLiveEtaCard({
     super.key,
     required this.orderId,
@@ -47,6 +52,7 @@ class ProviderLiveEtaCard extends StatefulWidget {
     required this.destinationLng,
     this.accent = AppColors.orangePrimary,
     this.confirmedAt,
+    this.providerEtaMinutes,
     this.onCall,
     this.compact = false,
   });
@@ -56,8 +62,6 @@ class ProviderLiveEtaCard extends StatefulWidget {
 }
 
 class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
-  static const double _minSpeedMps = 2.5; // ~9 كم/س — حد أدنى للزحام/الانتظار
-  static const double _maxSpeedMps = 25.0; // ~90 كم/س — حد أقصى منطقي للطريق
   static const Duration _staleAfter = ProviderSilence.ownerWarning;
 
   final SupabaseClient? _client = _clientOrNull();
@@ -75,14 +79,6 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
   double? _lat;
   double? _lng;
   DateTime? _updatedAt;
-
-  /// النقطة السابقة لحساب السرعة بين تحديثين.
-  double? _prevLat;
-  double? _prevLng;
-  DateTime? _prevAt;
-
-  /// سرعة ممهّدة بالأمتار/ثانية (EMA) — تُصفَّر لو تباعدت العينات كثيراً.
-  double? _speedMps;
 
   RealtimeChannel? _channel;
   Timer? _stalenessTimer;
@@ -188,28 +184,8 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
     final now = DateTime.now();
     final stamp = at ?? now;
 
-    final prevLat = _prevLat;
-    final prevLng = _prevLng;
-    final prevAt = _prevAt;
-    if (prevLat != null && prevLng != null && prevAt != null) {
-      final seconds = stamp.difference(prevAt).inMilliseconds / 1000;
-      // عينات متقاربة جداً (نفس النقطة أو ضجيج GPS) لا تقيس سرعة موثوقة.
-      if (seconds >= 5 && seconds <= 180) {
-        final sample = distanceMeters(prevLat, prevLng, lat, lng) / seconds;
-        // حركة أقل من 0.5 م/ث تُعدّ ثباتاً: لا نُدخلها في المتوسط كي لا
-        // يقفز وقت الوصول لمئات الدقائق أثناء انتظار إشارة مرور.
-        if (sample >= 0.5) {
-          final speed = _speedMps;
-          _speedMps = speed == null ? sample : (speed * 0.6 + sample * 0.4);
-        }
-      }
-    }
-
     if (!mounted) return;
     setState(() {
-      _prevLat = lat;
-      _prevLng = lng;
-      _prevAt = stamp;
       _lat = lat;
       _lng = lng;
       _updatedAt = stamp;
@@ -238,13 +214,6 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
       lat,
       lng,
     );
-  }
-
-  int? get _etaMinutes {
-    final distance = _distance;
-    if (distance == null) return null;
-    final speed = (_speedMps ?? _minSpeedMps).clamp(_minSpeedMps, _maxSpeedMps);
-    return (distance / speed / 60).ceil().clamp(0, 240);
   }
 
   bool get _approaching {
@@ -304,16 +273,18 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
                 color: primary,
               ),
             ),
-            const SizedBox(width: 6),
-            Text(
-              '· ${_etaLabel(l10n)}',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: widget.accent,
+            if (widget.providerEtaMinutes != null) ...[
+              const SizedBox(width: 6),
+              Text(
+                '· ${_etaLabel(l10n)}',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: widget.accent,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       );
@@ -548,9 +519,9 @@ class _ProviderLiveEtaCardState extends State<ProviderLiveEtaCard> {
   }
 
   String _etaLabel(AppLocalizations? l10n) {
-    final minutes = _etaMinutes;
+    final minutes = widget.providerEtaMinutes;
     if (minutes == null) return '—';
-    return '~$minutes ${l10n?.min ?? 'دقيقة'}';
+    return '$minutes ${l10n?.min ?? 'دقيقة'}';
   }
 
   Widget _shell({required bool isDark, required Widget child}) {

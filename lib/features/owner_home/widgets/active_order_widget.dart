@@ -40,6 +40,13 @@ class ActiveOrderWidget extends StatefulWidget {
   /// owner_acknowledge_provider_offer). بدونه يبقى زر القبول مقفولاً.
   final Future<void> Function()? onAcknowledge;
 
+  /// اقتراح إغلاق الطلب من البطاقة مباشرة (RPC owner_confirm_order_completion).
+  /// الإغلاق نهائي، فيمرّ على تأكيد صريح في الرئيسية قبل تنفيذه.
+  final Future<void> Function()? onConfirmCompletion;
+
+  /// «عندي مشكلة» من البطاقة: شكوى إلزامية تُغلق الطلب وتصل للإدارة فقط.
+  final Future<void> Function()? onReportProblem;
+
   const ActiveOrderWidget({
     super.key,
     required this.order,
@@ -49,6 +56,8 @@ class ActiveOrderWidget extends StatefulWidget {
     this.onAccept,
     this.onReject,
     this.onAcknowledge,
+    this.onConfirmCompletion,
+    this.onReportProblem,
   });
 
   @override
@@ -222,6 +231,7 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
                   destinationLng: order.longitude,
                   accent: accent,
                   confirmedAt: order.updatedAt,
+                  providerEtaMinutes: order.etaMinutes,
                   compact: true,
                 ),
               ],
@@ -320,6 +330,77 @@ class _ActiveOrderWidgetState extends State<ActiveOrderWidget> {
                             fontFamily: 'Cairo',
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              // المزوّد أتمّ الخدمة والكرة في ملعب العميل: التأكيد أو البلاغ
+              // من البطاقة نفسها — بنفس نمط قبول/رفض العرض، فلا يُجبر على
+              // فتح شاشة التتبع لإغلاق الطلب.
+              if (order.status == OrderStatus.awaitingCompletion) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: ElevatedButton.icon(
+                        onPressed: _isActing
+                            ? null
+                            : () => _run(widget.onConfirmCompletion),
+                        icon: const Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          l10n?.completionChoiceGood ?? 'تمّت بشكل مرضي',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      flex: 2,
+                      child: OutlinedButton.icon(
+                        onPressed: _isActing
+                            ? null
+                            : () => _run(widget.onReportProblem),
+                        icon: const Icon(Icons.flag_outlined, size: 17),
+                        label: Text(
+                          l10n?.completionChoiceProblem ?? 'عندي مشكلة',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          side: BorderSide(
+                            color: AppColors.error.withValues(alpha: 0.5),
+                          ),
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
                         ),
                       ),

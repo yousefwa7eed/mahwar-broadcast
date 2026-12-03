@@ -150,7 +150,8 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
   //                    | notificationBodyOrderRejectedForProvider (metadata.by == 'owner')
   //   order_cancelled  notificationTitleOrderCancelled /
   //                    notificationBodyOrderCancelled | notificationBodyOrderCancelledForProvider
-  //                    (metadata.by == 'owner')
+  //                    (metadata.by == 'owner'); metadata.admin_note as-is
+  //                    (metadata.by == 'admin' — إلغاء إداري بسببه)
   //   order_completed  notificationTitleOrderCompleted / notificationBodyOrderCompleted
   //   order_completion_request  notificationTitleCompletionRequest /
   //                    notificationBodyCompletionRequest
@@ -202,6 +203,17 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
   //   provider_verified notificationTitleProviderVerified /
   //                    notificationBodyProviderVerified (metadata.deep_link = home)
   //                    — cron congratulation once the 2-day verification age passes
+  //   order_offer      notificationTitleOrderOffer /
+  //                    notificationBodyOrderOfferWithService | notificationBodyOrderOffer
+  //                    (service suffix; metadata.source = auto|manual, expires_at)
+  //   offer_rejected   notificationTitleOfferRejected /
+  //                    notificationBodyOfferRejectedWithDriver | notificationBodyOfferRejected
+  //                    (metadata.driver_name — للمدير فقط)
+  //   offer_expired    notificationTitleOfferExpired /
+  //                    notificationBodyOfferExpiredWithUnit | notificationBodyOfferExpired
+  //                    (metadata.unit_label، reason = unit_offline عند خروج الوحدة)
+  //   offer_exhausted  notificationTitleOfferExhausted /
+  //                    notificationBodyOfferExhaustedWithService | notificationBodyOfferExhausted
   //   broadcast        metadata.title_en|title and metadata.body_en|body,
   //                    fallback notificationTitleBroadcast + empty body
   //   default          notificationTitleDefault / notificationBodyDefault
@@ -349,6 +361,14 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return texts.notificationTitleRemovedFromOrg;
       case 'driver_left':
         return texts.notificationTitleDriverLeft;
+      case 'order_offer':
+        return texts.notificationTitleOrderOffer;
+      case 'offer_rejected':
+        return texts.notificationTitleOfferRejected;
+      case 'offer_expired':
+        return texts.notificationTitleOfferExpired;
+      case 'offer_exhausted':
+        return texts.notificationTitleOfferExhausted;
       case 'new_device_login':
         return texts.notificationTitleNewDeviceLogin;
       case 'provider_verified':
@@ -412,6 +432,12 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         }
         return texts.notificationBodyOrderRejected;
       case 'order_cancelled':
+        // إلغاء إداري من لوحة التحكم: نص الإشعار = سبب الإدارة نفسه.
+        if (by == 'admin') {
+          final adminNote =
+              meta == null ? null : _nonEmpty(meta['admin_note'] as String?);
+          if (adminNote != null) return adminNote;
+        }
         if (by == 'owner') {
           return texts.notificationBodyOrderCancelledForProvider;
         }
@@ -542,6 +568,30 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
             ? texts.notificationBodyDriverLeftGeneric
             : texts.notificationBodyDriverLeft(driverName);
       }
+      // توزيع عروض المؤسسة: العرض للسواق، والرفض/انتهاء المهلة/نفاد
+      // الوحدات للمدير. النص يظل مفهوماً لو وصلت البيانات ناقصة.
+      case 'order_offer':
+        return serviceName == null
+            ? texts.notificationBodyOrderOffer
+            : texts.notificationBodyOrderOfferWithService(serviceName);
+      case 'offer_rejected': {
+        final driverName =
+            meta == null ? null : _nonEmpty(meta['driver_name'] as String?);
+        return driverName == null
+            ? texts.notificationBodyOfferRejected
+            : texts.notificationBodyOfferRejectedWithDriver(driverName);
+      }
+      case 'offer_expired': {
+        final unitLabel =
+            meta == null ? null : _nonEmpty(meta['unit_label'] as String?);
+        return unitLabel == null
+            ? texts.notificationBodyOfferExpired
+            : texts.notificationBodyOfferExpiredWithUnit(unitLabel);
+      }
+      case 'offer_exhausted':
+        return serviceName == null
+            ? texts.notificationBodyOfferExhausted
+            : texts.notificationBodyOfferExhaustedWithService(serviceName);
       case 'new_device_login':
         return texts.notificationBodyNewDeviceLogin;
       case 'provider_verified':
@@ -622,6 +672,14 @@ factory NotificationModel.fromJson(Map<String, dynamic> json) {
         return Icons.person_remove_rounded;
       case 'driver_left':
         return Icons.person_off_rounded;
+      case 'order_offer':
+        return Icons.assignment_turned_in_rounded;
+      case 'offer_rejected':
+        return Icons.assignment_return_rounded;
+      case 'offer_expired':
+        return Icons.timer_off_rounded;
+      case 'offer_exhausted':
+        return Icons.group_off_rounded;
       case 'new_device_login':
         return Icons.devices_rounded;
       case 'provider_verified':

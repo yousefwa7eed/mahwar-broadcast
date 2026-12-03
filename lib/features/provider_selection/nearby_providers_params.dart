@@ -6,17 +6,22 @@
 ///
 ///   get_nearest_providers(user_lat double precision, user_lng double precision,
 ///     service_filter text DEFAULT NULL,
-///     max_distance_meters double precision DEFAULT 50000)
+///     max_distance_meters double precision DEFAULT 20037508)
+///
+/// الافتراضي 20037508 = بلا حد مسافة (20261201153052). العميل يمرّر
+/// [noDistanceLimitMeters] صراحةً، فالسقف متسق مع السيرفر.
 ///
 /// Returns `location_updated_at` (timestamptz) among its columns.
 /// `test/nearby_providers_params_test.dart` locks these keys.
 library;
 
+import '../../core/utils/distance.dart';
+
 Map<String, dynamic> buildNearestProvidersParams({
   required double userLat,
   required double userLng,
   required String? serviceFilter,
-  double maxDistanceMeters = 50000,
+  double maxDistanceMeters = noDistanceLimitMeters,
 }) {
   return {
     'user_lat': userLat,

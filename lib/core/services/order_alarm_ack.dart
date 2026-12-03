@@ -103,3 +103,27 @@ Future<bool> isAlarmMuted(String orderId) async {
     return false;
   }
 }
+
+/// علامة يكتبها مستقبل FCM الأصلي على أندرويد قبل أن يستيقظ معالج Dart
+/// الخلفي: «هذه الدفعة تعاملت معها الخدمة الأصلية». إشعاران لنفس الطلب —
+/// واحد من الخدمة الأمامية وواحد من المعالج الخلفي — كانا يظهران في الدرج
+/// بصوتَي منبّه، والثاني يتجاهل كتم «إغلاق المنبّه».
+///
+/// غياب العلامة يعني أن المستقبل الأصلي لم يعمل (أو أن النظام رفض بدء
+/// الخدمة): هنا فقط يعرض معالج Dart إشعاره البديل. الصلاحية [alarmNativeSeenFreshness]
+/// تقصّر الأثر على الدفعة الحالية وتمنع علامة قديمة من كتم دفعة جديدة.
+const String _nativeSeenKeyPrefix = 'alarm_native_seen_';
+const Duration alarmNativeSeenFreshness = Duration(minutes: 10);
+
+Future<bool> alarmHandledNatively(String orderId) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    // المستقبل الأصلي يكتبها كـ long؛ إضافة shared_preferences تقرأها int.
+    final at = prefs.getInt('$_nativeSeenKeyPrefix$orderId');
+    if (at == null || at <= 0) return false;
+    final age = DateTime.now().millisecondsSinceEpoch - at;
+    return age >= 0 && age < alarmNativeSeenFreshness.inMilliseconds;
+  } catch (_) {
+    return false;
+  }
+}

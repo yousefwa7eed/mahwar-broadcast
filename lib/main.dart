@@ -11,6 +11,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'core/router/app_router.dart';
 import 'core/config/app_config.dart';
 import 'core/auth/auth_cubit.dart';
+import 'core/auth/home_route.dart';
 import 'core/auth/profile_cubit.dart';
 import 'core/auth/secure_local_storage.dart';
 import 'core/models/notification_model.dart';
@@ -169,7 +170,14 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
         _prefetchOrders();
         // بروفايل مجمّد يصل بعد اكتمال التوجيه: ننقله لبوابة التجميد فورًا بدل
         // أن يبقى داخل رئيسية لا يخدمها.
-        if (state.profile.isFrozen) appRouter.go('/account-frozen');
+        if (state.profile.isFrozen) {
+          appRouter.go('/account-frozen');
+          return;
+        }
+        // تغيير الدور من لوحة الإدارة يصل عبر اشتراك Realtime على صف
+        // البروفايل. نُحدّث دور الجلسة المخزّن فورًا ثم ننقل صاحبه إلى رئيسية
+        // دوره الجديد — المزوّد المحوَّل يمرّ بعدها ببوابة /provider-setup.
+        _followServerRoleChange(state.profile.role);
       }
     });
     // رسالة ضغط فتح بها التطبيق وهو مغلق → يتوجه مباشرة للطلب/الإشعارات.
@@ -203,6 +211,22 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
     }
   }
 
+  /// دور جديد وصل من `profiles.role` خارج مسار الدخول (تحويل من اللوحة):
+  /// نحدّث كاش الدور في AuthCubit، وننقل صاحبه إلى رئيسية دوره الجديد،
+  /// فيمرّ المزوّد المحوَّل ببوابة إكمال البيانات قبل أي شاشة أخرى.
+  /// لا تنقّل عند أول جلب للبروفايل (الدور السابق غير معروف بعد).
+  void _followServerRoleChange(String? serverRole) {
+    if (serverRole == null) return;
+    final auth = context.read<AuthCubit>();
+    final cached = auth.cachedRole;
+    if (cached == null || cached == serverRole) return;
+
+    final home = homeRouteForRole(serverRole);
+    unawaited(auth.applyServerRole(serverRole));
+    OrderPrefetchService.instance.prefetch(serverRole);
+    if (home != null) appRouter.go(home);
+  }
+
   /// الرجوع من الخلفية: تعليق النظام للتطبيق يُسقط socket الـ Realtime،
   /// والأحداث التي وقعت أثناء التعليق **لا يُعاد بثّها** — لذا نعيد الجلب من
   /// الخادم بدل الاعتماد على الاشتراك الحي:
@@ -216,6 +240,11 @@ class _MahwarAppState extends State<MahwarApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     context.read<AuthCubit>().revalidateSessionOnResume();
+
+    // أحداث Realtime أثناء التعليق لا يُعاد بثّها؛ تغيير الدور من اللوحة
+    // أثناء وجود التطبيق في الخلفية يصل عبر هذا الجلب الصامت ثم يستدعي
+    // _followServerRoleChange.
+    unawaited(context.read<ProfileCubit>().loadProfile(silent: true));
 
     final notifications = context.read<NotificationCubit>();
     notifications.loadNotifications();

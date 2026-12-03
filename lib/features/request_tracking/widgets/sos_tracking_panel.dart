@@ -142,13 +142,13 @@ class SosTrackingPanel extends StatelessWidget {
         final sent = (order.providerId ?? '').isNotEmpty;
         return sent
             ? (
-                l10n?.sosTrackingSentTitle ?? 'النداء عند مزوّد ونش',
+                l10n?.sosTrackingSentTitle ?? 'النداء عند مزوّد نجدة',
                 l10n?.sosTrackingSentBody ??
                     'بانتظار ردّه الآن. لو لم يرد ينتقل النداء تلقائياً لمزوّد آخر.',
                 Icons.local_shipping_rounded,
               )
             : (
-                l10n?.sosTrackingSearchingTitle ?? 'جارٍ البحث عن مزوّد ونش',
+                l10n?.sosTrackingSearchingTitle ?? 'جارٍ البحث عن مزوّد نجدة',
                 l10n?.sosTrackingSearchingBody ??
                     'نوزّع النداء على أقرب مزوّد متاح، ونحدّث هذه الصفحة فور ردّه.',
                 Icons.local_shipping_rounded,
@@ -434,7 +434,7 @@ class _ProviderRow extends StatelessWidget {
     final workshop = workshopName.trim();
     final title = workshop.isEmpty
         ? (providerName.trim().isEmpty
-              ? (l10n?.sosProviderFallbackName ?? 'مزوّد الونش')
+              ? (l10n?.sosProviderFallbackName ?? 'مزوّد النجدة')
               : providerName.trim())
         : workshop;
     final fullName = providerName.trim();
@@ -463,7 +463,7 @@ class _ProviderRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n?.sosTrackingProviderLabel ?? 'مزوّد الونش',
+                  l10n?.sosTrackingProviderLabel ?? 'مزوّد النجدة',
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 11,

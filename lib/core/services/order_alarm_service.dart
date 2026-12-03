@@ -482,15 +482,11 @@ class OrderAlarmService {
   Future<void> _handleNativeLaunch(NativeAlarmLaunch launch) async {
     final orderId = launch.orderId;
     final isSos = launch.open == 'sos_incoming';
-    debugPrint(
-      '[OrderAlarm] native launch order=$orderId open=${launch.open} user=${launch.userId}',
-    );
     if (!await _alarmForCurrentUser(
       orderId,
       launch.userId,
       allowUnassigned: isSos,
     )) {
-      debugPrint('[OrderAlarm] launch rejected (ownership)');
       return;
     }
     switch (launch.open) {

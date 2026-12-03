@@ -580,19 +580,26 @@ class _OtpScreenState extends State<OtpScreen> {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var i = 0; i < _codeLength; i++)
-                    _buildDigitBox(
-                      i,
-                      digit: _codeController.text.length > i
-                          ? _codeController.text[i]
-                          : '',
-                      isDarkMode: isDarkMode,
-                      hasError: _errorText != null,
-                    ),
-                ],
+              // الأرقام تُكتب من الشمال لليمين دائمًا، لكن الصف داخل شاشة
+              // عربية (RTL) يبدأ من اليمين فتظهر الخانة الأولى يمينًا وتنعكس
+              // القراءة. فرض LTR على الصف فقط يجعل أول رقم يُكتب في أول خانة
+              // من الشمال — مطابقًا لترتيب ما يُكتب فوق الكيبورد.
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < _codeLength; i++)
+                      _buildDigitBox(
+                        i,
+                        digit: _codeController.text.length > i
+                            ? _codeController.text[i]
+                            : '',
+                        isDarkMode: isDarkMode,
+                        hasError: _errorText != null,
+                      ),
+                  ],
+                ),
               ),
               Opacity(
                 opacity: 0,

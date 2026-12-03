@@ -212,8 +212,9 @@ abstract class AuthService {
   /// القيمة القديمة لا تكفي: عمود الإشارة يبقى بقيمته بعد انتهاء حظر مؤقت،
   /// فالجلسة التي بدأت بعده شرعية. المقارنة في [isRevocationSignalForSession].
   ///
-  /// تُرجع `null` عند تعذّر القراءة (فشل شبكة) — فالفشل لا يعني الإبطال، ولا
-  /// يجوز أن يُخرج مستخدمًا بسبب انقطاع عابر.
+  /// ترمي استثناءً عند تعذّر الوصول للشبكة — القارئ يعتبرها «غير معروفة»
+  /// ويتباعد في إعادة الفحص، ولا يجوز أن يُخرج مستخدمًا بسبب انقطاع عابر.
+  /// `null` تعني «لا إشارة صالحة للجلسة الحالية» لا «فشل قراءة».
   Future<bool?> isSessionRevoked(String uid);
 
   /// يبثّ `true` لحظة تحديث صف [uid] في `public.profiles` بإشارة إبطال تخصّ
@@ -228,8 +229,8 @@ abstract class AuthService {
   ///
   /// تُقرأ إشارة `device_revocations` لهذا الجهاز، وتُقارن بزمن بداية الجلسة
   /// بنفس قاعدة [isRevocationSignalForSession]: جلسة بدأت بعد الإشارة (دخول
-  /// جديد بـ OTP على نفس الجهاز) شرعية. تُرجع `null` عند تعذّر القراءة حتى
-  /// لا يُخرج انقطاعُ شبكةٍ عابرٌ المستخدم.
+  /// جديد بـ OTP على نفس الجهاز) شرعية. ترمي استثناءً عند تعذّر الوصول
+  /// للشبكة حتى لا يُخرج انقطاعٌ عابرٌ المستخدم، ولتتباعد إعادة الفحص.
   Future<bool?> isDeviceRevoked();
 }
 
@@ -297,20 +298,16 @@ class SupabaseAuthService extends AuthService {
 
   @override
   Future<bool?> isSessionRevoked(String uid) async {
-    try {
-      final row = await _client
-          .from('profiles')
-          .select('session_revoked_at')
-          .eq('id', uid)
-          .maybeSingle();
-      return isRevocationSignalForSession(
-        row?['session_revoked_at'],
-        _currentSessionIssuedAt(),
-      );
-    } catch (e) {
-      debugPrint('[AuthService] session revocation check failed: $e');
-      return null;
-    }
+    // فشل الشبكة يمرّ للأعلى: القارئ يتباعد في الفحص بدل تكرار طلب كل دورة.
+    final row = await _client
+        .from('profiles')
+        .select('session_revoked_at')
+        .eq('id', uid)
+        .maybeSingle();
+    return isRevocationSignalForSession(
+      row?['session_revoked_at'],
+      _currentSessionIssuedAt(),
+    );
   }
 
   /// بداية الجلسة الحالية بساعة الخادم — مرجع مقارنة إشارة الإبطال.
@@ -343,16 +340,12 @@ class SupabaseAuthService extends AuthService {
   @override
   Future<bool?> isDeviceRevoked() async {
     final deviceId = await DeviceIdentity.instance.get();
-    try {
-      final raw = await _client.rpc(
-        'my_device_revoked_at',
-        params: {'p_device_id': deviceId},
-      );
-      return isRevocationSignalForSession(raw, _sessionSignedInAt());
-    } catch (e) {
-      debugPrint('[AuthService] device revocation check failed: $e');
-      return null;
-    }
+    // فشل الشبكة يمرّ للأعلى: القارئ يتباعد في الفحص بدل تكرار طلب كل دورة.
+    final raw = await _client.rpc(
+      'my_device_revoked_at',
+      params: {'p_device_id': deviceId},
+    );
+    return isRevocationSignalForSession(raw, _sessionSignedInAt());
   }
 
   /// بداية الجلسة الحالية لهذا الجهاز — `last_sign_in_at` أولًا لأنه لا

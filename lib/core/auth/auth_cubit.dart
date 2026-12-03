@@ -149,6 +149,9 @@ class AuthCubit extends Cubit<AuthState> {
   /// الـ cubit عشرات المرات بلا إغلاق، فمؤقّت يبدأ تلقائيًا يسرّب
   /// «pending timer» إلى كل اختبار widget يمرّ بجلسة مسجّلة.
   Timer? _revocationPoll;
+
+  /// الفاصل الفعلي للفحص القادم — يتضاعف عند فشل الشبكة ويعود للأصل عند نجاح.
+  Duration? _pollDelay;
   final Duration? revocationPollInterval;
 
   /// يميّز خروجًا طلبناه (زر المستخدم/حظر/عزل جهاز) عن خروج وقع من تحته؛
@@ -235,15 +238,24 @@ class AuthCubit extends Cubit<AuthState> {
   /// يقرأ الإشارتين المخزنيتين — [AuthService.isSessionRevoked] و
   /// [AuthService.isDeviceRevoked] تبتلعان فشل الشبكة وتعيدان null، فلا
   /// يُخرج المستخدم انقطاعٌ عابر (الحارس الحقيقي هو بوابة الخادم عند كل طلب).
-  Future<void> _checkAndApplyRevokedSession(String uid) async {
-    if (await _authService.isSessionRevoked(uid) == true) {
-      await _enforceSignOutOnRevokedSession();
-      return;
-    }
-    // عزل الجهاز من جهاز آخر (زر «تسجيل خروج هذا الجهاز» في تفاصيل إشعار
-    // الدخول) — نفس مصير الحظر: خروج محلي فور قراءة الإشارة.
-    if (await _authService.isDeviceRevoked() == true) {
-      await _enforceSignOutOnRevokedSession();
+  /// يعيد `true` إذا وصل الفحص للخادم (أيًّا كانت النتيجة)، و`false` عند فشل
+  /// الشبكة — الفارق يحدد هل نعيد بنفس الإيقاع أم نتباعد (أوفلاين).
+  Future<bool> _checkAndApplyRevokedSession(String uid) async {
+    try {
+      if (await _authService.isSessionRevoked(uid) == true) {
+        await _enforceSignOutOnRevokedSession();
+        return true;
+      }
+      // عزل الجهاز من جهاز آخر (زر «تسجيل خروج هذا الجهاز» في تفاصيل إشعار
+      // الدخول) — نفس مصير الحظر: خروج محلي فور قراءة الإشارة.
+      if (await _authService.isDeviceRevoked() == true) {
+        await _enforceSignOutOnRevokedSession();
+      }
+      return true;
+    } catch (e) {
+      // شبكة مقطوعة: لا خروج، ونتباعد في الفحص التالي بدل طلبين كل دورة.
+      debugPrint('[AuthCubit] revocation check failed (offline?): $e');
+      return false;
     }
   }
 
@@ -269,15 +281,50 @@ class AuthCubit extends Cubit<AuthState> {
   void _startRevocationPoll() {
     final interval = revocationPollInterval;
     if (interval == null || _revocationPoll != null) return;
-    _revocationPoll = Timer.periodic(interval, (_) {
+    _pollDelay = interval;
+    _scheduleRevocationPoll();
+  }
+
+  /// مؤقّت لمرة واحدة يُعاد جدولته بعد كل فحص، بدل Timer.periodic الثابت:
+  /// كل فحص فاشل (شبكة مقطوعة) يضاعف الفاصل حتى 10 دقائق، وأول نجاح يعيده
+  /// للأصل. أوفلاين ساعة كان يطلق ~80 طلبًا فاشلاً من جهاز واحد — الآن ~8.
+  void _scheduleRevocationPoll() {
+    final delay = _pollDelay;
+    if (delay == null) return;
+    _revocationPoll = Timer(delay, () {
+      _revocationPoll = null;
       final u = _authService.currentUser;
-      if (u != null) unawaited(_checkAndApplyRevokedSession(u.id));
+      if (u == null) {
+        _stopRevocationPoll();
+        return;
+      }
+      unawaited(_revocationPollTick(u.id));
     });
+  }
+
+  Future<void> _revocationPollTick(String uid) async {
+    final reached = await _checkAndApplyRevokedSession(uid);
+    final base = revocationPollInterval;
+    if (base == null) return;
+    // الخروج أثناء الفحص يوقف الحراسة كلها — لا نجدول دورة جديدة.
+    if (_authService.currentUser == null) {
+      _stopRevocationPoll();
+      return;
+    }
+    final current = _pollDelay ?? base;
+    if (reached) {
+      _pollDelay = base;
+    } else {
+      final doubled = current.inSeconds * 2;
+      _pollDelay = Duration(seconds: doubled > 600 ? 600 : doubled);
+    }
+    _scheduleRevocationPoll();
   }
 
   void _stopRevocationPoll() {
     _revocationPoll?.cancel();
     _revocationPoll = null;
+    _pollDelay = null;
   }
 
   /// يعيد التحقق من الجلسة عند رجوع التطبيق من الخلفية: أثناء تعليق النظام
@@ -374,6 +421,17 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// دور الجلسة الحالية المخزّن (null = لم يُحلّ بعد). قراءة متزامنة بلا شبكة.
   String? get cachedRole => _currentRole;
+
+  /// يُطبّق دورًا حقيقيًا وصل من `profiles.role` خارج مسار الدخول (تغيير إداري
+  /// أثناء جلسة مفتوحة). يُحدّث الكاش فورًا ثم يعيد الاشتراك في موضوع FCM
+  /// الصحيح، حتى ينتقل الجهاز إلى إشعارات فئته الجديدة بدون إعادة دخول.
+  Future<void> applyServerRole(String role) async {
+    final changed = _currentRole != role;
+    _currentRole = role;
+    if (!changed) return;
+    final user = _authService.currentUser;
+    if (user != null) await _subscribeToRoleTopic(user);
+  }
 
   /// يحدّد الدور مع مهلة زمنية وإعادة محاولة — لمسار الدخول. أي انتهاء مهلة
   /// أو خطأ عابر يُعاد معه المحاولة حتى [attempts] مرة، ثم يُرجع null (يُعامل

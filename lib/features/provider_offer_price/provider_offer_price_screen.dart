@@ -41,6 +41,11 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
   Order? _order;
   String _serviceName = '';
 
+  /// اشتراك حي على حالة الطلب: لو ألغاه العميل (أو انتهت مهلة الرد) والشاشة
+  /// مفتوحة، لا نترك المزوّد يعبّئ عرضاً على طلب ميت.
+  RealtimeChannel? _orderChannel;
+  bool _leftBecauseInactive = false;
+
   /// عنوان موقع العطل بأسماء مفهومة — يبقى فارغاً لو تعذّر الجيوكودينغ
   /// فنعرض توجيهاً للخريطة بدل إحداثيات خام.
   String _faultAddress = '';
@@ -57,11 +62,13 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
     // شاشة القرار ظهرت للمزوّد — منبّه الطلب الجديد أدّى غرضه، ولا يرنّ فوقها.
     unawaited(OrderAlarmService.instance.openDecisionScreen(widget.orderId));
     _loadOrder();
+    _subscribeToOrderChanges();
   }
 
   @override
   void dispose() {
     OrderAlarmService.instance.closeDecisionScreen(widget.orderId);
+    _orderChannel?.unsubscribe();
     _priceController.dispose();
     _timeController.dispose();
     _notesController.dispose();
@@ -222,6 +229,12 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
           _order = order;
           _isLoading = false;
         });
+        // الطلب قد يكون أُلغي قبل الفتح (فتح من إشعار قديم مثلاً) — نفس مسار
+        // الرفض الخادمي: رسالة ودية وعودة للوحة التحكم.
+        if (order.status != OrderStatus.pending) {
+          _leaveBecauseInactive();
+          return;
+        }
       }
 
       unawaited(_loadFaultAddress(order));
@@ -250,6 +263,48 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
     }
   }
 
+  /// الطلب لم يعد «بانتظار عرض سعر»: رسالة ودية واحدة وعودة للوحة التحكم.
+  /// تُستدعى من الاشتراك الحي (إلغاء العميل/انتهاء المهلة) أو عند اكتشاف
+  /// الحالة عند التحميل أو من خطأ ORDER_NOT_PENDING — مرة واحدة فقط.
+  void _leaveBecauseInactive() {
+    if (_leftBecauseInactive || !mounted) return;
+    _leftBecauseInactive = true;
+    AppMessenger.showToast(
+      context,
+      AppLocalizations.of(context)?.orderNoLongerAvailable ??
+          'عذراً، هذا الطلب لم يعد متاحاً (ربما انتهت مدته)',
+      background: AppColors.warning,
+    );
+    context.go('/home/provider');
+  }
+
+  /// يسمع لتغيّر حالة الطلب الواحد: لو غادر حالة pending (إلغاء العميل أو
+  /// انتهاء مهلة الرد) لا نترك المزوّد يعبّئ عرضاً على طلب ميت. عرض المزوّد
+  /// نفسه لا يمرّ من هنا لأن شاشة الإرسال تغادر فور النجاح.
+  void _subscribeToOrderChanges() {
+    _orderChannel = _client
+        .channel('provider-offer-${widget.orderId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'orders',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: widget.orderId,
+          ),
+          callback: (payload) {
+            if (_isSubmitting || _leftBecauseInactive) return;
+            final status = Order.tryParseStatus(
+              (payload.newRecord['status'] as String?) ?? '',
+            );
+            if (status == null || status == OrderStatus.pending) return;
+            _leaveBecauseInactive();
+          },
+        )
+        .subscribe();
+  }
+
   /// الطلب لم يعد في حالة "بانتظار عرض سعر" (أُلغي بانتهاء المهلة، أُكّد، أو اكتمل).
   /// يعرض رسالة ودية ويعيد المزوّد إلى لوحة التحكم بدلاً من خطأ خام بالإنكليزية.
   bool _handleOrderNotPending(Object error) {
@@ -258,15 +313,7 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
         !message.contains('NOT_ASSIGNED')) {
       return false;
     }
-    if (mounted) {
-      AppMessenger.showToast(
-        context,
-        AppLocalizations.of(context)?.orderNoLongerAvailable ??
-                'عذراً، هذا الطلب لم يعد متاحاً (ربما انتهت مدته)',
-        background: AppColors.warning,
-      );
-      context.go('/home/provider');
-    }
+    _leaveBecauseInactive();
     return true;
   }
 
@@ -796,7 +843,7 @@ class _ProviderOfferPriceScreenState extends State<ProviderOfferPriceScreen> {
                     : AppColors.lightTextSecondary,
               ),
               prefixIcon: const Icon(
-                Icons.attach_money_rounded,
+                Icons.payments_rounded,
                 color: AppColors.orangePrimary,
               ),
               suffixText: l10n?.egp ?? 'ج.م',

@@ -166,6 +166,22 @@ void main() {
     }
   });
 
+  test('order_cancelled: السبب الإداري يظهر كما هو (by = admin)', () {
+    final n = notif('order_cancelled', metadata: const {
+      'by': 'admin',
+      'admin_note': 'إلغاء إداري: تكرار طلبات وهمية',
+    });
+    expect(n.localizedTitle(ar), 'تم إلغاء الطلب');
+    expect(n.localizedBody(ar), 'إلغاء إداري: تكرار طلبات وهمية');
+    expect(n.localizedBody(en), 'إلغاء إداري: تكرار طلبات وهمية');
+
+    final noNote = notif('order_cancelled', metadata: const {'by': 'admin'});
+    expect(noNote.localizedBody(ar), 'تم إلغاء هذا الطلب');
+
+    final byOwner = notif('order_cancelled', metadata: const {'by': 'owner'});
+    expect(byOwner.localizedBody(ar), 'قام العميل بإلغاء الطلب');
+  });
+
   test('new_order: اسم الخدمة من service_types ثم metadata ثم حذف اللاحقة', () {
     NotificationModel.serviceTypeNameResolver = (id, isArabic) => id == 'electric'
         ? (isArabic ? 'كهرباء' : 'Electricity')

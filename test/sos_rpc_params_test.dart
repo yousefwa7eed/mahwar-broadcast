@@ -26,21 +26,44 @@ Map<String, dynamic> _orderJson({
 
 void main() {
   group('sos params — PostgREST argument names', () {
-    test('preview sends only the coordinates', () {
+    test('preview sends only the coordinates and the optional service', () {
       final params = buildSosPreviewParams(latitude: 30.05, longitude: 31.23);
 
-      expect(params.keys.toSet(), {'p_latitude', 'p_longitude'});
+      expect(params.keys.toSet(), {
+        'p_latitude',
+        'p_longitude',
+        'p_service_type_id',
+      });
       expect(params['p_latitude'], 30.05);
       expect(params['p_longitude'], 31.23);
+      expect(params['p_service_type_id'], isNull);
+
+      final targeted = buildSosPreviewParams(
+        latitude: 30.05,
+        longitude: 31.23,
+        serviceTypeId: 'tire',
+      );
+      expect(targeted['p_service_type_id'], 'tire');
     });
 
-    test('request_sos pins the five server arguments and trims text', () {
+    test('problem keys map to their emergency service types', () {
+      expect(sosServiceForProblemKey(sosProblemFlatTire), 'tire');
+      expect(sosServiceForProblemKey(sosProblemBattery), 'battery');
+      expect(sosServiceForProblemKey(sosProblemEngine), 'mechanical');
+      expect(sosServiceForProblemKey(sosProblemAccident), 'crane');
+      // «أخرى» وغياب الاختيار: ونش — الاحتياط الشامل على الخادم أيضًا.
+      expect(sosServiceForProblemKey(sosProblemOther), isNull);
+      expect(sosServiceForProblemKey(null), isNull);
+    });
+
+    test('request_sos pins the six server arguments and trims text', () {
       final params = buildRequestSosParams(
         latitude: 30.05,
         longitude: 31.23,
         problem: '  بطارية  ',
         addressText: '  12 شارع النيل ',
         vehicleId: 'veh-1',
+        serviceTypeId: 'battery',
       );
 
       expect(params.keys.toSet(), {
@@ -49,10 +72,12 @@ void main() {
         'p_problem',
         'p_address_text',
         'p_vehicle_id',
+        'p_service_type_id',
       });
       expect(params['p_problem'], 'بطارية');
       expect(params['p_address_text'], '12 شارع النيل');
       expect(params['p_vehicle_id'], 'veh-1');
+      expect(params['p_service_type_id'], 'battery');
     });
 
     test('request_sos drops blank optional text instead of sending ""', () {
@@ -66,6 +91,7 @@ void main() {
       expect(params['p_problem'], isNull);
       expect(params['p_address_text'], isNull);
       expect(params['p_vehicle_id'], isNull);
+      expect(params['p_service_type_id'], isNull);
     });
 
     test('single-order RPCs use p_order_id only', () {
@@ -87,12 +113,17 @@ void main() {
       );
     });
 
-    test('fallback providers send only the coordinates', () {
+    test('fallback providers send the coordinates and optional service', () {
       final params = buildSosFallbackParams(
         latitude: 30.05,
         longitude: 31.23,
       );
-      expect(params.keys.toSet(), {'p_latitude', 'p_longitude'});
+      expect(params.keys.toSet(), {
+        'p_latitude',
+        'p_longitude',
+        'p_service_type_id',
+      });
+      expect(params['p_service_type_id'], isNull);
     });
 
     test('server window and retry budget match the agreed product rules', () {
